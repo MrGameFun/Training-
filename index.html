@@ -61,6 +61,13 @@ button,input,textarea{font-family:inherit;color:var(--ink)}
 .calendar-day:last-child{border:0}
 .calendar-day b{white-space:nowrap}
 
+[hidden]{display:none!important}
+.metarow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
+.metarow .meta{margin:0}.metarow .btn{padding:7px 12px;font-size:13px}
+.ex label.hint{display:block;margin:8px 0 0}
+.ed{display:block;width:100%;margin-top:4px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px;font:600 15px inherit;font-family:inherit}
+textarea.ed{font-weight:400;font-size:14px}
+.btn:disabled{opacity:.4}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -81,7 +88,7 @@ button,input,textarea{font-family:inherit;color:var(--ink)}
 <li>Тяжёлые базовые: пустой гриф ×10, 50% ×6, 70% ×3, 85% ×1</li>
 <li>Заминка 5–8 мин: растяжка работавших групп, спокойная ходьба</li></ul></details>
 <div class="bar"><i id="fill"></i></div>
-<p class="meta" id="meta"></p>
+<div class="metarow"><p class="meta" id="meta"></p><button class="btn" id="edit" type="button">Править</button></div>
 <div class="list" id="list"></div>
 <div class="foot"><p class="hint" id="note">Подход отмечается кнопкой справа, отдых запускается сам</p>
 <div class="acts"><button class="btn" id="reset" type="button">Сбросить</button><button class="btn pri" id="fin" type="button">Завершить</button></div></div>
@@ -109,7 +116,7 @@ button,input,textarea{font-family:inherit;color:var(--ink)}
 </main>
 <div class="tm" id="tm" hidden><b id="tt">0:00</b><span>отдых</span><button class="btn" id="p30" type="button">+30</button><button class="btn" id="sk" type="button">Пропустить</button></div>
 <script>
-const W=[
+const DEF=[
 {id:"dA",n:"День 1 (A): тяжёлый",m:"Отдых 2–3 мин в базовых · около 80 мин",e:[["Присед со штангой","5×5"],["Жим штанги лёжа","5×5"],["Тяга штанги в наклоне","4×6"],["Жим штанги стоя","3×6–8"],["Подтягивания (или тяга верхнего блока)","3×6–8"],["Подъём ног в висе","3×12"]]},
 {id:"dB",n:"День 3 (B): объём и рельеф",m:"Кардио 15–20 мин в конце · около 90 мин",e:[["Становая тяга","3×5"],["Жим гантелей на наклонной скамье","4×8–10"],["Тяга верхнего блока","4×8–10"],["Болгарские сплит-приседы","3×8–10"],["Махи в стороны","4×12–15"],["Face pull","3×15"],["Сгибания со штангой","3×10–12"],["Французский жим","3×10–12"],["Скручивания на блоке","3×15"]]},
 {id:"cb",n:"Грудь + спина",m:"Запасная тренировка",e:[["Жим штанги лёжа","4×6–8"],["Тяга верхнего блока широким хватом","4×8–10"],["Жим гантелей на наклонной скамье","3×8–10"],["Тяга штанги в наклоне","3×8–10"],["Отжимания на брусьях","3×8–12"],["Тяга горизонтального блока","3×10–12"],["Разводка в кроссовере","3×12–15"],["Тяга гантели одной рукой","3×10"],["Гиперэкстензия","3×12–15"]]},
@@ -150,9 +157,10 @@ const ALT={
 "Концентрированные сгибания":["Сгибания с гантелями сидя","Сгибания на скамье Скотта","Сгибания на нижнем блоке"],
 "Разгибания гантели из-за головы":["Разгибания на блоке","Французский жим","Разгибание рук с канатом"]
 };
-let S={s:{},h:[],alt:{},firstOff:""},cur=W[0].id;
+let S={s:{},h:[],alt:{},alts:{},plan:null,firstOff:""},cur=DEF[0].id;
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r);else{const o=JSON.parse(localStorage.getItem("trk1")||"null");if(o&&o.h)S.h=o.h.map(h=>({...h,e:h.e.map(x=>Array.isArray(x[1])?x:[x[0],[[x[1],"",x[2]]]])}))}}catch(e){}
-S.s=S.s||{};S.alt=S.alt||{};S.firstOff=S.firstOff||"";S.h=Array.isArray(S.h)?S.h:[];
+S.s=S.s||{};S.alt=S.alt||{};S.alts=S.alts||{};S.firstOff=S.firstOff||"";S.h=Array.isArray(S.h)?S.h:[];
+let W=(Array.isArray(S.plan)&&S.plan.length&&S.plan.every(p=>p&&typeof p.id==="string"&&Array.isArray(p.e)))?S.plan:DEF;if(W===DEF)S.plan=null;if(!W.some(x=>x.id===cur))cur=W[0].id;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const wk=()=>W.find(x=>x.id===cur);
 const P=p=>{const m=/(\d+)\s*×\s*(\d+)(?:[–-](\d+))?/.exec(p);return m?{n:+m[1],lo:+m[2],hi:+(m[3]||m[2])}:{n:1,lo:0,hi:0}};
@@ -164,9 +172,12 @@ function tick(){const s=Math.ceil((te-Date.now())/1000);if(s<=0){stopT(true);ret
 function rest(sec){te=Date.now()+sec*1000;clearInterval(T);$("tm").hidden=false;tick();T=setInterval(tick,250)}
 function stopT(end){clearInterval(T);$("tm").hidden=true;if(end){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();a.close()},300)}catch(e){}}}
 $("p30").onclick=()=>{te+=30000;tick()};$("sk").onclick=()=>stopT(false);
-function tabs(){const t=$("tabs");t.innerHTML="";W.forEach(w=>{const b=document.createElement("button");b.className="tab";b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",w.id===cur);b.textContent=w.n;b.onclick=()=>{cur=w.id;tabs();draw()};t.appendChild(b)})}
+function tabs(){const t=$("tabs");t.innerHTML="";W.forEach(w=>{const b=document.createElement("button");b.className="tab";b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",w.id===cur);b.textContent=w.n;b.onclick=()=>{cur=w.id;tabs();draw()};t.appendChild(b)});
+const pl=document.createElement("button");pl.className="tab";pl.type="button";pl.textContent="+";pl.setAttribute("aria-label","Новая тренировка");
+pl.onclick=()=>{ensurePlan();const id="w"+Date.now();W.push({id,n:"Новая тренировка",m:"",e:[["Новое упражнение","3×10"]]});cur=id;EDIT=true;save();tabs();draw()};t.appendChild(pl)}
 function draw(){
-const w=wk(),l=$("list"),b=R();l.innerHTML="";$("meta").textContent=w.m;let tot=0,dn=0;
+if(EDIT){drawEdit();return}
+const w=wk(),l=$("list"),b=R();l.innerHTML="";$("meta").textContent=w.m;$("edit").textContent="Править";$("fill").parentNode.hidden=false;document.querySelector(".foot").hidden=false;let tot=0,dn=0;
 w.e.forEach((x,i)=>{
 const original=x[0],altKey=w.id+":"+i,nm=S.alt[altKey]||original;
 const p=P(x[1]),g=G(w.id,nm,x[1]),ls=L(w.id,nm),card=document.createElement("div");card.className="ex";
@@ -181,11 +192,11 @@ const c=document.createElement("button");c.type="button";c.className="chk"+(t.d?
 c.onclick=()=>{const o=S.s[k]=S.s[k]||{};o.d=!o.d;if(o.d){if(!o.w&&iw.placeholder!=="кг")o.w=iw.placeholder;if(!o.r&&ir.placeholder!=="повт")o.r=ir.placeholder;rest(p.lo&&p.lo<=6?150:p.lo&&p.lo<=10?90:60)}save();draw()};
 const e1=(+t.w)*(1+(+t.r)/30);n.textContent=(t.d&&b[nm]&&e1>b[nm].e+.01)?"🏆":j+1;
 row.append(n,iw,ir,c);card.appendChild(row)}
-if(ALT[original]){
+const al=altsFor(original);if(al.length){
  const ar=document.createElement("div");ar.className="altrow";
  const mkb=(txt,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=txt;b.onclick=fn;ar.appendChild(b)};
  if(OPEN[altKey]){
-  ALT[original].forEach(v=>mkb(v,()=>{S.alt[altKey]=v;delete OPEN[altKey];save();draw()}));
+  al.forEach(v=>mkb(v,()=>{S.alt[altKey]=v;delete OPEN[altKey];save();draw()}));
   mkb("Отмена",()=>{delete OPEN[altKey];draw()});
  }else{
   mkb(S.alt[altKey]?"Заменить другим":"Заменить",()=>{OPEN[altKey]=1;draw()});
@@ -195,6 +206,52 @@ if(ALT[original]){
 l.appendChild(card)});
 $("fill").style.width=Math.round(dn/tot*100)+"%"}
 function clearW(id){Object.keys(S.s).forEach(k=>{if(k.startsWith(id+":"))delete S.s[k]})}
+let EDIT=false;const DEL={};
+const altsFor=n=>Array.isArray(S.alts[n])?S.alts[n]:(ALT[n]||[]);
+function ensurePlan(){if(!S.plan){S.plan=JSON.parse(JSON.stringify(DEF));W=S.plan;save()}}
+function remap(id,order){
+ const A={},B={};
+ order.forEach((o,ni)=>{if(o===null)return;
+  const a=S.alt[id+":"+o];if(a)A[id+":"+ni]=a;
+  Object.keys(S.s).forEach(k=>{const m=k.split(":");if(m[0]===id&&+m[1]===o)B[id+":"+ni+":"+m[2]]=S.s[k]})});
+ Object.keys(S.alt).forEach(k=>{if(k.startsWith(id+":"))delete S.alt[k]});
+ clearW(id);Object.assign(S.alt,A);Object.assign(S.s,B)}
+function renameEx(o,n){const a=altsFor(o);if(S.alts[n]===undefined&&!(n in ALT)&&a.length)S.alts[n]=a.slice()}
+function mv(i,d){const w=wk(),o=w.e.map((_,k)=>k);[o[i],o[i+d]]=[o[i+d],o[i]];remap(w.id,o);[w.e[i],w.e[i+d]]=[w.e[i+d],w.e[i]];Object.keys(DEL).forEach(k=>delete DEL[k]);save();draw()}
+function drawEdit(){
+ const w=wk(),l=$("list");l.innerHTML="";
+ $("meta").textContent="Режим редактирования";$("edit").textContent="Готово";
+ $("fill").parentNode.hidden=true;document.querySelector(".foot").hidden=true;
+ const fld=(lab,el)=>{const d=document.createElement("label");d.className="hint";d.textContent=lab;d.appendChild(el);return d};
+ const inp=(val,fn)=>{const i=document.createElement("input");i.className="ed";i.value=val;i.onchange=()=>fn(i.value);return i};
+ const btn=(par,tx,fn,o)=>{const b=document.createElement("button");b.type="button";b.className="btn"+(o&&o.pri?" pri":"");b.textContent=tx;b.disabled=!!(o&&o.dis);b.onclick=fn;par.appendChild(b)};
+ const top=document.createElement("div");top.className="ex";
+ top.append(fld("Название тренировки",inp(w.n,v=>{w.n=v.trim()||w.n;save();tabs()})),fld("Заметка (необязательно)",inp(w.m||"",v=>{w.m=v;save()})));
+ l.appendChild(top);
+ w.e.forEach((x,i)=>{
+  const c=document.createElement("div"),dk=w.id+":"+i;c.className="ex";
+  c.append(fld("Упражнение",inp(x[0],v=>{const nv=v.trim();if(!nv)return;renameEx(x[0],nv);x[0]=nv;save()})),
+   fld("Подходы × повторы, например 4×6–8",inp(x[1],v=>{x[1]=v.trim()||x[1];save()})));
+  const ta=document.createElement("textarea");ta.className="ed";ta.rows=3;ta.value=altsFor(x[0]).join("\n");
+  ta.onchange=()=>{S.alts[x[0]]=ta.value.split("\n").map(s=>s.trim()).filter(Boolean);save()};
+  c.appendChild(fld("Замены, по одной в строке",ta));
+  const bar=document.createElement("div");bar.className="altrow";
+  btn(bar,"↑",()=>mv(i,-1),{dis:i===0});btn(bar,"↓",()=>mv(i,1),{dis:i===w.e.length-1});
+  btn(bar,DEL[dk]?"Точно удалить?":"Удалить",()=>{if(!DEL[dk]){DEL[dk]=1;draw();return}
+   remap(w.id,w.e.map((_,k)=>k).filter(k=>k!==i));w.e.splice(i,1);Object.keys(DEL).forEach(k=>delete DEL[k]);save();draw()});
+  c.appendChild(bar);l.appendChild(c)});
+ const f=document.createElement("div");f.className="altrow";f.style.margin="12px 0";const kw="wk"+w.id;
+ btn(f,"+ Упражнение",()=>{w.e.push(["Новое упражнение","3×10"]);save();draw()},{pri:1});
+ btn(f,DEL[kw]?"Точно удалить тренировку?":"Удалить тренировку",()=>{
+  if(!DEL[kw]){DEL[kw]=1;draw();return}
+  const id=w.id;W.splice(W.indexOf(w),1);clearW(id);Object.keys(S.alt).forEach(k=>{if(k.startsWith(id+":"))delete S.alt[k]});
+  delete DEL[kw];cur=W[0].id;EDIT=false;save();tabs();draw()},{dis:W.length<2});
+ btn(f,DEL.rs?"Точно вернуть стандарт?":"Вернуть стандартный план",()=>{
+  if(!DEL.rs){DEL.rs=1;draw();return}
+  S.plan=null;W=DEF;S.alts={};S.alt={};S.s={};delete DEL.rs;cur=W[0].id;EDIT=false;save();tabs();draw()});
+ l.appendChild(f);
+ const n=document.createElement("p");n.className="hint";n.textContent="Изменения сохраняются сразу, история не меняется. «Вернуть стандартный план» сбросит ваши правки плана, замены и неотправленные подходы.";l.appendChild(n)}
+$("edit").onclick=()=>{if(!EDIT)ensurePlan();Object.keys(DEL).forEach(k=>delete DEL[k]);EDIT=!EDIT;tabs();draw()};
 $("reset").onclick=()=>{clearW(cur);save();stopT(false);draw()};
 $("fin").onclick=()=>{
 const w=wk(),b=R();let pr=0;
@@ -214,9 +271,10 @@ const del=document.createElement("button");del.type="button";del.className="btn"
 const b=R(),ks=Object.keys(b).sort((x,y)=>b[y].e-b[x].e),rc=$("rc");rc.innerHTML="";
 if(!ks.length)rc.innerHTML='<p class="hint">Рекорды появятся после первой сохранённой тренировки с весами.</p>';
 ks.forEach(k=>{const p=document.createElement("div");p.className="pl";p.style.cssText="font-size:14px;margin-top:6px";p.textContent=k+": "+b[k].w+" кг × "+b[k].r;rc.appendChild(p)})}
-$("ex").onclick=()=>{$("bk").value=JSON.stringify({h:S.h});$("bn").textContent="Текст ниже: скопируйте и сохраните в заметках."};
-$("cp").onclick=()=>{const t=$("bk");if(!t.value)t.value=JSON.stringify({h:S.h});t.select();try{navigator.clipboard.writeText(t.value).then(()=>{$("bn").textContent="Скопировано"},()=>{$("bn").textContent="Выделено, скопируйте вручную"})}catch(e){$("bn").textContent="Выделено, скопируйте вручную"}};
-$("im").onclick=()=>{try{const o=JSON.parse($("bk").value);if(!Array.isArray(o.h))throw 0;S.h=o.h;save();hist();draw();$("bn").textContent="История загружена: "+o.h.length+" тренировок"}catch(e){$("bn").textContent="Не удалось прочитать текст, вставьте данные из экспорта целиком"}};
+const expo=()=>({h:S.h,plan:S.plan||null,alts:S.alts,firstOff:S.firstOff});
+$("ex").onclick=()=>{$("bk").value=JSON.stringify(expo());$("bn").textContent="Текст ниже: скопируйте и сохраните в заметках."};
+$("cp").onclick=()=>{const t=$("bk");if(!t.value)t.value=JSON.stringify(expo());t.select();try{navigator.clipboard.writeText(t.value).then(()=>{$("bn").textContent="Скопировано"},()=>{$("bn").textContent="Выделено, скопируйте вручную"})}catch(e){$("bn").textContent="Выделено, скопируйте вручную"}};
+$("im").onclick=()=>{try{const o=JSON.parse($("bk").value);if(!Array.isArray(o.h))throw 0;S.h=o.h;if(Array.isArray(o.plan)&&o.plan.length&&o.plan.every(p=>p&&typeof p.id==="string"&&Array.isArray(p.e))){S.plan=o.plan;W=S.plan}else if(o.plan===null){S.plan=null;W=DEF}if(o.alts&&typeof o.alts==="object")S.alts=o.alts;if(o.firstOff){S.firstOff=o.firstOff;$("firstOff").value=o.firstOff;drawCalendar()}if(!W.some(x=>x.id===cur))cur=W[0].id;save();tabs();hist();draw();$("bn").textContent="История загружена: "+o.h.length+" тренировок"}catch(e){$("bn").textContent="Не удалось прочитать текст, вставьте данные из экспорта целиком"}};
 
 function calcMax(){
  const weight=Number($("maxWeight").value),reps=Number($("maxReps").value),out=$("maxResult");
@@ -256,7 +314,7 @@ $("calcMax").onclick=calcMax;
 $("firstOff").value=S.firstOff||"";
 $("firstOff").onchange=()=>{S.firstOff=$("firstOff").value;save();drawCalendar()};
 
-const nt=drawCalendar();if(nt)cur=nt==="A"?"dA":"dB";
+const nt=drawCalendar();const tid=nt==="A"?"dA":"dB";if(nt&&W.some(x=>x.id===tid))cur=tid;
 tabs();draw();hist();
 </script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
