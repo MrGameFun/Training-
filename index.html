@@ -247,47 +247,81 @@ button { cursor: pointer; border: none; background: none; }
 .w-card .info b { display: block; font-size: 16px; margin-bottom: 2px; }
 .w-card .info span { font-size: 13px; color: var(--mute); }
 .w-card .arrow { color: var(--mute); font-size: 18px; }
+.w-card .del-w {
+  background: transparent;
+  border: none;
+  opacity: 0.55;
+  transition: opacity .15s;
+}
+.w-card .del-w:hover, .w-card .del-w:active {
+  opacity: 1;
+  color: #ef4444;
+}
 
 /* Active workout */
 .active-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 .active-header .progress-text {
   font-size: 13px;
   color: var(--mute);
   font-weight: 600;
 }
+.workout-progress {
+  height: 4px;
+  background: var(--line);
+  border-radius: 2px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.workout-progress > i {
+  display: block;
+  height: 100%;
+  background: var(--acc-fg);
+  border-radius: 2px;
+  transition: width .3s ease;
+}
 .ex-title {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.4px;
-  margin: 8px 0 4px;
+  margin: 4px 0 2px;
   text-align: center;
 }
 .ex-meta {
   text-align: center;
   color: var(--mute);
   font-size: 14px;
-  margin-bottom: 20px;
+  margin-bottom: 6px;
+}
+.ex-prev {
+  text-align: center;
+  font-size: 13px;
+  color: var(--acc-fg);
+  font-weight: 600;
+  margin-bottom: 16px;
+  min-height: 18px;
 }
 
 /* Circular timer */
 .timer-wrap {
   display: flex;
-  justify-content: center;
-  margin: 16px 0 24px;
+  flex-direction: column;
+  align-items: center;
+  margin: 8px 0 20px;
 }
 .timer-circle {
-  width: 160px;
-  height: 160px;
+  width: 150px;
+  height: 150px;
   border-radius: 50%;
   background: conic-gradient(var(--acc-fg) var(--p, 0%), var(--line) 0);
   display: grid;
   place-items: center;
   position: relative;
+  box-shadow: 0 0 0 6px var(--acc-soft);
 }
 .timer-circle::before {
   content: "";
@@ -302,7 +336,7 @@ button { cursor: pointer; border: none; background: none; }
   text-align: center;
 }
 .timer-inner .time {
-  font-size: 36px;
+  font-size: 34px;
   font-weight: 800;
   letter-spacing: -1px;
   font-variant-numeric: tabular-nums;
@@ -311,6 +345,11 @@ button { cursor: pointer; border: none; background: none; }
   font-size: 13px;
   color: var(--mute);
   margin-top: -2px;
+}
+.timer-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 /* Sets */
@@ -324,6 +363,7 @@ button { cursor: pointer; border: none; background: none; }
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 10px 12px;
+  transition: background .15s, border-color .15s;
 }
 .set-row.done {
   background: var(--acc-soft);
@@ -620,8 +660,11 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <button class="btn-sm" id="btn-edit-active">Править</button>
     </div>
 
+    <div class="workout-progress"><i id="workout-fill" style="width:0%"></i></div>
+
     <div class="ex-title" id="ex-name">Присед со штангой</div>
     <div class="ex-meta" id="ex-meta">5×5 · Цель: 100 кг</div>
+    <div class="ex-prev" id="ex-prev"></div>
 
     <div class="timer-wrap" id="timer-wrap" hidden>
       <div class="timer-circle" id="timer-circle" style="--p:0%">
@@ -630,11 +673,15 @@ textarea.ed { font-weight: 400; min-height: 70px; }
           <div class="label">отдых</div>
         </div>
       </div>
+      <div class="timer-actions">
+        <button class="btn-sm" id="rest-plus-inline">+30 сек</button>
+        <button class="btn-sm" id="rest-skip-inline">Пропустить</button>
+      </div>
     </div>
 
     <div class="sets" id="sets-list"></div>
 
-    <div class="actions">
+    <div class="actions" id="active-actions">
       <button class="btn" id="btn-prev-ex">← Назад</button>
       <button class="btn pri" id="btn-next-ex">Следующее →</button>
     </div>
@@ -885,24 +932,27 @@ function tick() {
   const s = Math.ceil((te - Date.now()) / 1000);
   if (s <= 0) { stopT(true); return; }
   const mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, "0");
-  $("rest-time").textContent = mm + ":" + ss;
-  $("timer-time").textContent = mm + ":" + ss;
+  const timeStr = mm + ":" + ss;
+  if ($("rest-time")) $("rest-time").textContent = timeStr;
+  if ($("timer-time")) $("timer-time").textContent = timeStr;
   const p = Math.max(0, Math.min(100, ((restTotal - s) / restTotal) * 100));
-  $("timer-circle").style.setProperty("--p", p + "%");
+  if ($("timer-circle")) $("timer-circle").style.setProperty("--p", p + "%");
 }
 function rest(sec) {
   restTotal = sec;
   te = Date.now() + sec * 1000;
   clearInterval(T);
-  $("rest-bar").hidden = false;
-  $("timer-wrap").hidden = false;
+  if ($("rest-bar")) $("rest-bar").hidden = false;
+  if ($("timer-wrap")) $("timer-wrap").hidden = false;
+  if ($("active-actions")) $("active-actions").hidden = true;
   tick();
   T = setInterval(tick, 250);
 }
 function stopT(end) {
   clearInterval(T);
-  $("rest-bar").hidden = true;
-  $("timer-wrap").hidden = true;
+  if ($("rest-bar")) $("rest-bar").hidden = true;
+  if ($("timer-wrap")) $("timer-wrap").hidden = true;
+  if ($("active-actions")) $("active-actions").hidden = false;
   if (end) {
     try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
     try {
@@ -917,6 +967,8 @@ function stopT(end) {
 }
 $("rest-plus").onclick = () => { te += 30000; restTotal += 30; tick(); };
 $("rest-skip").onclick = () => stopT(false);
+$("rest-plus-inline").onclick = () => { te += 30000; restTotal += 30; tick(); };
+$("rest-skip-inline").onclick = () => stopT(false);
 
 // Home
 function getNextWorkout() {
@@ -1006,9 +1058,29 @@ function renderWorkouts() {
         <b>${w.n}</b>
         <span>${w.e.length} упражнений · ${w.m || ""}</span>
       </div>
-      <div class="arrow">›</div>
+      <button class="btn-sm del-w" data-id="${w.id}" title="Удалить" style="flex-shrink:0;padding:6px 10px;font-size:16px;opacity:.7">🗑</button>
     `;
-    el.onclick = () => startWorkout(w.id);
+    el.querySelector(".info").onclick = () => startWorkout(w.id);
+    el.querySelector(".icon").onclick = () => startWorkout(w.id);
+    el.querySelector(".del-w").onclick = (e) => {
+      e.stopPropagation();
+      if (W.length <= 1) {
+        alert("Нельзя удалить последнюю программу");
+        return;
+      }
+      if (!confirm("Удалить программу «" + w.n + "»?")) return;
+      ensurePlan();
+      const idx = W.findIndex(x => x.id === w.id);
+      if (idx === -1) return;
+      // clear related state
+      Object.keys(S.s).forEach(k => { if (k.startsWith(w.id + ":")) delete S.s[k]; });
+      Object.keys(S.alt).forEach(k => { if (k.startsWith(w.id + ":")) delete S.alt[k]; });
+      W.splice(idx, 1);
+      if (cur === w.id) cur = W[0].id;
+      save();
+      renderWorkouts();
+      renderHome();
+    };
     list.appendChild(el);
   });
 }
@@ -1062,9 +1134,23 @@ function renderActive() {
 
   $("ex-name").textContent = nm;
   $("active-progress").textContent = (curEx + 1) + " / " + w.e.length;
+
+  // overall progress bar
+  const fill = $("workout-fill");
+  if (fill) fill.style.width = Math.round((curEx / Math.max(w.e.length, 1)) * 100) + "%";
+
   let meta = ex[1];
   if (g) meta += " · Цель: " + g.w + " кг" + (g.up ? " ↑" : "");
   $("ex-meta").textContent = meta;
+
+  // previous performance
+  const prevEl = $("ex-prev");
+  if (ls && ls.some(t => +t[0] > 0)) {
+    const best = ls.filter(t => +t[0] > 0).sort((a, b) => (+b[0] * (1 + +b[1]/30)) - (+a[0] * (1 + +a[1]/30)))[0];
+    prevEl.textContent = "Прошлый раз: " + best[0] + " кг × " + best[1];
+  } else {
+    prevEl.textContent = "";
+  }
 
   // sets
   const sets = $("sets-list");
@@ -1145,7 +1231,10 @@ function renderEdit() {
   $("ex-name").textContent = "Редактирование";
   $("ex-meta").textContent = w.n;
   $("active-progress").textContent = "";
+  if ($("ex-prev")) $("ex-prev").textContent = "";
+  if ($("workout-fill")) $("workout-fill").style.width = "0%";
   $("timer-wrap").hidden = true;
+  if ($("active-actions")) $("active-actions").hidden = false;
   $("sets-list").innerHTML = "";
   $("alt-row").innerHTML = "";
 
