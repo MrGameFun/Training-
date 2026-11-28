@@ -601,6 +601,14 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .hc-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .hc-row:last-child { border-bottom: 0; }
 .hc-row span { color: var(--mute); font-size: 13px; text-align: right; }
+.wt-row { display: flex; gap: 8px; margin-top: 10px; }
+.wt-row input { flex: 1; min-width: 0; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 10px; font: 600 15px inherit; font-family: inherit; }
+.wt-row input[type="date"] { flex: 1.3; }
+.wt-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 10px; }
+.wt-bar i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 4px; }
+.wt-list > div { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.wt-list button { background: transparent; border: 0; color: var(--mute); font-size: 18px; cursor: pointer; padding: 2px 8px; }
+.wt-lab { display: block; font-size: 13px; color: var(--mute); margin-top: 18px; }
 </style>
 </head>
 <body>
@@ -638,6 +646,17 @@ textarea.ed { font-weight: 400; min-height: 70px; }
     <div class="week" id="week-progress"></div>
     <div class="week-info" id="week-info"></div>
     <div class="cyc" id="cyc"></div>
+
+    <div class="card home-card" id="wt-home">
+      <div class="hc-title">Вес</div>
+      <div class="hc-sub" id="wt-home-sub"></div>
+      <div class="wt-bar" id="wt-home-bar" hidden><i id="wt-home-fill"></i></div>
+      <div class="wt-row">
+        <input id="wt-home-in" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="Вес, кг" aria-label="Вес сегодня, кг">
+        <button class="btn pri" id="wt-home-add" type="button">Записать</button>
+      </div>
+      <p class="hint" id="wt-home-msg" style="margin:8px 0 0"></p>
+    </div>
 
     <div class="card home-card" id="bk-block" hidden>
       <div class="hc-title">Резервная копия</div>
@@ -711,6 +730,33 @@ textarea.ed { font-weight: 400; min-height: 70px; }
     </div>
 
     <p class="hint" id="st-hint" hidden>Тоннаж и рекорды считаются только по подходам с введённым весом и повторами.</p>
+
+    <div class="section-title">Вес</div>
+    <div class="card" id="wt-card">
+      <div class="hc-title" id="wt-head"></div>
+      <div class="hc-sub" id="wt-sub"></div>
+      <div class="wt-row">
+        <input id="wt-in" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="Вес, кг" aria-label="Вес, кг">
+        <input id="wt-date" type="date" aria-label="Дата взвешивания">
+        <button class="btn pri" id="wt-add" type="button">Записать</button>
+      </div>
+      <p class="hint" id="wt-msg" style="margin:8px 0 0"></p>
+      <div class="pf-chips" id="wt-chips" style="margin-top:14px"></div>
+      <div id="wt-chart"></div>
+      <div class="wt-bar" id="wt-bar" hidden><i id="wt-bar-fill"></i></div>
+      <p class="hint" id="wt-goal-note" style="margin:8px 0 0"></p>
+      <div class="wt-list" id="wt-list"></div>
+      <label class="wt-lab" for="wt-goal">Цель по весу, кг</label>
+      <div class="wt-row">
+        <input id="wt-goal" type="number" inputmode="decimal" step="0.1" placeholder="Например, 75">
+        <input id="wt-goal-date" type="date" aria-label="Срок цели (необязательно)">
+      </div>
+      <div class="wt-row">
+        <button class="btn pri" id="wt-goal-save" type="button" style="flex:1">Сохранить цель</button>
+        <button class="btn" id="wt-goal-clear" type="button">Убрать</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">Срок можно не указывать: приложение оценит дату по вашему темпу.</p>
+    </div>
 
     <div class="section-title">Мышечный фокус</div>
     <div class="card">
@@ -870,6 +916,8 @@ S.alt = S.alt || {};
 S.alts = S.alts || {};
 S.h = Array.isArray(S.h) ? S.h : [];
 S.firstOff = S.firstOff || "";
+S.wt = Array.isArray(S.wt) ? S.wt.filter(x => x && typeof x.d === "string" && isFinite(+x.kg)) : [];
+S.goal = (S.goal && isFinite(+S.goal.kg)) ? S.goal : null;
 
 let W = (Array.isArray(S.plan) && S.plan.length && S.plan.every(p => p && typeof p.id === "string" && Array.isArray(p.e))) ? S.plan : DEF;
 if (W === DEF) S.plan = null;
@@ -1148,6 +1196,8 @@ function renderHome() {
   rc.innerHTML = rr.length
     ? rr.map(x => `<div class="hc-row"><b style="font-weight:600">${homeEsc(x.n)}</b><span>${x.w} кг × ${x.r}<br>+${Math.round(x.d)} кг к 1ПМ · ${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}</span></div>`).join("")
     : '<p class="hint" style="margin:0">Рекорды появятся, когда вы побьёте свой результат.</p>';
+
+  renderWeightHome();
 
   // subtitle: strength trend
   let sub = S.h.length ? `Всего тренировок: ${S.h.length}` : "Начни первую тренировку";
@@ -1583,6 +1633,177 @@ function renderStrength() {
   note.textContent = "Расчётный максимум (1ПМ): " + Math.round(last.e) + " кг. К прошлой тренировке " + sg(dv) + " кг, с первой записи " + sg(dt) + " кг.";
 }
 
+// Weight trend and goal
+const WA = 0.2; // smoothing per day
+const fmtKg = v => (Math.round(v * 10) / 10).toString().replace(".", ",");
+const signed = v => (v > 0.05 ? "+" : v < -0.05 ? "−" : "") + fmtKg(Math.abs(v));
+const dday = s => { const a = s.split("-").map(Number); return new Date(a[0], a[1] - 1, a[2]); };
+const isoDay = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const shortDate = d => d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+function wtSeries() {
+  const arr = S.wt.slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  let tr = null, prev = null;
+  return arr.map(x => {
+    const date = dday(x.d), kg = +x.kg;
+    if (tr === null) tr = kg;
+    else { const days = Math.max(1, Math.round((date - prev) / 864e5)); tr += (kg - tr) * (1 - Math.pow(1 - WA, days)); }
+    prev = date;
+    return { d: x.d, date, kg, tr };
+  });
+}
+function wtRate(ser) {
+  if (ser.length < 3) return null;
+  const last = ser[ser.length - 1];
+  const from = new Date(last.date); from.setDate(from.getDate() - 14);
+  let base = ser.find(p => p.date >= from);
+  if (base === last) base = ser[ser.length - 2];
+  const days = Math.round((last.date - base.date) / 864e5);
+  if (days < 6) return null;
+  return (last.tr - base.tr) / days * 7;
+}
+function goalInfo(ser) {
+  const g = S.goal;
+  if (!g || !ser.length) return null;
+  const cur = ser[ser.length - 1].tr, target = +g.kg;
+  const start = (g.start != null && isFinite(+g.start)) ? +g.start : ser[0].tr;
+  const dir = start > target ? -1 : 1;
+  const total = Math.abs(start - target);
+  const done = Math.max(0, Math.min(total, (cur - start) * dir));
+  return {
+    cur, target, start, dir, total, done,
+    pct: total > 0 ? Math.round(done / total * 100) : 100,
+    toGo: cur - target,
+    rate: wtRate(ser),
+    reached: dir < 0 ? cur <= target + 0.2 : cur >= target - 0.2
+  };
+}
+function goalText(gi) {
+  if (!S.goal) return "Задайте цель ниже: приложение покажет прогресс и оценит дату.";
+  if (!gi) return "Цель " + fmtKg(+S.goal.kg) + " кг. Запишите вес, чтобы увидеть прогресс.";
+  if (gi.reached) return "Цель " + fmtKg(gi.target) + " кг достигнута. Можно задать новую.";
+  const out = ["Цель " + fmtKg(gi.target) + " кг: пройдено " + fmtKg(gi.done) + " из " + fmtKg(gi.total) + " кг (" + gi.pct + "%), осталось " + fmtKg(Math.abs(gi.toGo)) + " кг."];
+  const r = gi.rate;
+  if (r === null) out.push("Оценка даты появится после двух недель взвешиваний.");
+  else if (r * gi.dir > 0.05) {
+    const days = Math.round(Math.abs(gi.toGo) / Math.abs(r) * 7);
+    if (days > 730) out.push("При таком темпе цель далеко, больше двух лет.");
+    else { const d = new Date(); d.setDate(d.getDate() + days); const ds = d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }); out.push("По текущему темпу цель примерно " + ds + (ds.endsWith(".") ? "" : ".")); }
+    if (Math.abs(r) > gi.cur * 0.01) out.push("Темп быстрее примерно 1% веса в неделю: следите за силой и самочувствием.");
+  } else if (Math.abs(r) <= 0.1) out.push("Тренд пока стоит на месте, это нормально. Проверьте шаги, питание и сон, прежде чем что-то менять.");
+  else out.push("Сейчас тренд идёт в сторону от цели.");
+  if (S.goal.date) {
+    const weeks = (dday(S.goal.date) - new Date()) / (7 * 864e5);
+    if (weeks <= 0) out.push("Срок прошёл, можно сдвинуть дату.");
+    else {
+      const need = (gi.target - gi.cur) / weeks;
+      out.push("К " + dday(S.goal.date).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + " нужен темп " + signed(need) + " кг в неделю." + (Math.abs(need) > gi.cur * 0.01 ? " Это быстрее безопасных примерно 1% веса в неделю, лучше сдвинуть срок." : ""));
+    }
+  }
+  return out.join(" ");
+}
+function addWeight(raw, dateIso, msgEl) {
+  const kg = parseFloat(String(raw).replace(",", "."));
+  const d = dateIso || isoDay(new Date());
+  if (!isFinite(kg) || kg < 30 || kg > 300) { msgEl.textContent = "Введите вес от 30 до 300 кг."; return false; }
+  if (dday(d) > new Date()) { msgEl.textContent = "Дата не может быть в будущем."; return false; }
+  const i = S.wt.findIndex(x => x.d === d);
+  if (i >= 0) S.wt[i].kg = kg; else S.wt.push({ d, kg });
+  S.wt.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  save();
+  msgEl.textContent = "Записано: " + fmtKg(kg) + " кг";
+  return true;
+}
+let wtDays = 90;
+function wtChart(ser) {
+  const from = wtDays ? new Date(Date.now() - wtDays * 864e5) : null;
+  const pts = from ? ser.filter(p => p.date >= from) : ser;
+  if (pts.length < 2) return '<p class="hint" style="margin:10px 0 0">График появится после двух взвешиваний в выбранном периоде.</p>';
+  const cw = 320, ch = 190, L = 36, R = 12, T = 12, B = 26;
+  const goal = S.goal ? +S.goal.kg : null;
+  const vals = [].concat(pts.map(p => p.kg), pts.map(p => p.tr), goal !== null ? [goal] : []);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max((hi - lo) * 0.12, 0.5);
+  lo = Math.floor(lo - pad); hi = Math.ceil(hi + pad);
+  const t0 = pts[0].date.getTime(), t1 = pts[pts.length - 1].date.getTime();
+  const X = d => L + (d.getTime() - t0) / (t1 - t0) * (cw - L - R);
+  const Y = v => T + (hi - v) / (hi - lo) * (ch - T - B);
+  const grid = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${cw - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" style="stroke:var(--line)" stroke-width="1"></line><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--mute)">${Math.round(v)}</text>`).join("");
+  const dots = pts.map(p => `<circle cx="${X(p.date).toFixed(1)}" cy="${Y(p.kg).toFixed(1)}" r="2.6" style="fill:var(--mute)" opacity=".7"></circle>`).join("");
+  const line = pts.map(p => X(p.date).toFixed(1) + "," + Y(p.tr).toFixed(1)).join(" ");
+  const last = pts[pts.length - 1];
+  const gl = goal !== null ? `<line x1="${L}" x2="${cw - R}" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}" stroke-dasharray="5 4" stroke-width="1.5" style="stroke:var(--ink)" opacity=".6"></line><text x="${cw - R}" y="${(Y(goal) - 4).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--ink)">цель ${fmtKg(goal)}</text>` : "";
+  return `<svg viewBox="0 0 ${cw} ${ch}" style="width:100%;height:auto" role="img" aria-label="График веса и тренда">${grid}${gl}${dots}<polyline points="${line}" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--acc-fg)"></polyline><circle cx="${X(last.date).toFixed(1)}" cy="${Y(last.tr).toFixed(1)}" r="4.5" style="fill:var(--acc-fg)"></circle><text x="${L}" y="${ch - 6}" font-size="10" style="fill:var(--mute)">${shortDate(pts[0].date)}</text><text x="${cw - R}" y="${ch - 6}" text-anchor="end" font-size="10" style="fill:var(--mute)">${shortDate(last.date)}</text></svg><p class="hint" style="margin:4px 0 0">Точки: взвешивания. Линия: тренд.</p>`;
+}
+function renderWeight() {
+  const ser = wtSeries(), gi = goalInfo(ser), rate = wtRate(ser);
+  const last = ser[ser.length - 1];
+  $("wt-head").textContent = last ? "Тренд " + fmtKg(last.tr) + " кг" : "Вес ещё не записан";
+  $("wt-sub").textContent = last
+    ? "Последнее: " + fmtKg(last.kg) + " кг (" + shortDate(last.date) + "). " + (rate === null ? "Темп появится после двух недель взвешиваний." : "Темп: " + signed(rate) + " кг в неделю.")
+    : "Взвешивайтесь утром натощак, лучше 3–4 раза в неделю. Тренд сгладит скачки от воды и еды.";
+  if (!$("wt-date").value) $("wt-date").value = isoDay(new Date());
+  if (S.goal && $("wt-goal").value === "") { $("wt-goal").value = S.goal.kg; $("wt-goal-date").value = S.goal.date || ""; }
+  const chips = $("wt-chips");
+  chips.innerHTML = "";
+  [["30 дней", 30], ["90 дней", 90], ["Всё время", 0]].forEach(([lab, d]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pf-chip" + (wtDays === d ? " on" : "");
+    b.textContent = lab;
+    b.onclick = () => { wtDays = d; renderWeight(); };
+    chips.appendChild(b);
+  });
+  $("wt-chart").innerHTML = ser.length ? wtChart(ser) : "";
+  $("wt-bar").hidden = !gi;
+  if (gi) $("wt-bar-fill").style.width = gi.pct + "%";
+  $("wt-goal-note").textContent = goalText(gi);
+  const list = $("wt-list");
+  list.innerHTML = "";
+  ser.slice(-5).reverse().forEach(p => {
+    const row = document.createElement("div");
+    const tx = document.createElement("span");
+    tx.textContent = shortDate(p.date) + " · " + fmtKg(p.kg) + " кг";
+    const del = document.createElement("button");
+    del.type = "button";
+    del.textContent = "×";
+    del.setAttribute("aria-label", "Удалить запись " + shortDate(p.date));
+    del.onclick = () => { S.wt = S.wt.filter(x => x.d !== p.d); save(); renderWeight(); renderHome(); };
+    row.append(tx, del);
+    list.appendChild(row);
+  });
+}
+function renderWeightHome() {
+  const ser = wtSeries(), gi = goalInfo(ser), sub = $("wt-home-sub");
+  const td = S.wt.find(x => x.d === isoDay(new Date()));
+  $("wt-home-in").placeholder = td ? "Сегодня: " + fmtKg(+td.kg) : "Вес, кг";
+  if (!ser.length) { sub.textContent = "Запишите вес, чтобы увидеть тренд."; $("wt-home-bar").hidden = true; return; }
+  const rate = wtRate(ser);
+  let s = "Тренд " + fmtKg(ser[ser.length - 1].tr) + " кг" + (rate === null ? "" : ", " + signed(rate) + " кг в неделю");
+  if (gi) s += gi.reached ? ". Цель достигнута" : ". До цели " + fmtKg(gi.target) + " кг: " + fmtKg(Math.abs(gi.toGo));
+  sub.textContent = s;
+  $("wt-home-bar").hidden = !gi;
+  if (gi) $("wt-home-fill").style.width = gi.pct + "%";
+}
+$("wt-add").onclick = () => { if (addWeight($("wt-in").value, $("wt-date").value, $("wt-msg"))) { $("wt-in").value = ""; renderWeight(); renderHome(); } };
+$("wt-home-add").onclick = () => { if (addWeight($("wt-home-in").value, "", $("wt-home-msg"))) { $("wt-home-in").value = ""; renderHome(); renderWeight(); } };
+$("wt-goal-save").onclick = () => {
+  const kg = parseFloat(String($("wt-goal").value).replace(",", ".")), gd = $("wt-goal-date").value;
+  if (!isFinite(kg) || kg < 30 || kg > 300) { $("wt-msg").textContent = "Введите цель от 30 до 300 кг."; return; }
+  if (gd && dday(gd) <= new Date()) { $("wt-msg").textContent = "Срок должен быть в будущем."; return; }
+  const ser = wtSeries();
+  const keep = S.goal && Math.abs(+S.goal.kg - kg) < 0.05 && S.goal.start != null && isFinite(+S.goal.start);
+  S.goal = { kg, date: gd || "", start: keep ? +S.goal.start : (ser.length ? ser[ser.length - 1].tr : null) };
+  save();
+  $("wt-msg").textContent = "Цель сохранена";
+  renderWeight(); renderHome();
+};
+$("wt-goal-clear").onclick = () => {
+  S.goal = null; $("wt-goal").value = ""; $("wt-goal-date").value = "";
+  save();
+  $("wt-msg").textContent = "Цель убрана";
+  renderWeight(); renderHome();
+};
+
 // Progress
 function renderProgress() {
   $("st-workouts").textContent = S.h.length;
@@ -1612,6 +1833,7 @@ function renderProgress() {
   $("st-prs").textContent = Object.keys(best).length;
   renderMuscleFocus();
   renderStrength();
+  renderWeight();
 
   // history
   const hl = $("history-list");
@@ -1721,7 +1943,7 @@ function drawCalendar(silent) {
 $("firstOff").value = S.firstOff || "";
 $("firstOff").onchange = () => { S.firstOff = $("firstOff").value; save(); drawCalendar(); };
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, wt: S.wt, goal: S.goal });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -1741,7 +1963,10 @@ $("im").onclick = () => {
     else if (o.plan === null) { S.plan = null; W = DEF; }
     if (o.alts) S.alts = o.alts;
     if (o.firstOff) { S.firstOff = o.firstOff; $("firstOff").value = o.firstOff; }
+    if (Array.isArray(o.wt)) S.wt = o.wt.filter(x => x && typeof x.d === "string" && isFinite(+x.kg));
+    if (o.goal !== undefined) S.goal = (o.goal && isFinite(+o.goal.kg)) ? o.goal : null;
     save();
+    renderWeight();
     $("bn").textContent = "Загружено: " + o.h.length + " тренировок";
     renderProgress();
     renderHome();
