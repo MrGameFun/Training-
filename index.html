@@ -533,7 +533,7 @@ button { cursor: pointer; border: none; background: none; }
   transform: translateX(-50%);
   width: calc(100% - 32px);
   max-width: 448px;
-  background: var(--ink);
+  background: var(--acc);
   color: #fff;
   border-radius: 16px;
   padding: 12px 16px;
@@ -546,7 +546,7 @@ button { cursor: pointer; border: none; background: none; }
 .rest-bar b { font-size: 22px; font-variant-numeric: tabular-nums; }
 .rest-bar .btns { display: flex; gap: 8px; }
 .rest-bar button {
-  background: rgba(255,255,255,.15);
+  background: rgba(255,255,255,.22);
   color: #fff;
   padding: 8px 12px;
   border-radius: 10px;
@@ -894,7 +894,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 
 <!-- Rest floating bar -->
 <div class="rest-bar" id="rest-bar" hidden>
-  <div><b id="rest-time">0:00</b> <span style="opacity:.7;font-size:13px">отдых</span></div>
+  <div><b id="rest-time">0:00</b> <span style="opacity:.9;font-size:13px">отдых</span></div>
   <div class="btns">
     <button id="rest-plus">+30</button>
     <button id="rest-skip">Пропустить</button>
