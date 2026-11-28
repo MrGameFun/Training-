@@ -609,6 +609,16 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .wt-list > div { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .wt-list button { background: transparent; border: 0; color: var(--mute); font-size: 18px; cursor: pointer; padding: 2px 8px; }
 .wt-lab { display: block; font-size: 13px; color: var(--mute); margin-top: 18px; }
+#lib-panel { position: fixed; inset: 0; background: var(--bg); color: var(--ink); z-index: 300; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.lib-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 18px; }
+.lib-search { width: 100%; padding: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; font: 500 15px inherit; font-family: inherit; margin-bottom: 12px; }
+.lib-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+.lib-chips .pf-chip { flex: none; }
+.lib-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--card); cursor: pointer; font-size: 15px; }
+.lib-item span { color: var(--acc-fg); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.lib-item.has { opacity: .5; cursor: default; }
+#ex-detail { position: fixed; inset: 0; background: var(--bg); color: var(--ink); z-index: 310; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.ed-text { font-size: 14px; line-height: 1.5; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -683,6 +693,19 @@ textarea.ed { font-weight: 400; min-height: 70px; }
     <div id="workouts-list"></div>
   </div>
 
+  <!-- LIBRARY -->
+  <div class="view" id="view-library">
+    <div class="header">
+      <div>
+        <h1>Упражнения</h1>
+        <div class="sub" id="lv-sub"></div>
+      </div>
+    </div>
+    <input id="lv-search" class="lib-search" placeholder="Поиск упражнения" aria-label="Поиск упражнения">
+    <div class="pf-chips lib-chips" id="lv-chips"></div>
+    <div id="lv-list"></div>
+  </div>
+
   <!-- ACTIVE -->
   <div class="view" id="view-active">
     <div class="active-header">
@@ -693,6 +716,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 
     <div class="ex-title" id="ex-name">Присед со штангой</div>
     <div class="ex-meta" id="ex-meta">5×5 · Цель: 100 кг</div>
+    <button class="btn-sm" id="btn-tech" type="button" style="margin:2px 0 10px" hidden>Техника выполнения</button>
 
     <div class="timer-wrap" id="timer-wrap" hidden>
       <div class="timer-circle" id="timer-circle" style="--p:0%">
@@ -841,6 +865,10 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6.5 6.5h11v11h-11zM3 10h3M18 10h3M3 14h3M18 14h3M10 3v3M14 3v3M10 18v3M14 18v3"/></svg>
       Тренировки
     </button>
+    <button class="nav-item" data-view="library">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>
+      Упражнения
+    </button>
     <button class="nav-item" data-view="progress">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19V5M10 19V9M16 19v-6M22 19V7"/></svg>
       Прогресс
@@ -851,6 +879,18 @@ textarea.ed { font-weight: 400; min-height: 70px; }
     </button>
   </div>
 </nav>
+
+<datalist id="lib-names"></datalist>
+<div id="ex-detail" hidden>
+  <div class="lib-head"><b id="ed-title"></b><button class="btn-sm" id="ed-close" type="button">Закрыть</button></div>
+  <div id="ed-body"></div>
+</div>
+<div id="lib-panel" hidden>
+  <div class="lib-head"><b>Библиотека упражнений</b><button class="btn-sm" id="lib-close" type="button">Закрыть</button></div>
+  <input id="lib-search" class="lib-search" placeholder="Поиск упражнения" aria-label="Поиск упражнения">
+  <div class="pf-chips lib-chips" id="lib-chips"></div>
+  <div id="lib-list"></div>
+</div>
 
 <!-- Rest floating bar -->
 <div class="rest-bar" id="rest-bar" hidden>
@@ -863,6 +903,11 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 
 <script>
 const DEF = [
+  {id:"f1",n:"Фулбади 1: присед и жим",m:"Силовой акцент · отдых 2–3 мин в базовых · около 85 мин",e:[["Присед со штангой","5×5"],["Жим штанги лёжа","5×5"],["Тяга штанги в наклоне","4×6"],["Румынская тяга","3×8"],["Жим гантелей сидя","3×8–10"],["Тяга верхнего блока узким обратным хватом","3×10"],["Сгибания со штангой","3×10"],["Подъём ног в висе","3×12"]]},
+  {id:"f2",n:"Фулбади 2: становая и спина",m:"Акцент на тяги и спину · около 85 мин",e:[["Становая тяга","4×5"],["Жим гантелей на наклонной скамье","4×8–10"],["Тяга верхнего блока широким хватом","4×8–10"],["Болгарские сплит-приседы","3×8–10"],["Махи гантелей в стороны","4×12–15"],["Французский жим","3×10–12"],["Сгибания на нижнем блоке","3×12"],["Скручивания на блоке","3×15"]]},
+  {id:"f3",n:"Фулбади 3: плечи и подтягивания",m:"Акцент на плечи и вертикальную тягу · около 85 мин",e:[["Жим штанги стоя","4×6–8"],["Подтягивания","4×6–8"],["Жим ногами","3×10–12"],["Отжимания на брусьях","3×8–12"],["Тяга гантели одной рукой","3×10"],["Сгибания ног лёжа","3×10–12"],["Face pull","3×15"],["Планка","3×45"]]},
+  {id:"f4",n:"Фулбади 4: объём груди и спины",m:"Объёмный день · около 90 мин",e:[["Жим гантелей лёжа","4×8–10"],["Тяга горизонтального блока","4×8–10"],["Фронтальный присед","3×8"],["Тяга в рычажном тренажёре","3×10"],["Жим Арнольда сидя","3×10"],["Разводка в кроссовере","3×12–15"],["Молотки с гантелями","3×10–12"],["Разгибания на верхнем блоке","3×12–15"],["Боковая планка","2×30"]]},
+  {id:"f5",n:"Фулбади 5: рельеф и руки",m:"Акцент на плечи и руки, ноги в меньшем объёме · около 85 мин",e:[["Гоблет-присед с гантелью","3×10"],["Жим штанги на наклонной скамье","4×6–8"],["Тяга Т-грифа","4×8–10"],["Сгибания ног сидя","3×12"],["Жим в тренажёре на плечи","3×10–12"],["Обратная «бабочка»","3×15"],["Сгибания на скамье Скотта","3×10–12"],["Разгибания гантели из-за головы","3×10–12"],["Скручивания на полу","3×15"]]},
   {id:"dA",n:"День 1 (A): тяжёлый",m:"Отдых 2–3 мин в базовых · около 80 мин",e:[["Присед со штангой","5×5"],["Жим штанги лёжа","5×5"],["Тяга штанги в наклоне","4×6"],["Жим штанги стоя","3×6–8"],["Подтягивания (или тяга верхнего блока)","3×6–8"],["Подъём ног в висе","3×12"]]},
   {id:"dB",n:"День 3 (B): объём и рельеф",m:"Кардио 15–20 мин в конце · около 90 мин",e:[["Становая тяга","3×5"],["Жим гантелей на наклонной скамье","4×8–10"],["Тяга верхнего блока","4×8–10"],["Болгарские сплит-приседы","3×8–10"],["Махи в стороны","4×12–15"],["Face pull","3×15"],["Сгибания со штангой","3×10–12"],["Французский жим","3×10–12"],["Скручивания на блоке","3×15"]]},
   {id:"cb",n:"Грудь + спина",m:"Запасная тренировка",e:[["Жим штанги лёжа","4×6–8"],["Тяга верхнего блока широким хватом","4×8–10"],["Жим гантелей на наклонной скамье","3×8–10"],["Тяга штанги в наклоне","3×8–10"],["Отжимания на брусьях","3×8–12"],["Тяга горизонтального блока","3×10–12"],["Разводка в кроссовере","3×12–15"],["Тяга гантели одной рукой","3×10"],["Гиперэкстензия","3×12–15"]]},
@@ -870,6 +915,43 @@ const DEF = [
   {id:"sh",n:"Плечи + руки + пресс",m:"Запасная тренировка",e:[["Жим гантелей сидя","4×8–10"],["Махи в стороны","3×12–15"],["Face pull","3×12–15"],["Сгибания со штангой","3×10"],["Французский жим","3×10–12"],["Молотки с гантелями","3×12"],["Разгибания на блоке","3×12–15"],["Подъём ног в висе","3×12"],["Скручивания на блоке","3×15"],["Планка","3×45"]]},
   {id:"ar",n:"Только руки",m:"Запасная тренировка · суперсеты, отдых 60 сек",e:[["Жим штанги узким хватом","3×8–10"],["Сгибания со штангой","4×8–10"],["Французский жим","3×10–12"],["Молотки с гантелями","3×10–12"],["Разгибания на верхнем блоке","3×12–15"],["Концентрированные сгибания","3×12"],["Разгибания гантели из-за головы","3×10–12"]]}
 ];
+
+// Exercise library: name, group, movement pattern, kind (b = base, i = isolation)
+const LIB = [
+  ["Жим штанги лёжа","Грудь","cp","b"],["Жим гантелей лёжа","Грудь","cp","b"],["Жим гантелей на наклонной скамье","Грудь","cp","b"],
+  ["Жим штанги на наклонной скамье","Грудь","cp","b"],["Жим в тренажёре на грудь","Грудь","cp","b"],["Отжимания от пола","Грудь","cp","b"],
+  ["Отжимания на брусьях","Грудь","cd","b"],["Разводка в кроссовере","Грудь","cf","i"],["Разводка гантелей лёжа","Грудь","cf","i"],
+  ["Сведение в тренажёре «бабочка»","Грудь","cf","i"],
+  ["Подтягивания","Спина","bv","b"],["Тяга верхнего блока широким хватом","Спина","bv","b"],["Тяга верхнего блока узким обратным хватом","Спина","bv","b"],
+  ["Тяга штанги в наклоне","Спина","br","b"],["Тяга горизонтального блока","Спина","br","b"],["Тяга гантели одной рукой","Спина","br","b"],
+  ["Тяга Т-грифа","Спина","br","b"],["Тяга в рычажном тренажёре","Спина","br","b"],["Становая тяга","Спина","bd","b"],
+  ["Гиперэкстензия","Спина","bx","i"],["Шраги с гантелями","Спина","bt","i"],
+  ["Присед со штангой","Ноги","ls","b"],["Фронтальный присед","Ноги","ls","b"],["Гоблет-присед с гантелью","Ноги","ls","b"],
+  ["Жим ногами","Ноги","ls","b"],["Присед в тренажёре Смита","Ноги","ls","b"],["Болгарские сплит-приседы","Ноги","ll","b"],
+  ["Выпады с гантелями","Ноги","ll","b"],["Выпады назад с гантелями","Ноги","ll","b"],["Румынская тяга","Ноги","lh","b"],
+  ["Румынская тяга с гантелями","Ноги","lh","b"],["Ягодичный мостик со штангой","Ноги","lh","b"],["Сгибания ног лёжа","Ноги","lc","i"],
+  ["Сгибания ног сидя","Ноги","lc","i"],["Разгибания ног в тренажёре","Ноги","le","i"],["Подъёмы на носки стоя","Ноги","lv","i"],
+  ["Подъёмы на носки сидя","Ноги","lv","i"],
+  ["Жим штанги стоя","Плечи","sp","b"],["Жим гантелей сидя","Плечи","sp","b"],["Жим Арнольда сидя","Плечи","sp","b"],
+  ["Жим в тренажёре на плечи","Плечи","sp","b"],["Махи гантелей в стороны","Плечи","sl","i"],["Махи на нижнем блоке одной рукой","Плечи","sl","i"],
+  ["Face pull","Плечи","sr","i"],["Обратная «бабочка»","Плечи","sr","i"],["Разведения в наклоне с гантелями","Плечи","sr","i"],
+  ["Сгибания со штангой","Руки","ab","i"],["Молотки с гантелями","Руки","ab","i"],["Сгибания на скамье Скотта","Руки","ab","i"],
+  ["Концентрированные сгибания","Руки","ab","i"],["Сгибания на нижнем блоке","Руки","ab","i"],["Французский жим","Руки","at","i"],
+  ["Разгибания на верхнем блоке","Руки","at","i"],["Жим штанги узким хватом","Руки","at","b"],["Разгибания гантели из-за головы","Руки","at","i"],
+  ["Сгибания запястий","Руки","aw","i"],
+  ["Подъём ног в висе","Пресс","kr","i"],["Скручивания на блоке","Пресс","kr","i"],["Скручивания на полу","Пресс","kr","i"],
+  ["Ролик для пресса","Пресс","kr","i"],["Планка","Пресс","kp","i"],["Боковая планка","Пресс","kp","i"],["Мёртвый жук (пресс)","Пресс","kp","i"]
+].map(a => ({ n: a[0], g: a[1], p: a[2], k: a[3] }));
+const LIBMAP = {};
+LIB.forEach(e => { LIBMAP[e.n] = e; });
+function libAlts(n) {
+  const e = LIBMAP[n];
+  if (!e) return [];
+  let r = LIB.filter(x => x.n !== n && x.p === e.p).map(x => x.n);
+  if (r.length < 3) r = r.concat(LIB.filter(x => x.n !== n && x.p !== e.p && x.g === e.g && x.k === e.k).map(x => x.n));
+  return r.slice(0, 4);
+}
+function libPlan(e) { return /планка/i.test(e.n) ? "3×45" : e.k === "b" ? "3×8" : "3×12"; }
 
 const ALT = {
   "Присед со штангой":["Гоблет-присед с гантелью","Жим ногами","Присед в тренажёре Смита"],
@@ -920,14 +1002,26 @@ S.wt = Array.isArray(S.wt) ? S.wt.filter(x => x && typeof x.d === "string" && is
 S.goal = (S.goal && isFinite(+S.goal.kg)) ? S.goal : null;
 
 let W = (Array.isArray(S.plan) && S.plan.length && S.plan.every(p => p && typeof p.id === "string" && Array.isArray(p.e))) ? S.plan : DEF;
-if (W === DEF) S.plan = null;
-
-let cur = W[0].id;
-let curEx = 0;
-let EDIT = false;
-let currentView = "home";
-let T = null, te = 0, restTotal = 90;
-
+const hsig = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return h; };
+const sigOf = w => w.e.map(x => x[0] + "|" + x[1]).join(";");
+const OLDF = {"f1": -1415485761, "f2": 16289029, "f3": -2023382875, "f4": -1111029108, "f5": -186039162};
+if ((S.libV || 0) < 2) {
+  if (S.plan && W === S.plan) {
+    const missing = [];
+    DEF.filter(d => /^f[1-5]$/.test(d.id)).forEach(d => {
+      const i = S.plan.findIndex(w => w.id === d.id);
+      const fresh = JSON.parse(JSON.stringify(d));
+      if (i < 0) { if (!S.libV) missing.push(fresh); }
+      else if (hsig(sigOf(S.plan[i])) === OLDF[d.id]) {
+        S.plan[i] = fresh;
+        [S.s, S.alt].forEach(o => { if (o) Object.keys(o).forEach(k => { if (k.startsWith(d.id + ":")) delete o[k]; }); });
+      }
+    });
+    if (missing.length) S.plan.unshift(...missing);
+  }
+  S.libV = 2;
+  try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
+}
 const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
 const wk = () => W.find(x => x.id === cur) || W[0];
 const P = p => {
@@ -963,7 +1057,7 @@ const R = () => {
   })));
   return b;
 };
-const altsFor = n => Array.isArray(S.alts[n]) ? S.alts[n] : (ALT[n] || []);
+const altsFor = n => Array.isArray(S.alts[n]) ? S.alts[n] : (ALT[n] || libAlts(n));
 
 // Theme
 function applyTheme() {
@@ -988,6 +1082,7 @@ function showView(name) {
   if (name === "home") renderHome();
   if (name === "workouts") renderWorkouts();
   if (name === "progress") renderProgress();
+  if (name === "library") renderLibView();
   if (name === "active") renderActive();
 }
 
@@ -1034,7 +1129,17 @@ $("rest-plus").onclick = () => { te += 30000; restTotal += 30; tick(); };
 $("rest-skip").onclick = () => stopT(false);
 
 // Home
+const ROT = ["f1", "f2", "f3", "f4", "f5"];
 function getNextWorkout() {
+  const rot = ROT.filter(id => W.some(w => w.id === id));
+  if (rot.length) {
+    let idx = -1;
+    for (let i = S.h.length - 1; i >= 0; i--) { const k = rot.indexOf(S.h[i].id); if (k >= 0) { idx = k; break; } }
+    return W.find(w => w.id === rot[(idx + 1) % rot.length]);
+  }
+  return legacyNext();
+}
+function legacyNext() {
   const lastId = S.h.length ? S.h[S.h.length - 1].id : null;
   if (lastId === "dA") return W.find(w => w.id === "dB") || W[0];
   if (lastId === "dB") return W.find(w => w.id === "dA") || W[0];
@@ -1118,6 +1223,27 @@ function goProfile(id) {
   showView("profile");
   setTimeout(() => { const e = $(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
 }
+function plannedWorkout(date) {
+  const rot = ROT.filter(id => W.some(w => w.id === id));
+  if (!rot.length) return null;
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const doneToday = S.h.some(h => new Date(h.t).toDateString() === t0.toDateString());
+  const from = new Date(t0); if (doneToday) from.setDate(from.getDate() + 1);
+  if (target < from) return null;
+  const nxt = getNextWorkout();
+  const base = rot.indexOf(nxt.id);
+  if (base < 0) return null;
+  let count = 0;
+  for (const d = new Date(from); d < target; d.setDate(d.getDate() + 1)) if (planFor(d)) count++;
+  return W.find(w => w.id === rot[(base + count) % rot.length]);
+}
+function calName(date) {
+  const h = S.h.find(x => new Date(x.t).toDateString() === date.toDateString());
+  if (h) return h.n;
+  const w = plannedWorkout(date);
+  return w ? w.n : "Тренировка";
+}
 function renderHome() {
   const next = getNextWorkout();
   $("today-name").textContent = next.n;
@@ -1147,7 +1273,7 @@ function renderHome() {
     const names = S.h.filter(h => new Date(h.t).toDateString() === d.toDateString()).map(h => h.n);
     if (names.length) return label + ": сделано, " + names.join(", ");
     const pl = planFor(d);
-    if (pl) { const w = W.find(x => x.id === "d" + pl); return label + ": по плану " + (w ? w.n : "тренировка " + pl); }
+    if (pl) { const w = plannedWorkout(d); return label + ": по плану " + (w ? w.n : "тренировка"); }
     return S.firstOff ? label + ": день отдыха" : label;
   };
   for (let i = 0; i < 7; i++) {
@@ -1155,7 +1281,7 @@ function renderHome() {
     const done = doneDates.has(d.toDateString()), pl = planFor(d);
     let cls = "week-dot", txt = d.getDate();
     if (done) { cls += " done"; txt = "✓"; }
-    else if (pl) { cls += " plan" + (d < today0 ? " plan-past" : ""); txt = pl; }
+    else if (pl) { cls += " plan" + (d < today0 ? " plan-past" : ""); }
     if (i === dayIdx) cls += " today";
     const el = document.createElement("div");
     el.className = "week-day";
@@ -1222,6 +1348,8 @@ $("qa-other").onclick = () => showView("workouts");
 // Workouts list
 function wIcon(w) {
   const n = (w.n || "").toLowerCase();
+  const fb = /фулбади (\d)/.exec(n);
+  if (fb) return ["🔥", "🧗", "🎯", "⚡", "💪"][+fb[1] - 1] || "🏋️";
   if (/тяжёл|сил/.test(n)) return "🔥";
   if (/объём|рельеф|масс/.test(n)) return "⚡";
   if (/руки/.test(n)) return "💪";
@@ -1301,6 +1429,8 @@ function renderActive() {
   const ls = L(w.id, nm);
 
   $("ex-name").textContent = nm;
+  $("btn-tech").hidden = !TECH[nm];
+  $("btn-tech").onclick = () => openExDetail(nm);
   $("active-progress").textContent = (curEx + 1) + " / " + w.e.length;
   let meta = ex[1];
   if (g) meta += " · Цель: " + g.w + " кг" + (g.up ? " ↑" : "");
@@ -1405,7 +1535,7 @@ function renderEdit() {
     const c = document.createElement("div");
     c.className = "card";
     c.innerHTML = `
-      <label class="hint">Упражнение<input class="ed" data-i="${i}" data-f="0" value="${x[0]}"></label>
+      <label class="hint">Упражнение<input class="ed" list="lib-names" data-i="${i}" data-f="0" value="${x[0]}"></label>
       <label class="hint" style="margin-top:8px;display:block">Подходы × повторы<input class="ed" data-i="${i}" data-f="1" value="${x[1]}"></label>
       <div class="altrow" style="margin-top:10px">
         <button class="btn-sm" data-up="${i}">↑</button>
@@ -1436,9 +1566,16 @@ function renderEdit() {
   add.className = "btn pri";
   add.style.width = "100%";
   add.style.marginTop = "8px";
-  add.textContent = "+ Упражнение";
-  add.onclick = () => { w.e.push(["Новое упражнение", "3×10"]); save(); renderEdit(); };
+  add.textContent = "Из библиотеки";
+  add.onclick = () => openLib(w);
   list.appendChild(add);
+
+  const add2 = document.createElement("button");
+  add2.className = "btn";
+  add2.style.cssText = "width:100%;margin-top:8px";
+  add2.textContent = "+ Своё упражнение";
+  add2.onclick = () => { w.e.push(["Новое упражнение", "3×10"]); save(); renderEdit(); };
+  list.appendChild(add2);
 
   const delw = document.createElement("button");
   delw.className = "btn";
@@ -1533,9 +1670,10 @@ function finishWorkout() {
 // Muscle focus and strength chart
 const MG = [["Грудь", "#4ADE80"], ["Спина", "#2DD4BF"], ["Ноги", "#60A5FA"], ["Плечи", "#FBBF24"], ["Руки", "#F472B6"], ["Пресс", "#A78BFA"]];
 function muscleOf(name) {
+  if (LIBMAP[name]) return LIBMAP[name].g;
   const n = (name || "").toLowerCase();
   if (/ногами/.test(n)) return "Ноги";
-  if (/присед|выпад|румын|становая|ягодич|мостик|сгибания ног|носк|болгар/.test(n)) return "Ноги";
+  if (/присед|выпад|румын|становая|ягодич|мостик|сгибания ног|разгибания ног|носк|болгар/.test(n)) return "Ноги";
   if (/узким хватом|трицепс|француз|разгибания|молотк|сгибания|концентрир|бицепс|запяст/.test(n)) return "Руки";
   if (/плеч|над головой|жим .*(сидя|стоя)|махи|face pull|обратная|разведения/.test(n)) return "Плечи";
   if (/тяга|подтягив|гиперэкстенз|шраг/.test(n)) return "Спина";
@@ -1804,6 +1942,226 @@ $("wt-goal-clear").onclick = () => {
   renderWeight(); renderHome();
 };
 
+// Library picker
+let libW = null, libG = "Все", libQ = "";
+const LIB_GROUPS = ["Все", "Грудь", "Спина", "Ноги", "Плечи", "Руки", "Пресс"];
+$("lib-names").innerHTML = LIB.map(e => `<option value="${e.n}"></option>`).join("");
+function openLib(w) {
+  libW = w; libG = "Все"; libQ = "";
+  $("lib-search").value = "";
+  $("lib-panel").hidden = false;
+  renderLib();
+}
+function closeLib() { $("lib-panel").hidden = true; libW = null; }
+function renderLib() {
+  const chips = $("lib-chips");
+  chips.innerHTML = "";
+  LIB_GROUPS.forEach(g => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pf-chip" + (libG === g ? " on" : "");
+    b.textContent = g;
+    b.onclick = () => { libG = g; renderLib(); };
+    chips.appendChild(b);
+  });
+  const q = libQ.trim().toLowerCase();
+  const list = $("lib-list");
+  list.innerHTML = "";
+  const items = LIB.filter(e => (libG === "Все" || e.g === libG) && (!q || e.n.toLowerCase().includes(q)));
+  if (!items.length) { list.innerHTML = '<p class="hint">Ничего не найдено.</p>'; return; }
+  items.forEach(e => {
+    const has = !!libW && libW.e.some(x => x[0] === e.n);
+    const row = document.createElement("div");
+    row.className = "lib-item" + (has ? " has" : "");
+    const left = document.createElement("div");
+    const nm = document.createElement("div");
+    nm.style.fontWeight = "600";
+    nm.textContent = e.n;
+    const tg = document.createElement("div");
+    tg.className = "hint";
+    tg.style.margin = "2px 0 0";
+    tg.textContent = e.g + " · " + (e.k === "b" ? "базовое" : "изолирующее");
+    left.append(nm, tg);
+    const act = document.createElement("span");
+    act.textContent = has ? "✓ уже есть" : "+ Добавить";
+    row.append(left, act);
+    if (!has) row.onclick = () => { libW.e.push([e.n, libPlan(e)]); save(); closeLib(); renderEdit(); };
+    list.appendChild(row);
+  });
+}
+$("lib-close").onclick = closeLib;
+$("lib-search").oninput = () => { libQ = $("lib-search").value; renderLib(); };
+
+// Technique tips: [muscles, how, mistakes]
+const TECH = {};
+[
+["Жим штанги лёжа","грудные, трицепс, передние дельты","Лопатки сведены и прижаты к скамье, стопы упёрты в пол. Опускайте штангу к нижней части груди за 2–3 секунды и выжимайте вверх по лёгкой дуге.","Отрыв таза от скамьи, отбив от груди, локти строго в стороны под 90°. Для тяжёлых весов нужна страховка или предохранители."],
+["Жим гантелей лёжа","грудные, трицепс","Гантели над грудью, лопатки сведены. Опускайте до уровня груди с лёгким растяжением, выжимайте вверх и немного сводите к центру.","Слишком глубокое опускание, раскачка гантелей, широко разведённые локти."],
+["Жим гантелей на наклонной скамье","верх груди, передние дельты","Угол скамьи около 30°. Лопатки сведены, гантели идут к верху груди и выжимаются вверх.","Угол 45° и больше уводит нагрузку в плечи. Не отрывайте таз от скамьи."],
+["Жим штанги на наклонной скамье","верх груди, плечи","Угол скамьи около 30°, лопатки сведены. Опускайте штангу к верху груди под контролем и выжимайте вверх.","Слишком крутой угол, отбив от груди, прогиб поясницы."],
+["Жим в тренажёре на грудь","грудные, трицепс","Отрегулируйте сиденье так, чтобы рукоятки были на уровне середины груди. Спина прижата, жмите плавно.","Плечи тянутся вперёд, рывки, неполная амплитуда."],
+["Отжимания от пола","грудные, трицепс, кор","Тело прямой линией, ладони чуть шире плеч. Опускайтесь до касания грудью, локти под углом около 45° к корпусу.","Провисший таз, широко разведённые локти, неполная амплитуда."],
+["Отжимания на брусьях","нижняя часть груди, трицепс","Корпус слегка наклонён вперёд, локти немного в стороны. Опускайтесь до комфортного растяжения груди, без боли в плечах.","Слишком глубокое опускание, раскачка. Вертикальный корпус смещает нагрузку на трицепс."],
+["Разводка в кроссовере","грудные","Небольшой наклон вперёд, локти слегка согнуты и зафиксированы. Сводите руки дугой, в конце сожмите грудь.","Сгибание локтей как в жиме, слишком большой вес, рывки."],
+["Разводка гантелей лёжа","грудные","Локти слегка согнуты и не меняют угол. Опускайте гантели дугой до растяжения груди и возвращайте по той же дуге.","Прямые руки, опускание ниже уровня плеч, слишком тяжёлые гантели."],
+["Сведение в тренажёре «бабочка»","грудные","Спина прижата, локти на уровне груди. Сводите руки к центру и на секунду задержитесь.","Плечи подняты к ушам, рывки, отрыв спины от спинки."],
+["Подтягивания","широчайшие, бицепс","Хват чуть шире плеч, лопатки вниз и друг к другу. Тяните грудь к перекладине, опускайтесь до почти прямых рук.","Раскачка, неполная амплитуда. Если тяжело, используйте гравитрон или резинку."],
+["Тяга верхнего блока широким хватом","широчайшие","Корпус слегка отклонён назад, грудь вперёд. Тяните рукоять к верху груди, ведя локти вниз.","Тяга за голову, раскачка корпуса, работа одними руками."],
+["Тяга верхнего блока узким обратным хватом","широчайшие, бицепс","Хват снизу на ширине плеч. Тяните к груди, локти к бокам, лопатки вниз.","Рывки, сильный наклон назад, неполное растяжение вверху."],
+["Тяга штанги в наклоне","широчайшие, середина спины, поясница","Корпус наклонён примерно на 45°, спина прямая, колени мягкие. Тяните штангу к низу живота, локти назад.","Круглая спина, рывки корпусом, слишком большой вес."],
+["Тяга горизонтального блока","середина спины, широчайшие","Сядьте с прямой спиной, колени чуть согнуты. Тяните рукоять к животу и сводите лопатки.","Раскачка корпуса, круглая спина, плечи к ушам."],
+["Тяга гантели одной рукой","широчайшие, середина спины","Упор рукой и коленом на скамью, спина ровная. Тяните гантель к бедру, локоть идёт вдоль тела.","Скручивание корпуса, рывок, тяга к груди вместо бедра."],
+["Тяга Т-грифа","середина спины, широчайшие","Корпус наклонён, спина прямая, грудь вперёд. Тяните к груди, сводя лопатки.","Круглая спина, подъём корпуса на каждом повторении, чрезмерный вес."],
+["Тяга в рычажном тренажёре","спина","Грудь упирается в подушку, плечи опущены. Тяните локти назад и сводите лопатки.","Плечи вверх, рывки, неполная амплитуда."],
+["Становая тяга","ягодицы, бёдра сзади, спина","Штанга над серединой стопы, спина ровная, грудь вперёд, живот напряжён. Выпрямляйтесь ногами и тазом, штанга движется близко к ногам.","Круглая спина, штанга далеко от тела, рывок с пола. Начните с лёгкого веса и отработки техники."],
+["Гиперэкстензия","разгибатели спины, ягодицы","Валики ниже таза. Опускайтесь из тазобедренных суставов с ровной спиной и поднимайтесь до прямой линии с ногами.","Прогиб поясницы вверху, рывки, лишний вес."],
+["Шраги с гантелями","трапеции","Руки вдоль тела. Поднимайте плечи вверх к ушам, на секунду задержитесь и опускайте плавно.","Вращения плечами, раскачка, слишком тяжёлые гантели."],
+["Присед со штангой","квадрицепсы, ягодицы","Штанга на верхней части спины, стопы на ширине плеч. Колени идут по линии носков, спина ровная, глубина минимум до параллели бёдер.","Колени внутрь, круглая спина, отрыв пяток. Тяжёлые подходы делайте в стойке с предохранителями."],
+["Фронтальный присед","квадрицепсы, кор","Штанга на передних дельтах, локти высоко. Корпус более вертикальный, чем в обычном приседе.","Опущенные локти, круглая верхняя часть спины, колени внутрь."],
+["Гоблет-присед с гантелью","квадрицепсы, ягодицы","Гантель у груди, локти направлены внутрь колен. Садитесь вниз с прямой спиной, колени идут по линии носков.","Наклон вперёд, отрыв пяток, неполная глубина."],
+["Жим ногами","квадрицепсы, ягодицы","Стопы на ширине плеч, поясница прижата к спинке. Опускайте платформу до угла в коленях около 90°.","Отрыв таза внизу, замок в коленях вверху, колени внутрь."],
+["Присед в тренажёре Смита","квадрицепсы, ягодицы","Стопы чуть впереди штанги, спина прямая. Садитесь до параллели бёдер.","Стопы слишком близко к штанге, круглая спина, отрыв пяток."],
+["Болгарские сплит-приседы","квадрицепсы, ягодицы","Задняя нога на скамье, шаг вперёд достаточный, чтобы колено не уходило за носок. Опускайтесь вертикально, корпус прямой.","Слишком короткий шаг, колено внутрь, наклон корпуса."],
+["Выпады с гантелями","квадрицепсы, ягодицы","Шаг вперёд, оба колена около 90°, корпус прямой. Выпрямляйтесь усилием передней ноги.","Колено внутрь, короткий шаг, раскачка корпуса."],
+["Выпады назад с гантелями","ягодицы, квадрицепсы","Шаг назад, корпус прямой, колено задней ноги к полу. Возвращайтесь усилием передней ноги.","Падение вперёд, слишком короткий шаг."],
+["Румынская тяга","бёдра сзади, ягодицы","Колени чуть согнуты, таз уходит назад, штанга скользит вдоль ног, спина ровная. Опускайтесь до растяжения задней поверхности бёдер.","Круглая спина, приседание вместо наклона, штанга далеко от ног."],
+["Румынская тяга с гантелями","бёдра сзади, ягодицы","Гантели вдоль ног, таз уходит назад, спина ровная. Опускайтесь до растяжения бёдер и возвращайтесь усилием ягодиц.","Круглая спина, слишком сильное сгибание коленей."],
+["Ягодичный мостик со штангой","ягодицы","Лопатки на скамье, штанга на тазу (подложите коврик), стопы близко к тазу. Поднимайте таз до прямой линии и сожмите ягодицы.","Прогиб поясницы вверху, отталкивание носками."],
+["Сгибания ног лёжа","бёдра сзади","Таз прижат, валик у пяток. Сгибайте ноги плавно, опускайте за 2–3 секунды.","Отрыв таза, рывки, слишком большой вес."],
+["Сгибания ног сидя","бёдра сзади","Спина прижата, валик над пятками. Сгибайте плавно, на секунду задержитесь внизу.","Рывки, отрыв спины, неполная амплитуда."],
+["Разгибания ног в тренажёре","квадрицепсы","Спина прижата, колени на уровне оси тренажёра. Разгибайте плавно, вверху сожмите бедро.","Рывки, махи, чрезмерный вес (лишняя нагрузка на колени)."],
+["Подъёмы на носки стоя","икры","Носки на подставке, пятки свисают. Поднимайтесь на максимум, внизу растягивайте икры.","Короткая амплитуда, рывки, сгибание коленей."],
+["Подъёмы на носки сидя","икры (камбаловидная)","Колени под 90°, вес лежит на бёдрах. Полная амплитуда и задержка вверху.","Рывки, неполная амплитуда."],
+["Жим штанги стоя","плечи, трицепс, кор","Штанга у ключиц, ноги на ширине плеч, ягодицы и пресс напряжены. Жмите вверх, голову слегка отведите и вернитесь под штангу.","Прогиб поясницы, жим с помощью ног, локти слишком далеко вперёд."],
+["Жим гантелей сидя","плечи, трицепс","Спина прижата, гантели у плеч. Жмите вверх по лёгкой дуге до почти прямых рук.","Прогиб поясницы, слишком широкие локти, рывки."],
+["Жим Арнольда сидя","плечи","Старт: гантели перед грудью, ладони к себе. Разворачивайте ладони наружу и жмите вверх.","Рывки, прогиб спины, лишний вес."],
+["Жим в тренажёре на плечи","плечи, трицепс","Спина прижата, рукоятки на уровне плеч. Жмите плавно, без замка в локтях.","Плечи к ушам, рывки, отрыв спины."],
+["Махи гантелей в стороны","средняя дельта","Лёгкий наклон корпуса, локти слегка согнуты. Поднимайте руки до уровня плеч, как будто выливаете воду из кувшина.","Раскачка корпусом, подъём выше плеч, чрезмерный вес."],
+["Махи на нижнем блоке одной рукой","средняя дельта","Стойте боком к блоку, рука идёт в сторону до уровня плеча, локоть чуть согнут.","Раскачка, подъём плеча к уху, слишком тяжело."],
+["Face pull","задние дельты, верх спины","Канат на уровне лица. Тяните к лицу, разводя концы по бокам головы, локти выше кистей.","Тяжёлый вес, отклонение корпуса назад, локти вниз."],
+["Обратная «бабочка»","задние дельты","Грудь на подушке, руки на уровне плеч. Разводите руки назад, сводите лопатки, плечи не поднимайте.","Плечи к ушам, рывки, работа спиной."],
+["Разведения в наклоне с гантелями","задние дельты","Корпус наклонён, спина ровная. Разводите руки в стороны, локти слегка согнуты.","Раскачка, подъём плеч, слишком тяжёлые гантели."],
+["Сгибания со штангой","бицепс","Локти прижаты к корпусу. Поднимайте штангу, сжимая бицепс, и опускайте за 2–3 секунды.","Раскачка корпуса, локти вперёд, неполное разгибание."],
+["Молотки с гантелями","бицепс, плечелучевая мышца","Нейтральный хват (ладони друг к другу), локти у корпуса. Поднимайте гантели без раскачки.","Раскачка, локти вперёд, рывки."],
+["Сгибания на скамье Скотта","бицепс","Локти на подушке, плечи опущены. Сгибайте до сокращения и разгибайте полностью под контролем.","Отрыв локтей, рывок внизу (риск для локтя), лишний вес."],
+["Концентрированные сгибания","бицепс","Локоть упирается во внутреннюю сторону бедра. Сгибайте медленно и сжимайте бицепс.","Раскачка корпусом, ускорение, рывки."],
+["Сгибания на нижнем блоке","бицепс","Локти у корпуса. Сгибайте рукоять, сжимайте бицепс, опускайте медленно.","Раскачка, локти вперёд."],
+["Французский жим","трицепс","Локти направлены вверх и не разводятся. Опускайте штангу к голове или чуть за неё, двигаются только предплечья.","Локти в стороны, слишком большой вес, рывки."],
+["Разгибания на верхнем блоке","трицепс","Локти прижаты к бокам, корпус слегка наклонён. Разгибайте до прямых рук и на секунду сожмите трицепс.","Отрыв локтей, раскачка, жим корпусом."],
+["Жим штанги узким хватом","трицепс, грудь","Хват на ширине плеч, локти близко к корпусу. Опускайте к низу груди и выжимайте вверх.","Слишком узкий хват (нагрузка на запястья), раскачка."],
+["Разгибания гантели из-за головы","трицепс","Локоть направлен вверх, двигается только предплечье. Опускайте гантель за голову до растяжения.","Разведение локтей, раскачка корпусом."],
+["Сгибания запястий","предплечья","Предплечья на бёдрах или скамье, кисти за краем. Сгибайте и разгибайте кисть плавно.","Рывки, слишком тяжёлый вес."],
+["Подъём ног в висе","нижний пресс, сгибатели бедра","Хват перекладины, плечи отведены. Поднимайте ноги или колени без раскачки, слегка подкручивая таз.","Раскачка, рывки. Если тяжело, поднимайте согнутые колени."],
+["Скручивания на блоке","прямая мышца живота","Встаньте на колени, канат у головы. Скручивайте корпус, ведя локти к коленям, таз неподвижен.","Тяга руками и бёдрами вместо пресса, слишком большой вес."],
+["Скручивания на полу","верх пресса","Ноги согнуты, руки у головы без рывков шеей. Отрывайте лопатки от пола, поясницу держите на полу.","Тяга шеи руками, рывки, полный подъём корпуса."],
+["Ролик для пресса","пресс, кор","Начните с короткой амплитуды, таз подкручен, поясница не прогибается. Катите вперёд и возвращайтесь усилием пресса.","Прогиб поясницы, слишком длинный ход для начала."],
+["Планка","кор","Локти под плечами, тело прямой линией, ягодицы и пресс напряжены. Дышите ровно.","Провисший таз, задранные ягодицы, задержка дыхания."],
+["Боковая планка","косые мышцы, кор","Локоть под плечом, таз приподнят, тело прямой линией.","Провисание таза, вращение корпуса."],
+["Мёртвый жук (пресс)","пресс, кор","Лёжа на спине, руки вверх, ноги согнуты. Опускайте противоположные руку и ногу, поясница прижата к полу.","Отрыв поясницы от пола, слишком быстрый темп."]
+].forEach(a => { TECH[a[0]] = [a[1], a[2], a[3]]; });
+
+// Exercises tab
+const GICON = { "Грудь": "🏋️", "Спина": "🧗", "Ноги": "🦵", "Плечи": "🤷", "Руки": "💪", "Пресс": "🎯" };
+let lvG = "Все", lvQ = "";
+function renderLibView() {
+  $("lv-sub").textContent = LIB.length + " упражнений с техникой";
+  const chips = $("lv-chips");
+  chips.innerHTML = "";
+  LIB_GROUPS.forEach(g => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pf-chip" + (lvG === g ? " on" : "");
+    b.textContent = g;
+    b.onclick = () => { lvG = g; renderLibView(); };
+    chips.appendChild(b);
+  });
+  const q = lvQ.trim().toLowerCase(), list = $("lv-list");
+  list.innerHTML = "";
+  const items = LIB.filter(e => (lvG === "Все" || e.g === lvG) && (!q || e.n.toLowerCase().includes(q)));
+  if (!items.length) { list.innerHTML = '<p class="hint">Ничего не найдено.</p>'; return; }
+  items.forEach(e => {
+    const el = document.createElement("div");
+    el.className = "w-card";
+    el.innerHTML = `<div class="icon">${GICON[e.g] || "🏋️"}</div><div class="info"><b>${homeEsc(e.n)}</b><span>${e.g} · ${e.k === "b" ? "базовое" : "изолирующее"}</span></div><div class="arrow">›</div>`;
+    el.onclick = () => openExDetail(e.n);
+    list.appendChild(el);
+  });
+}
+$("lv-search").oninput = () => { lvQ = $("lv-search").value; renderLibView(); };
+
+function openExDetail(name) {
+  const e = LIBMAP[name], tc = TECH[name];
+  if (!e || !tc) return;
+  $("ed-title").textContent = name;
+  const box = $("ed-body");
+  box.innerHTML = "";
+  const sec = (title, text) => {
+    const d = document.createElement("div");
+    d.className = "card home-card";
+    const h = document.createElement("div");
+    h.className = "hc-title";
+    h.textContent = title;
+    d.appendChild(h);
+    if (text) { const p = document.createElement("div"); p.className = "ed-text"; p.textContent = text; d.appendChild(p); }
+    box.appendChild(d);
+    return d;
+  };
+  const tag = document.createElement("p");
+  tag.className = "hint";
+  tag.textContent = e.g + " · " + (e.k === "b" ? "базовое" : "изолирующее") + " · работают: " + tc[0];
+  box.appendChild(tag);
+  sec("Как делать", tc[1]);
+  sec("Частые ошибки", tc[2]);
+  const alts = altsFor(name).filter(n => LIBMAP[n] && TECH[n]);
+  if (alts.length) {
+    const d = sec("Замены", "");
+    const row = document.createElement("div");
+    row.className = "pf-chips";
+    row.style.cssText = "flex-wrap:wrap;margin:8px 0 0";
+    alts.forEach(n => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pf-chip";
+      b.textContent = n;
+      b.onclick = () => { openExDetail(n); $("ex-detail").scrollTop = 0; };
+      row.appendChild(b);
+    });
+    d.appendChild(row);
+  }
+  const ser = strengthSeries()[name];
+  const lastP = ser && ser.length ? ser[ser.length - 1] : null;
+  sec("Ваши результаты", lastP ? "Расчётный максимум (1ПМ): " + Math.round(lastP.e) + " кг, последний раз " + shortDate(lastP.d) + "." : "Пока нет записей с весом по этому упражнению.");
+  const add = sec("Добавить в тренировку", "");
+  const sel = document.createElement("select");
+  sel.className = "pf-sel";
+  sel.style.marginTop = "8px";
+  W.forEach(w => { const o = document.createElement("option"); o.value = w.id; o.textContent = w.n; sel.appendChild(o); });
+  const msg = document.createElement("p");
+  msg.className = "hint";
+  msg.style.margin = "6px 0 0";
+  const ab = document.createElement("button");
+  ab.type = "button";
+  ab.className = "btn pri";
+  ab.style.width = "100%";
+  ab.textContent = "Добавить";
+  ab.onclick = () => {
+    ensurePlan();
+    const w = W.find(x => x.id === sel.value);
+    if (!w) return;
+    if (w.e.some(x => x[0] === name)) { msg.textContent = "Это упражнение уже есть в тренировке."; return; }
+    w.e.push([name, libPlan(e)]);
+    save();
+    msg.textContent = "Добавлено в «" + w.n + "».";
+  };
+  add.append(sel, ab, msg);
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = "Если чувствуете боль в суставах, снизьте вес или остановитесь. Сомневаетесь в технике, лучше показать её тренеру.";
+  box.appendChild(note);
+  $("ex-detail").hidden = false;
+}
+$("ed-close").onclick = () => { $("ex-detail").hidden = true; };
+
 // Progress
 function renderProgress() {
   $("st-workouts").textContent = S.h.length;
@@ -1933,7 +2291,7 @@ function drawCalendar(silent) {
       const past = x.date < today;
       return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;${past && !ok ? "opacity:.55" : ""}">
         <span>${x.date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })} · ${days[x.date.getDay()]}${ok ? " ✓" : ""}</span>
-        <b>Тренировка ${x.type}</b>
+        <b style="text-align:right">${homeEsc(calName(x.date))}</b>
       </div>`;
     }).join("");
   }
