@@ -1022,6 +1022,14 @@ if ((S.libV || 0) < 2) {
   S.libV = 2;
   try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
 }
+if (W === DEF) S.plan = null;
+
+let cur = W[0].id;
+let curEx = 0;
+let EDIT = false;
+let currentView = "home";
+let T = null, te = 0, restTotal = 90;
+
 const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
 const wk = () => W.find(x => x.id === cur) || W[0];
 const P = p => {
