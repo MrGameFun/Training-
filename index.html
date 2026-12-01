@@ -661,6 +661,29 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .set-row .sw { grid-row: 2; grid-column: 2; }
 .set-row .sr { grid-row: 2; grid-column: 3; }
 .actions .btn { min-height: 52px; }
+/* home v2 */
+.today-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.today-main { min-width: 0; flex: 1; }
+.today .name { margin-bottom: 4px; }
+.today-meta { font-size: 13px; opacity: .9; }
+.today-body { flex: none; --line: rgba(255,255,255,.22); --mute: #ffffff; --bg: var(--acc); --acc-fg: #ffffff; }
+.today-body:empty { display: none; }
+.qa-btn { flex-direction: row; justify-content: center; gap: 8px; padding: 12px 6px; font-size: 14px; }
+.qa-btn svg { width: 20px; height: 20px; flex: none; }
+.wt-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.wt-big { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+.bk-banner { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px; color: var(--mute); }
+.bk-banner .bk-text { flex: 1; min-width: 0; }
+.bk-banner .btn-sm { flex: none; padding: 7px 10px; }
+.lw { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lw-main { flex: 1; min-width: 0; }
+.lw-body { flex: none; }
+.rec-name { font-weight: 600; min-width: 0; }
+.rec-name span { display: block; margin-top: 2px; }
+.rec-r { text-align: right; white-space: nowrap; }
+.rec-r b { display: block; font-size: 15px; font-weight: 700; }
+.rec-r span { color: var(--acc-fg); font-size: 12px; font-weight: 600; }
+.hc-row { align-items: center; }
 </style>
 </head>
 <body>
@@ -683,8 +706,14 @@ textarea.ed { font-weight: 400; min-height: 70px; }
     </div>
 
     <div class="today" id="today-block">
-      <div class="label" id="today-label">Сегодня</div>
-      <div class="name" id="today-name">Тренировка A</div>
+      <div class="today-top">
+        <div class="today-main">
+          <div class="label" id="today-label">Сегодня</div>
+          <div class="name" id="today-name">Тренировка A</div>
+          <div class="today-meta" id="today-meta"></div>
+        </div>
+        <div class="today-body" id="today-body"></div>
+      </div>
       <div class="pv" id="today-pv"></div>
       <button class="btn-start" id="btn-start-today">Начать →</button>
     </div>
@@ -700,7 +729,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
     <div class="cyc" id="cyc"></div>
 
     <div class="card home-card" id="wt-home">
-      <div class="hc-title">Вес</div>
+      <div class="wt-top"><div class="hc-title">Вес</div><div class="wt-big" id="wt-home-big"></div></div>
       <div class="hc-sub" id="wt-home-sub"></div>
       <div class="wt-bar" id="wt-home-bar" hidden><i id="wt-home-fill"></i></div>
       <div class="wt-row">
@@ -710,10 +739,10 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <p class="hint" id="wt-home-msg" style="margin:8px 0 0"></p>
     </div>
 
-    <div class="card home-card" id="bk-block" hidden>
-      <div class="hc-title">Резервная копия</div>
-      <div class="hc-sub" id="bk-sub"></div>
-      <button class="btn" id="btn-bk" style="width:100%;margin-top:10px">Сделать копию</button>
+    <div class="bk-banner" id="bk-block" hidden>
+      <div class="bk-text" id="bk-sub"></div>
+      <button class="btn-sm" id="btn-bk" type="button">Сделать копию</button>
+      <button class="btn-sm" id="btn-bk-later" type="button">Позже</button>
     </div>
 
     <div class="section-title">Прошлая тренировка</div>
@@ -1230,6 +1259,28 @@ function nextTrainLabel() {
   return "Следующая тренировка";
 }
 
+const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return (x === 1 && y !== 11) ? a : (x >= 2 && x <= 4 && (y < 12 || y > 14)) ? b : c; };
+let _prKey = "", _prMap = null;
+function prMap() {
+  const key = S.h.length + ":" + (S.h.length ? S.h[0].t + S.h[S.h.length - 1].t : "");
+  if (key === _prKey && _prMap) return _prMap;
+  const run = {}, m = new Map();
+  S.h.forEach(h => {
+    let c = 0;
+    h.e.forEach(x => {
+      let best = 0;
+      x[1].forEach(t => { const w = +t[0], r = +t[1]; if (t[2] && w > 0 && r > 0) best = Math.max(best, w * (1 + r / 30)); });
+      if (!best) return;
+      const prev = run[x[0]];
+      if (prev && best > prev + 0.01) c++;
+      run[x[0]] = Math.max(prev || 0, best);
+    });
+    m.set(h, c);
+  });
+  _prKey = key; _prMap = m;
+  return m;
+}
+const prOf = h => prMap().get(h) || 0;
 const homeEsc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function parseOff() {
   if (!S.firstOff) return null;
@@ -1310,6 +1361,9 @@ function renderHome() {
   $("today-name").textContent = next.n;
   $("today-label").textContent = nextTrainLabel();
   $("btn-start-today").onclick = () => startWorkout(next.id);
+  const mins = /около (\d+) мин/.exec(next.m || "");
+  $("today-meta").textContent = next.e.length + " " + plural(next.e.length, "упражнение", "упражнения", "упражнений") + (mins ? " · около " + mins[1] + " мин" : "");
+  $("today-body").innerHTML = bodySVG("fb", progFills(next), 84, true);
   $("today-pv").innerHTML = next.e.slice(0, 3).map(x => {
     const g = G(next.id, x[0], x[1]);
     return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(x[1])}${g ? " · " + g.w + " кг" : ""}</span></div>`;
@@ -1353,14 +1407,15 @@ function renderHome() {
   }
   info.textContent = S.firstOff ? infoFor(today0) : "Укажите дату первого выходного в профиле, чтобы видеть план недели.";
   const c = cycleInfo();
-  $("cyc").innerHTML = c ? `<div>Цикл 3/3: ${c.done} из 2 тренировок</div><div class="cb"><i style="width:${Math.min(c.done, 2) * 50}%"></i></div>` : "";
+  $("cyc").innerHTML = c ? `<div>${c.done > 2 ? "Цикл 3/3: план выполнен, " + c.done + " " + plural(c.done, "тренировка", "тренировки", "тренировок") + " за цикл" : "Цикл 3/3: " + c.done + " из 2 тренировок"}</div><div class="cb"><i style="width:${Math.min(c.done, 2) * 50}%"></i></div>` : "";
 
   // backup reminder
   const ago = S.lastExport ? Math.floor((Date.now() - S.lastExport) / 864e5) : null;
-  const showBk = !!S.h.length && (ago === null || ago >= 14);
+  const showBk = !!S.h.length && (ago === null || ago >= 14) && !(S.bkSnooze && S.bkSnooze > Date.now());
   $("bk-block").hidden = !showBk;
   if (showBk) {
-    $("bk-sub").textContent = ago === null ? "Копию ещё не делали. История хранится только на этом телефоне." : "Последняя копия " + ago + " дн. назад.";
+    $("bk-sub").textContent = ago === null ? "Копия данных не делалась. История хранится только на этом телефоне." : "Последняя копия " + ago + " дн. назад.";
+    $("btn-bk-later").onclick = () => { S.bkSnooze = Date.now() + 7 * 864e5; save(); $("bk-block").hidden = true; };
     $("btn-bk").onclick = () => goProfile("bk");
   }
 
@@ -1371,17 +1426,21 @@ function renderHome() {
   } else {
     let tot = 0, dn = 0, vol = 0;
     h.e.forEach(x => x[1].forEach(t => { tot++; if (t[2]) { dn++; if (+t[0] > 0 && +t[1] > 0) vol += (+t[0]) * (+t[1]); } }));
-    lb.innerHTML = `<div class="hc-title">${homeEsc(h.n)}</div><div class="hc-sub">${new Date(h.t).toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })}</div>` +
+    const pseudo = { e: h.e.map(x => [x[0], Math.max(1, x[1].filter(t => t[2]).length) + "×1"]) };
+    const prs = prOf(h);
+    lb.innerHTML = '<div class="lw"><div class="lw-main">' +
+      `<div class="hc-title">${homeEsc(h.n)}</div><div class="hc-sub">${new Date(h.t).toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })}</div>` +
       `<div class="hc-row" style="margin-top:8px">Подходов<span>${dn} из ${tot}</span></div>` +
       (vol ? `<div class="hc-row">Тоннаж<span>${Math.round(vol)} кг</span></div>` : "") +
-      (h.pr ? `<div class="hc-row">Рекорды<span>${ICON.trophy} ${h.pr}</span></div>` : "");
+      (prs ? `<div class="hc-row">Новых рекордов<span>${ICON.trophy} ${prs}</span></div>` : "") +
+      '</div><div class="lw-body">' + bodySVG("fb", progFills(pseudo), 96, true) + "</div></div>";
   }
   lb.onclick = () => showView("progress");
 
   // recent records
   const rr = recentRecords(3), rc = $("rec-home");
   rc.innerHTML = rr.length
-    ? rr.map(x => `<div class="hc-row"><b style="font-weight:600">${homeEsc(x.n)}</b><span>${x.w} кг × ${x.r}<br>+${Math.round(x.d)} кг к 1ПМ · ${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}</span></div>`).join("")
+    ? rr.map(x => `<div class="hc-row"><div class="rec-name">${homeEsc(x.n)}<span class="hc-sub">${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}</span></div><div class="rec-r"><b>${x.w} кг × ${x.r}</b><span>+${Math.round(x.d)} кг к 1ПМ</span></div></div>`).join("")
     : '<p class="hint" style="margin:0">Рекорды появятся, когда вы побьёте свой результат.</p>';
 
   renderWeightHome();
@@ -1763,15 +1822,14 @@ function finishWorkout() {
     const nm = S.alt[altKey] || original;
     const p = P(x[1]);
     const sets = [];
+    let bestE = 0;
     for (let j = 0; j < p.n; j++) {
       const k = w.id + ":" + i + ":" + j;
       const t = S.s[k] || {};
       sets.push([t.w || "", t.r || "", !!t.d]);
-      if (t.d && t.w && t.r) {
-        const e = (+t.w) * (1 + (+t.r) / 30);
-        if (!best[nm] || e > best[nm].e + 0.01) prs++;
-      }
+      if (t.d && t.w && t.r) bestE = Math.max(bestE, (+t.w) * (1 + (+t.r) / 30));
     }
+    if (bestE && best[nm] && bestE > best[nm].e + 0.01) prs++;
     entry.e.push([nm, sets]);
   });
   entry.pr = prs;
@@ -2036,11 +2094,12 @@ function renderWeightHome() {
   const ser = wtSeries(), gi = goalInfo(ser), sub = $("wt-home-sub");
   const td = S.wt.find(x => x.d === isoDay(new Date()));
   $("wt-home-in").placeholder = td ? "Сегодня: " + fmtKg(+td.kg) : "Вес, кг";
-  if (!ser.length) { sub.textContent = "Запишите вес, чтобы увидеть тренд."; $("wt-home-bar").hidden = true; return; }
-  const rate = wtRate(ser);
-  let s = "Тренд " + fmtKg(ser[ser.length - 1].tr) + " кг" + (rate === null ? "" : ", " + signed(rate) + " кг в неделю");
-  if (gi) s += gi.reached ? ". Цель достигнута" : ". До цели " + fmtKg(gi.target) + " кг: " + fmtKg(Math.abs(gi.toGo));
-  sub.textContent = s;
+  if (!ser.length) { $("wt-home-big").textContent = ""; sub.textContent = "Запишите вес, чтобы увидеть тренд."; $("wt-home-bar").hidden = true; return; }
+  const rate = wtRate(ser), parts = [];
+  $("wt-home-big").textContent = fmtKg(ser[ser.length - 1].tr) + " кг";
+  if (rate !== null) parts.push(signed(rate) + " кг в неделю");
+  if (gi) parts.push(gi.reached ? "цель достигнута" : "до цели " + fmtKg(gi.target) + " кг осталось " + fmtKg(Math.abs(gi.toGo)) + " кг");
+  sub.textContent = parts.length ? parts.join(" · ") : "тренд веса";
   $("wt-home-bar").hidden = !gi;
   if (gi) $("wt-home-fill").style.width = gi.pct + "%";
 }
@@ -2388,7 +2447,7 @@ function renderProgress() {
       det.innerHTML = `
         <summary>
           <span>${d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${h.n}</span>
-          <span style="color:var(--mute);font-size:13px">${dn}/${tot}${h.pr ? " " + ICON.trophy + h.pr : ""}</span>
+          <span style="color:var(--mute);font-size:13px">${dn}/${tot}${prOf(h) ? " " + ICON.trophy + prOf(h) : ""}</span>
         </summary>
       `;
       h.e.forEach(x => {
