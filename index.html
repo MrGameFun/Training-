@@ -963,6 +963,7 @@ body.tg{height:100%;overflow:hidden;padding-top:0}
 body.tg .app{position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:var(--safe-t)}
 body.tg .header{padding-top:4px}
 .tg-sync{margin-top:6px;color:var(--acc-fg)}
+.tg-sync.warn{color:#F59E0B}
 
 /* tell Android WebView (Telegram) the page handles dark mode itself, so it does not auto-darken colors */
 :root{color-scheme:dark light}
@@ -1298,7 +1299,7 @@ body.tg .header{padding-top:4px}
       <p class="hint tg-sync" id="tg-sync" hidden></p>
     </div>
 
-    <p class="footer-note">Тренировки · локальные данные</p>
+    <p class="footer-note">IronLog</p>
   </div>
 
 </div>
@@ -3634,13 +3635,29 @@ function tgBackPress() {
   else showView("home");
   tgBack();
 }
-// Cloud sync: the whole state is split into chunks (CloudStorage keeps up to 4096 chars per key)
-const CL_CH = 3000;
+// Cloud sync: the whole state is split into chunks. CloudStorage limits each value to 4096 bytes,
+// and Cyrillic takes 2 bytes per letter in UTF-8, so chunks are cut by byte size, not by length.
+const CL_BYTES = 3800;
+function splitBytes(str, max) {
+  const out = [];
+  let start = 0, bytes = 0;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    let b = c < 0x80 ? 1 : c < 0x800 ? 2 : (c >= 0xD800 && c <= 0xDBFF) ? 4 : (c >= 0xDC00 && c <= 0xDFFF) ? 0 : 3;
+    if (bytes + b > max && i > start) {
+      if (c >= 0xDC00 && c <= 0xDFFF) { i--; b = 4; } // keep surrogate pairs together
+      out.push(str.slice(start, i)); start = i; bytes = 0;
+    }
+    bytes += b;
+  }
+  out.push(str.slice(start));
+  return out;
+}
 function cloudPush() {
   if (!TG || !TG.cloud) return;
   clearTimeout(TG.timer);
   TG.timer = setTimeout(() => {
-    const cs = TG.app.CloudStorage, data = JSON.stringify(S), n = Math.max(1, Math.ceil(data.length / CL_CH)), ts = S._ts || 0;
+    const cs = TG.app.CloudStorage, parts = splitBytes(JSON.stringify(S), CL_BYTES), n = parts.length, ts = S._ts || 0;
     if (n > 1000) { TG.err = "История слишком большая для облака Telegram"; tgSyncNote(); return; }
     let left = n, failed = false;
     const fin = () => cs.setItem("meta", JSON.stringify({ n, ts, v: 1 }), err => {
@@ -3650,7 +3667,7 @@ function cloudPush() {
       TG.prevN = n;
       tgSyncNote();
     });
-    for (let i = 0; i < n; i++) cs.setItem("c" + i, data.slice(i * CL_CH, (i + 1) * CL_CH), err => {
+    for (let i = 0; i < n; i++) cs.setItem("c" + i, parts[i], err => {
       if (failed) return;
       if (err) { failed = true; TG.err = String(err); tgSyncNote(); return; }
       if (--left === 0) fin();
@@ -3690,6 +3707,7 @@ function tgSyncNote() {
   el.hidden = !TG.app;
   if (!TG.app) return;
   if (!TG.cloud) { el.textContent = "Обнови Telegram, чтобы история хранилась в облаке и была доступна с любого телефона."; return; }
+  el.classList.toggle("warn", !!TG.err);
   if (TG.err) { el.textContent = "Облако Telegram: не получилось сохранить (" + TG.err + "). Данные остались на этом телефоне."; return; }
   el.textContent = TG.last ? "История хранится в облаке Telegram, последнее сохранение в " + new Date(TG.last).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + "." : "История хранится в облаке Telegram и доступна с любого телефона.";
 }
