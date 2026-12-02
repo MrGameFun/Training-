@@ -783,6 +783,14 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .res-badge { flex: none; background: var(--acc-soft); color: var(--acc-fg); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
 .nav-item { position: relative; }
 .nav-item.active::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 28px; height: 3px; margin-left: -14px; border-radius: 2px; background: var(--acc-fg); }
+
+/* fixes v3.1 */
+.week-dot.today{padding:0;margin:0 auto 4px;overflow:visible;position:static;border-radius:50%;color:inherit;display:grid;place-items:center;line-height:1}
+.week-dot.today::after{content:none;display:none}
+.week-dot.today.done{color:#fff}
+.wt2-main{flex:1 1 auto;min-width:0}
+.wt2-delta{overflow-wrap:anywhere}
+.wt2-go{margin-left:auto}
 </style>
 </head>
 <body>
