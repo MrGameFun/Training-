@@ -1,0 +1,42 @@
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  username TEXT,
+  created INTEGER NOT NULL,
+  seen INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS groups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  owner INTEGER NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS members (
+  group_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  joined INTEGER NOT NULL,
+  PRIMARY KEY (group_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS members_user ON members(user_id);
+CREATE TABLE IF NOT EXISTS workouts (
+  user_id INTEGER NOT NULL,
+  t INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  sets INTEGER NOT NULL,
+  vol REAL NOT NULL,
+  dur INTEGER,
+  prs INTEGER NOT NULL,
+  PRIMARY KEY (user_id, t)
+);
+CREATE TABLE IF NOT EXISTS records (
+  user_id INTEGER NOT NULL,
+  t INTEGER NOT NULL,
+  ex TEXT NOT NULL,
+  w REAL NOT NULL,
+  r INTEGER NOT NULL,
+  e REAL NOT NULL,
+  d REAL NOT NULL,
+  PRIMARY KEY (user_id, t, ex)
+);
+CREATE INDEX IF NOT EXISTS records_t ON records(t);

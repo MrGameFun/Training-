@@ -1019,6 +1019,57 @@ body.tg .header{padding-top:4px}
 .onb-foot{display:flex;gap:10px}
 .onb-foot .btn.pri{flex:2}
 .cs-c.work{font-size:12px}
+/* friends: team month table + record feed (server: server/, Cloudflare Worker) */
+.fr-home{cursor:pointer;display:flex;align-items:center;gap:12px}
+.fr-home .fr-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc-fg) 14%,transparent);color:var(--acc-fg)}
+.fr-home .fr-ic svg{width:22px;height:22px}
+.fr-home .fr-txt{flex:1;min-width:0}
+.fr-home .fr-txt b{display:block;font-size:15px}
+.fr-home .fr-txt span{font-size:13px;color:var(--mute)}
+.fr-back{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.fr-back svg{width:20px;height:20px}
+body.tg .fr-back{display:none}
+.fr-chips{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.fr-chip{flex:none;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:13px}
+.fr-chip.on{border-color:var(--acc-fg);color:var(--acc-fg)}
+.fr-month{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.fr-month b{font-size:17px}
+.fr-month button{width:38px;height:38px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:18px;font-weight:700}
+.fr-month button:disabled{opacity:.3}
+.fr-seg{display:flex;background:var(--line);border-radius:12px;padding:3px;margin:0 0 12px}
+.fr-seg button{flex:1;padding:9px;border-radius:10px;font-weight:700;font-size:14px;color:var(--mute);background:transparent;border:0}
+.fr-seg button.on{background:var(--card);color:var(--ink)}
+.fr-champ{font-size:13px;color:var(--mute);margin:0 0 10px}
+.fr-champ svg{vertical-align:-2px;margin-right:4px;color:#D97706}
+.fr-champ .fr-cn{color:var(--ink);font-weight:700}
+.fr-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.fr-row:last-child{border-bottom:0}
+.fr-row.me .fr-nm{color:var(--acc-fg)}
+.fr-pl{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--line)}
+.fr-pl.p1{background:#FBBF24;color:#111}.fr-pl.p2{background:#CBD5E1;color:#111}.fr-pl.p3{background:#D97706;color:#fff}
+.fr-who{flex:1;min-width:0}
+.fr-nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr-st{font-size:12px;color:var(--mute);margin-top:2px}
+.fr-pts{flex:none;text-align:right}
+.fr-pts b{display:block;font-size:18px;font-weight:800}
+.fr-pts span{font-size:11px;color:var(--mute)}
+.fr-bar{height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}
+.fr-bar i{display:block;height:100%;background:var(--acc-fg);border-radius:2px}
+.fr-feed-it{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.fr-feed-it:last-child{border-bottom:0}
+.fr-feed-it .fr-ic2{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,#FBBF24 20%,transparent);color:#D97706}
+.fr-feed-it .fr-ic2 svg{width:18px;height:18px}
+.fr-feed-it div{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.fr-feed-it b{font-size:14px}
+.fr-feed-it p{font-size:13px;color:var(--mute);margin:2px 0 0}
+.fr-feed-it i{font-style:normal;color:var(--acc-fg);font-weight:700}
+.fr-form{display:flex;gap:8px;margin-top:10px}
+.fr-form input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:15px;color:var(--ink)}
+.fr-form .btn{flex:none}
+.fr-acts{display:flex;gap:8px;margin-top:6px}
+.fr-acts .btn{font-size:14px;padding:12px}
+.fr-msg{min-height:18px;margin:8px 0 0}
+.fr-msg.err{color:#dc2626}
 </style>
 </head>
 <body>
@@ -1067,6 +1118,12 @@ body.tg .header{padding-top:4px}
     </div>
 
     <div id="coach"></div>
+
+    <div class="card home-card fr-home" id="fr-home" hidden>
+      <div class="fr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg></div>
+      <div class="fr-txt"><b id="fr-home-t">Соревнование с друзьями</b><span id="fr-home-s">Таблица месяца и лента рекордов</span></div>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--mute)"><path d="M9 6l6 6-6 6"/></svg>
+    </div>
 
     <div class="sec-head"><h2 class="sec-title">Неделя</h2><span class="sec-right" id="week-right"></span></div>
     <div class="week" id="week-progress"></div>
@@ -1276,6 +1333,18 @@ body.tg .header{padding-top:4px}
 
     <div class="section-title">Рекорды</div>
     <div class="card" id="records-list"><p class="hint">Рекорды появятся после первых тренировок с весами.</p></div>
+  </div>
+
+  <!-- FRIENDS -->
+  <div class="view" id="view-friends">
+    <div class="header">
+      <div>
+        <h1>Друзья</h1>
+        <div class="sub" id="fr-sub">Соревнование месяца</div>
+      </div>
+      <button class="fr-back" id="fr-back" type="button" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    </div>
+    <div id="fr-body"></div>
   </div>
 
   <!-- PROFILE -->
@@ -1617,6 +1686,7 @@ function showView(name) {
   if (name === "library") renderLibView();
   if (name === "active") renderActive();
   if (name === "done") renderDone();
+  if (name === "friends") renderFriends();
 }
 
 document.querySelectorAll(".nav-item").forEach(btn => {
@@ -2068,6 +2138,7 @@ function renderHome() {
   $("today-meta").textContent = next.e.length + " " + plural(next.e.length, "упражнение", "упражнения", "упражнений") + (mins ? " · около " + mins[1] + " мин" : "");
   $("today-body").innerHTML = bodySVG("fb", progFills(next), 112, true);
   renderStat3();
+  frHome();
   // readiness of the muscles this workout uses
   const rd = $("today-ready");
   if (SHOW_READY_LINE && S.h.length) {
@@ -2657,6 +2728,7 @@ function finishWorkout() {
     if (k.startsWith(w.id + ":")) delete S.s[k];
   });
   save();
+  frSync(true);
   const vol = h => { let v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2] && +t[0] > 0 && +t[1] > 0) v += (+t[0]) * (+t[1]); })); return v; };
   DONE = { entry, recs, vol: vol(entry), prevVol: prevSame ? vol(prevSame) : 0 };
   showView("done");
@@ -3660,6 +3732,7 @@ function tgInit() {
   try { TG.cloud = !!(a.CloudStorage && a.isVersionAtLeast && a.isVersionAtLeast("6.9")); } catch (e) { TG.cloud = false; }
   if (TG.cloud) cloudPull();
   tgSyncNote();
+  frBoot();
   if (!$("onb").hidden && ONB.steps[ONB.step] === "hello") onbRender();
 }
 let _tgBackShown = null, _tgConfirm = null;
@@ -3857,6 +3930,196 @@ $("onb-next").onclick = () => {
 };
 $("onb-back").onclick = () => { if (ONB.step === 0) { if (ONB.only) onbClose(); return; } ONB.step--; onbRender(); };
 $("onb-skip").onclick = () => onbFinish();
+
+// ---------- Friends: team competition (server code lives in server/, Cloudflare Worker + D1) ----------
+const FR = { api: null, ready: false, groups: [], gid: null, mo: 0, tab: "board", data: {}, err: "", busy: false, joinTried: false };
+const FR_SK = "trk-fr"; // local, not synced to the cloud: last sync signature + chosen team
+const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const MONTHS_G = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+const FR_ERR = { no_group: "Команда с таким кодом не найдена", group_full: "В команде уже 30 человек", too_many_groups: "Можно состоять максимум в 5 командах", auth: "Не получилось войти через Telegram. Закрой и открой приложение заново.", net: "Нет связи с сервером. Проверь интернет." };
+function frLocal() { try { return JSON.parse(localStorage.getItem(FR_SK)) || {}; } catch (e) { return {}; } }
+function frLocalSet(o) { try { localStorage.setItem(FR_SK, JSON.stringify(Object.assign(frLocal(), o))); } catch (e) {} }
+const frOn = () => !!(TG && TG.app && TG.app.initData && FR.api);
+
+async function frCall(path, body) {
+  let r;
+  try {
+    r = await fetch(FR.api + path, { method: body ? "POST" : "GET", headers: { Authorization: "tma " + TG.app.initData, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) { throw new Error("net"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "net");
+  return j;
+}
+const frErr = e => FR_ERR[e && e.message] || "Что-то пошло не так, попробуй ещё раз.";
+
+async function frBoot() {
+  if (!TG || !TG.app || !TG.app.initData) return;
+  try {
+    const r = await fetch("api.json", { cache: "no-cache" });
+    const j = r.ok ? await r.json() : null;
+    if (j && /^https:\/\//.test(j.url)) FR.api = j.url.replace(/\/$/, "");
+  } catch (e) {}
+  if (!FR.api) return;
+  try {
+    const me = await frCall("/me");
+    frSetGroups(me.groups);
+    FR.ready = true;
+  } catch (e) { FR.err = frErr(e); }
+  const sp = (TG.app.initDataUnsafe && TG.app.initDataUnsafe.start_param) || "";
+  const m = /^g_([A-Za-z0-9]{6})$/.exec(sp);
+  if (m && !FR.joinTried) {
+    FR.joinTried = true;
+    try { const j = await frCall("/groups/join", { code: m[1] }); frSetGroups(j.groups, j.id); FR.err = ""; frSync(true); }
+    catch (e) { FR.err = frErr(e); }
+    showView("friends");
+  } else if (FR.groups.length) frSync(false);
+  frHome();
+  if (currentView === "friends") renderFriends();
+}
+function frSetGroups(gs, pick) {
+  FR.groups = Array.isArray(gs) ? gs : [];
+  const want = pick || FR.gid || frLocal().gid;
+  FR.gid = FR.groups.some(g => g.id === want) ? want : (FR.groups[0] ? FR.groups[0].id : null);
+  frLocalSet({ gid: FR.gid });
+  FR.data = {};
+}
+
+// What the server gets: per workout — date, name, done sets, tonnage, minutes, record count; and the records themselves. Nothing else.
+function frPayload() {
+  const now = new Date(), from = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+  const workouts = [], records = [], run = {};
+  S.h.forEach(h => {
+    const t = new Date(h.t).getTime();
+    let sets = 0, vol = 0, prs = 0;
+    h.e.forEach(x => {
+      let best = null;
+      x[1].forEach(s => { const w = +s[0], r = +s[1]; if (s[2]) { sets++; if (w > 0 && r > 0) { vol += w * r; const e = w * (1 + r / 30); if (!best || e > best.e) best = { e, w, r }; } } });
+      if (!best) return;
+      const prev = run[x[0]];
+      if (prev && best.e > prev + 0.01) { prs++; if (t >= from) records.push({ t, ex: x[0], w: best.w, r: best.r, e: Math.round(best.e * 10) / 10, d: Math.round((best.e - prev) * 10) / 10 }); }
+      run[x[0]] = Math.max(prev || 0, best.e);
+    });
+    if (t >= from && isFinite(t)) workouts.push({ t, n: h.n || "Тренировка", sets, vol: Math.round(vol), dur: h.dur || null, prs });
+  });
+  return { from, workouts: workouts.slice(-300), records: records.slice(-500) };
+}
+let _frSyncing = null;
+async function frSync(force) {
+  if (!frOn() || !FR.groups.length) return;
+  const p = frPayload(), sig = String(hsig(JSON.stringify(p)));
+  if (!force && frLocal().sig === sig) return;
+  if (_frSyncing) return _frSyncing;
+  _frSyncing = frCall("/sync", p).then(() => { frLocalSet({ sig }); FR.data = {}; if (currentView === "friends") renderFriends(); frHome(); }).catch(() => {}).finally(() => { _frSyncing = null; });
+  return _frSyncing;
+}
+
+function frRange(mo) {
+  const n = new Date(), a = new Date(n.getFullYear(), n.getMonth() + mo, 1), b = new Date(n.getFullYear(), n.getMonth() + mo + 1, 1);
+  return { from: a.getTime(), to: b.getTime(), y: a.getFullYear(), m: a.getMonth() };
+}
+async function frLoad(kind, mo) {
+  const key = kind + ":" + FR.gid + ":" + (mo || 0);
+  if (FR.data[key]) return FR.data[key];
+  const r = frRange(mo || 0);
+  const j = kind === "feed" ? await frCall("/feed?group=" + FR.gid) : await frCall("/board?group=" + FR.gid + "&from=" + r.from + "&to=" + r.to);
+  FR.data[key] = j;
+  return j;
+}
+
+async function frHome() {
+  const el = $("fr-home"); if (!el) return;
+  el.hidden = !frOn() || !FR.ready;
+  if (el.hidden) return;
+  el.onclick = () => showView("friends");
+  if (!FR.groups.length) { $("fr-home-t").textContent = "Соревнуйся с друзьями"; $("fr-home-s").textContent = "Таблица месяца и лента рекордов"; return; }
+  try {
+    const b = await frLoad("board", 0), i = b.rows.findIndex(r => r.me), lead = b.rows[0];
+    $("fr-home-t").textContent = b.group.name + " · " + MONTHS[new Date().getMonth()].toLowerCase();
+    $("fr-home-s").textContent = !lead || !lead.pts ? "Пока никто не тренировался — открой счёт" : i === 0 ? "Ты лидер · " + lead.pts + " " + plural(lead.pts, "очко", "очка", "очков") : "Ты " + (i + 1) + "-й из " + b.rows.length + " · лидер " + lead.name + ", " + lead.pts;
+  } catch (e) {}
+}
+
+function frInvite(g) {
+  const link = BOT_LINK + "?startapp=g_" + g.code;
+  const text = "Залетай в мою команду «" + g.name + "» в IronLog — соревнуемся, кто больше натренирует за месяц. Код: " + g.code;
+  try { if (TG && TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)); return; } } catch (e) {}
+  try { navigator.clipboard.writeText(text + "\n" + link); } catch (e) {}
+}
+
+function renderFriends() {
+  const body = $("fr-body"); if (!body) return;
+  $("fr-back").onclick = () => showView("home");
+  if (!TG || !TG.app || !TG.app.initData) { $("fr-sub").textContent = "Работает в Telegram"; body.innerHTML = '<div class="card"><p class="hint">Соревнования работают в приложении внутри Telegram — там вход происходит сам, без паролей.</p><button class="btn pri" id="fr-open-tg" style="width:100%;margin-top:12px">Открыть в Telegram</button></div>'; $("fr-open-tg").onclick = () => { location.href = BOT_LINK; }; return; }
+  if (!FR.api) { $("fr-sub").textContent = "Скоро"; body.innerHTML = '<div class="card"><p class="hint">Сервер соревнований ещё не подключён.</p></div>'; return; }
+  if (!FR.ready) { body.innerHTML = '<div class="card"><p class="hint fr-msg err">' + homeEsc(FR.err || "Подключаюсь…") + '</p><button class="btn" id="fr-retry" style="width:100%;margin-top:10px">Повторить</button></div>'; $("fr-retry").onclick = () => { FR.err = ""; frBoot(); }; return; }
+  if (!FR.groups.length) return frRenderJoin(body);
+  const g = FR.groups.find(x => x.id === FR.gid);
+  $("fr-sub").textContent = g.n + " " + plural(g.n, "участник", "участника", "участников");
+  const r = frRange(FR.mo);
+  body.innerHTML =
+    (FR.groups.length > 1 ? '<div class="fr-chips">' + FR.groups.map(x => '<button class="fr-chip' + (x.id === FR.gid ? " on" : "") + '" data-g="' + x.id + '">' + homeEsc(x.name) + '</button>').join("") + '<button class="fr-chip" data-g="new">+ Команда</button></div>' : "") +
+    '<div class="fr-seg"><button data-t="board" class="' + (FR.tab === "board" ? "on" : "") + '">Таблица месяца</button><button data-t="feed" class="' + (FR.tab === "feed" ? "on" : "") + '">Рекорды</button></div>' +
+    (FR.tab === "board" ? '<div class="fr-month"><button id="fr-prev" aria-label="Прошлый месяц">‹</button><b>' + MONTHS[r.m] + (r.y !== new Date().getFullYear() ? " " + r.y : "") + '</b><button id="fr-next" aria-label="Следующий месяц"' + (FR.mo >= 0 ? " disabled" : "") + '>›</button></div>' : "") +
+    '<div id="fr-champ"></div><div class="card" id="fr-list"><p class="hint">Загружаю…</p></div>' +
+    '<div class="fr-acts"><button class="btn pri" id="fr-inv">Позвать в команду</button><button class="btn" id="fr-more" style="flex:none;width:52px" aria-label="Ещё">⋯</button></div>' +
+    '<p class="hint" style="margin-top:12px">Очки: тренировка — 10, рекорд — 5, каждая тонна тоннажа — 1. Код команды: <b>' + g.code + '</b></p><p class="hint fr-msg" id="fr-msg"></p>';
+  body.querySelectorAll(".fr-chip").forEach(b => b.onclick = () => { if (b.dataset.g === "new") { FR.gid = null; frRenderJoin(body, true); return; } FR.gid = +b.dataset.g; frLocalSet({ gid: FR.gid }); renderFriends(); });
+  body.querySelectorAll(".fr-seg button").forEach(b => b.onclick = () => { FR.tab = b.dataset.t; renderFriends(); });
+  if ($("fr-prev")) { $("fr-prev").onclick = () => { if (FR.mo > -12) { FR.mo--; renderFriends(); } }; $("fr-next").onclick = () => { if (FR.mo < 0) { FR.mo++; renderFriends(); } }; }
+  $("fr-inv").onclick = () => frInvite(g);
+  $("fr-more").onclick = () => {
+    const leave = () => frCall("/groups/leave", { id: g.id }).then(j => { frSetGroups(j.groups); renderFriends(); frHome(); }).catch(e => { $("fr-msg").textContent = frErr(e); });
+    const msg = "Выйти из команды «" + g.name + "»? Твои тренировки останутся у тебя.";
+    try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, ok => { if (ok) leave(); }); return; } } catch (e) {}
+    if (confirm(msg)) leave();
+  };
+  const want = FR.tab + ":" + FR.gid + ":" + FR.mo;
+  (FR.tab === "feed" ? frLoad("feed") : frLoad("board", FR.mo)).then(d => {
+    if (currentView !== "friends" || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
+    $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frBoardHTML(d.rows);
+    if (d.rows && d.rows.length !== g.n) { g.n = d.rows.length; $("fr-sub").textContent = g.n + " " + plural(g.n, "участник", "участника", "участников"); }
+    if (FR.tab === "board" && FR.mo === 0 && new Date().getDate() <= 10) frLoad("board", -1).then(p => {
+      const c = p.rows[0]; if (!c || !c.pts || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
+      $("fr-champ").innerHTML = '<div class="fr-champ">' + ICON.trophy + ' Чемпион ' + MONTHS_G[frRange(-1).m] + ': <span class="fr-cn">' + homeEsc(c.name) + '</span> · ' + c.pts + ' ' + plural(c.pts, "очко", "очка", "очков") + '</div>';
+    }).catch(() => {});
+  }).catch(e => { const l = $("fr-list"); if (l) l.innerHTML = '<p class="hint fr-msg err">' + homeEsc(frErr(e)) + '</p>'; });
+}
+
+function frBoardHTML(rows) {
+  if (!rows.length) return '<p class="hint">Пусто</p>';
+  const top = Math.max(1, rows[0].pts);
+  return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span><div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' +
+    r.workouts + " " + plural(r.workouts, "тренировка", "тренировки", "тренировок") + " · " + fmtT(r.vol) + " · " + r.records + " " + plural(r.records, "рекорд", "рекорда", "рекордов") +
+    '</div><div class="fr-bar"><i style="width:' + Math.round(r.pts / top * 100) + '%"></i></div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("");
+}
+function frWhen(t) {
+  const d = new Date(t), now = new Date(), day = 864e5;
+  const dd = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / day);
+  return dd <= 0 ? "сегодня" : dd === 1 ? "вчера" : d.getDate() + " " + MONTHS_G[d.getMonth()];
+}
+function frFeedHTML(items) {
+  if (!items.length) return '<p class="hint">Рекордов пока нет. Побей свой прошлый результат в любом упражнении — он появится здесь.</p>';
+  return items.map(x => '<div class="fr-feed-it"><span class="fr-ic2">' + ICON.trophy + '</span><div><b>' + homeEsc(x.ex) + '</b><p>' + homeEsc(x.name) + (x.me ? " (ты)" : "") + ' · ' + fmtKg(x.w) + ' кг × ' + x.r + ' · <i>+' + fmtKg(x.d) + ' кг к 1ПМ</i> · ' + frWhen(x.t) + '</p></div></div>').join("");
+}
+
+function frRenderJoin(body, cancel) {
+  $("fr-sub").textContent = "Соревнование месяца";
+  body.innerHTML =
+    '<div class="card"><b style="font-size:16px">Создай команду</b><p class="hint" style="margin-top:4px">Позови друзей из зала — кто больше натренирует за месяц. В таблице видны только тренировки, тоннаж и рекорды.</p>' +
+    '<div class="fr-form"><input id="fr-name" maxlength="32" placeholder="Название, например «Зал на Ломова»"><button class="btn pri" id="fr-create">Создать</button></div></div>' +
+    '<div class="card"><b style="font-size:16px">Есть код от друга?</b><div class="fr-form"><input id="fr-code" maxlength="6" autocapitalize="characters" placeholder="Код из 6 символов" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" id="fr-join">Вступить</button></div></div>' +
+    (cancel ? '<button class="btn" id="fr-cancel" style="width:100%">Назад к команде</button>' : "") +
+    '<p class="hint fr-msg' + (FR.err ? " err" : "") + '" id="fr-msg">' + homeEsc(FR.err || "") + '</p>';
+  FR.err = "";
+  const go = (path, data) => {
+    if (FR.busy) return; FR.busy = true; $("fr-msg").textContent = "";
+    frCall(path, data).then(j => { frSetGroups(j.groups, j.id); FR.mo = 0; FR.tab = "board"; return frSync(true); }).then(() => { renderFriends(); frHome(); })
+      .catch(e => { const m = $("fr-msg"); m.textContent = frErr(e); m.classList.add("err"); }).finally(() => { FR.busy = false; });
+  };
+  $("fr-create").onclick = () => go("/groups", { name: $("fr-name").value });
+  $("fr-join").onclick = () => { const c = $("fr-code").value.trim().toUpperCase(); if (c.length !== 6) { $("fr-msg").textContent = "Код состоит из 6 символов"; return; } go("/groups/join", { code: c }); };
+  if (cancel) $("fr-cancel").onclick = () => { FR.gid = frLocal().gid || (FR.groups[0] && FR.groups[0].id); renderFriends(); };
+}
 
 // Init
 BOOTED = true;

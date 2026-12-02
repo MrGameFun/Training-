@@ -1,0 +1,13 @@
+name = "ironlog-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ironlog"
+database_id = "aa7a1cea-33d6-46fe-b368-39c6856d3dcb"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true
