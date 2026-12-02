@@ -13,7 +13,8 @@ const call = async (u, path, body) => {
   return [r.status, await r.json()];
 };
 const ok = (c, m) => { if (!c) { console.error("FAIL", m); process.exitCode = 1; } else console.log("ok ", m); };
-const A = { id: 101, first_name: "Никита", last_name: "Северин" }, B = { id: 202, first_name: "Дима" };
+const R = Math.floor(Math.random() * 1e6) * 10 + 1000;
+const A = { id: R, first_name: "Никита", last_name: "Северин" }, B = { id: R + 1, first_name: "Дима" };
 let [s, j] = await call(A, "/me"); ok(s === 200 && j.user.name === "Никита С.", "me");
 [s] = await fetch(BASE + "/me", { headers: { Authorization: "tma " + initData(A).replace(/hash=\w/, "hash=0") } }).then(r => [r.status]); ok(s === 401, "bad signature rejected");
 [s, j] = await call(A, "/groups", { name: "Зал на Торайгырова" }); ok(s === 200 && j.groups.length === 1, "create group");
@@ -30,5 +31,5 @@ const m0 = now - 30 * 864e5;
 ok(s === 200 && j.rows.length === 2 && j.rows[0].workouts + j.rows[1].workouts === 3, "board");
 ok(j.rows.find(r => r.me).name === "Никита С.", "board marks me");
 [s, j] = await call(B, `/feed?group=${g.id}`); ok(s === 200 && j.items.length === 3, "feed");
-[s, j] = await call({ id: 303, first_name: "Чужой" }, `/feed?group=${g.id}`); ok(s === 403, "stranger blocked");
+[s, j] = await call({ id: R + 2, first_name: "Чужой" }, `/feed?group=${g.id}`); ok(s === 403, "stranger blocked");
 [s, j] = await call(B, "/groups/leave", { id: g.id }); ok(s === 200 && j.groups.length === 0, "leave");

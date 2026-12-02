@@ -3969,12 +3969,16 @@ async function frBoot() {
   const m = /^g_([A-Za-z0-9]{6})$/.exec(sp);
   if (m && !FR.joinTried) {
     FR.joinTried = true;
-    try { const j = await frCall("/groups/join", { code: m[1] }); frSetGroups(j.groups, j.id); FR.err = ""; frSync(true); }
+    try { const j = await frCall("/groups/join", { code: m[1] }); frSetGroups(j.groups, j.id); FR.err = ""; frAskWrite(); frSync(true); }
     catch (e) { FR.err = frErr(e); }
     showView("friends");
   } else if (FR.groups.length) frSync(false);
   frHome();
   if (currentView === "friends") renderFriends();
+}
+// the bot can write first only after the user allows it: recordings of friends, gym-day reminders, month results
+function frAskWrite() {
+  try { const a = TG.app; if (a && a.requestWriteAccess && a.isVersionAtLeast && a.isVersionAtLeast("6.9") && !frLocal().wa) a.requestWriteAccess(ok => { frLocalSet({ wa: ok ? 1 : 0 }); }); } catch (e) {}
 }
 function frSetGroups(gs, pick) {
   FR.groups = Array.isArray(gs) ? gs : [];
@@ -4001,7 +4005,8 @@ function frPayload() {
     });
     if (t >= from && isFinite(t)) workouts.push({ t, n: h.n || "Тренировка", sets, vol: Math.round(vol), dur: h.dur || null, prs });
   });
-  return { from, workouts: workouts.slice(-300), records: records.slice(-500) };
+  let next = ""; try { next = getNextWorkout().n || ""; } catch (e) {}
+  return { from, workouts: workouts.slice(-300), records: records.slice(-500), sched: sched(), next, tz: -new Date().getTimezoneOffset() };
 }
 let _frSyncing = null;
 async function frSync(force) {
@@ -4113,7 +4118,7 @@ function frRenderJoin(body, cancel) {
   FR.err = "";
   const go = (path, data) => {
     if (FR.busy) return; FR.busy = true; $("fr-msg").textContent = "";
-    frCall(path, data).then(j => { frSetGroups(j.groups, j.id); FR.mo = 0; FR.tab = "board"; return frSync(true); }).then(() => { renderFriends(); frHome(); })
+    frCall(path, data).then(j => { frSetGroups(j.groups, j.id); FR.mo = 0; FR.tab = "board"; frAskWrite(); return frSync(true); }).then(() => { renderFriends(); frHome(); })
       .catch(e => { const m = $("fr-msg"); m.textContent = frErr(e); m.classList.add("err"); }).finally(() => { FR.busy = false; });
   };
   $("fr-create").onclick = () => go("/groups", { name: $("fr-name").value });

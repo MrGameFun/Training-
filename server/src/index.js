@@ -1,14 +1,22 @@
 // IronLog API — Cloudflare Worker + D1
-// Вход только из Telegram Mini App: каждый запрос несёт initData, подпись проверяется токеном бота.
+// 1) API для Mini App: вход по подписи Telegram initData, команды, таблица месяца, лента рекордов.
+// 2) Бот @IronGymLog_bot: команды /start /top /records /me /remind (webhook /tg).
+// 3) Уведомления: рекорды друзей сразу, напоминание в день зала, итоги месяца 1-го числа (cron каждый час).
 
 const ORIGINS = ["https://mrgamefun.github.io"];
-const MAX_AGE = 7 * 86400; // initData живёт неделю
+const APP_LINK = "https://t.me/IronGymLog_bot/app";
+const MAX_AGE = 7 * 86400;
 const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_GROUPS = 5, MAX_MEMBERS = 30;
 const PTS = { workout: 10, record: 5, tonne: 1 };
+const DEF_TZ = 300; // UTC+5, Павлодар
+const REMIND_HOUR = 10, SUMMARY_HOUR = 10;
+const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+const MONTHS_G = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+const MONTHS_P = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "";
     const cors = {
       "Access-Control-Allow-Origin": ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ? origin : ORIGINS[0],
@@ -22,29 +30,44 @@ export default {
     try {
       const url = new URL(req.url);
       if (url.pathname === "/" || url.pathname === "/health") return json({ ok: true, app: "ironlog-api" });
+      if (url.pathname === "/tg" && req.method === "POST") {
+        if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== await hookSecret(env)) return json({ error: "auth" }, 401);
+        const upd = await req.json().catch(() => null);
+        if (upd) ctx.waitUntil(onUpdate(env, upd).catch(e => console.error("update", e)));
+        return json({ ok: true });
+      }
+      if (url.pathname === "/__cron" && env.DEV === "1") { await runCron(env, +url.searchParams.get("now") || Date.now()); return json({ ok: true }); }
       const user = await auth(req, env);
       if (!user) return json({ error: "auth" }, 401);
       const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
       const h = ROUTES[req.method + " " + url.pathname];
       if (!h) return json({ error: "not_found" }, 404);
-      return json(await h({ env, user, url, body, db: env.DB }));
+      return json(await h({ env, ctx, user, url, body, db: env.DB }));
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       console.error(e);
       return json({ error: "server" }, 500);
     }
   },
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(runCron(env, ev.scheduledTime || Date.now()));
+  },
 };
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const bad = msg => { throw new HttpError(400, msg); };
 
-// ---------- Telegram initData ----------
+// ---------- crypto ----------
 async function hmac(key, data) {
   const k = await crypto.subtle.importKey("raw", typeof key === "string" ? new TextEncoder().encode(key) : key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(data)));
 }
 const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+// Секрет вебхука выводится из токена бота — тот же расчёт делает GitHub Actions при регистрации вебхука.
+export async function hookSecret(env) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ironlog-webhook:" + (env.BOT_TOKEN || "")));
+  return hex(new Uint8Array(d)).slice(0, 40);
+}
 
 export async function checkInitData(initData, botToken, now = Date.now() / 1000) {
   if (!initData || !botToken) return null;
@@ -53,8 +76,7 @@ export async function checkInitData(initData, botToken, now = Date.now() / 1000)
   if (!hash) return null;
   p.delete("hash");
   const dcs = [...p.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => k + "=" + v).join("\n");
-  const secret = await hmac("WebAppData", botToken);
-  const calc = hex(await hmac(secret, dcs));
+  const calc = hex(await hmac(await hmac("WebAppData", botToken), dcs));
   if (calc.length !== hash.length) return null;
   let diff = 0;
   for (let i = 0; i < calc.length; i++) diff |= calc.charCodeAt(i) ^ hash.charCodeAt(i);
@@ -63,27 +85,31 @@ export async function checkInitData(initData, botToken, now = Date.now() / 1000)
   if (!date || now - date > MAX_AGE) return null;
   try {
     const u = JSON.parse(p.get("user") || "null");
-    if (!u || !u.id) return null;
-    return u;
+    return u && u.id ? u : null;
   } catch (e) { return null; }
 }
+
+const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
+const num = (v, lo, hi) => { const x = +v; return isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo; };
+const tgName = u => clean([u.first_name, u.last_name ? u.last_name[0] + "." : ""].filter(Boolean).join(" "), 40) || "Атлет";
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const kg = v => (Math.round(v * 10) / 10).toString().replace(".", ",");
+const tons = v => v >= 1000 ? kg(v / 1000) + " т" : Math.round(v) + " кг";
+const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return (x === 1 && y !== 11) ? a : (x >= 2 && x <= 4 && (y < 12 || y > 14)) ? b : c; };
+const pts = n => n + " " + plural(n, "очко", "очка", "очков");
 
 async function auth(req, env) {
   const a = req.headers.get("Authorization") || "";
   if (!a.startsWith("tma ")) return null;
   const u = await checkInitData(a.slice(4), env.BOT_TOKEN);
-  if (!u) return null;
-  const name = clean([u.first_name, u.last_name ? u.last_name[0] + "." : ""].filter(Boolean).join(" "), 40) || "Атлет";
-  return { id: u.id, name, username: u.username || null };
+  return u ? { id: u.id, name: tgName(u), username: u.username || null } : null;
 }
 
-const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
-const num = (v, lo, hi) => { const x = +v; return isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo; };
-
-async function touch(db, user) {
+async function touch(db, user, extra = {}) {
   const now = Date.now();
   await db.prepare("INSERT INTO users (id, name, username, created, seen) VALUES (?1, ?2, ?3, ?4, ?4) ON CONFLICT(id) DO UPDATE SET name = ?2, username = ?3, seen = ?4")
     .bind(user.id, user.name, user.username, now).run();
+  if (extra.bot !== undefined) await db.prepare("UPDATE users SET bot = ? WHERE id = ?").bind(extra.bot, user.id).run();
 }
 
 async function memberOf(db, userId, groupId) {
@@ -91,38 +117,64 @@ async function memberOf(db, userId, groupId) {
   if (!r) throw new HttpError(403, "not_member");
   return r;
 }
-
 function newCode() {
-  const b = crypto.getRandomValues(new Uint8Array(6));
-  return [...b].map(x => CODE_ABC[x % CODE_ABC.length]).join("");
+  return [...crypto.getRandomValues(new Uint8Array(6))].map(x => CODE_ABC[x % CODE_ABC.length]).join("");
 }
-
 async function myGroups(db, userId) {
   const { results } = await db.prepare(
     "SELECT g.id, g.name, g.code, g.owner, (SELECT COUNT(*) FROM members x WHERE x.group_id = g.id) AS n FROM groups g JOIN members m ON m.group_id = g.id WHERE m.user_id = ? ORDER BY m.joined"
   ).bind(userId).all();
   return results;
 }
-
 async function join(db, user, code) {
-  const g = await db.prepare("SELECT id FROM groups WHERE code = ?").bind(code).first();
+  const g = await db.prepare("SELECT id, name FROM groups WHERE code = ?").bind(code).first();
   if (!g) bad("no_group");
   const c = await db.prepare("SELECT COUNT(*) AS n FROM members WHERE group_id = ?").bind(g.id).first();
   if (c.n >= MAX_MEMBERS) bad("group_full");
-  const mine = await db.prepare("SELECT COUNT(*) AS n FROM members WHERE user_id = ?").bind(user.id).first();
   const already = await db.prepare("SELECT 1 FROM members WHERE group_id = ? AND user_id = ?").bind(g.id, user.id).first();
-  if (!already && mine.n >= MAX_GROUPS) bad("too_many_groups");
+  if (already) return { id: g.id, fresh: false, name: g.name };
+  const mine = await db.prepare("SELECT COUNT(*) AS n FROM members WHERE user_id = ?").bind(user.id).first();
+  if (mine.n >= MAX_GROUPS) bad("too_many_groups");
   await db.prepare("INSERT OR IGNORE INTO members (group_id, user_id, joined) VALUES (?, ?, ?)").bind(g.id, user.id, Date.now()).run();
-  return g.id;
+  return { id: g.id, fresh: true, name: g.name };
 }
-
 function range(url) {
   const from = +url.searchParams.get("from"), to = +url.searchParams.get("to");
   if (!isFinite(from) || !isFinite(to) || to <= from || to - from > 32 * 864e5) bad("range");
   return [from, to];
 }
 
-// ---------- routes ----------
+// Таблица месяца: все участники, даже без тренировок.
+async function boardRows(db, gid, from, to, meId) {
+  const { results } = await db.prepare(`
+    SELECT u.id, u.name,
+      (SELECT COUNT(*) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS workouts,
+      (SELECT COALESCE(SUM(vol), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS vol,
+      (SELECT COALESCE(SUM(sets), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS sets,
+      (SELECT COUNT(*) FROM records r WHERE r.user_id = u.id AND r.t >= ?2 AND r.t < ?3) AS records,
+      (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last
+    FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?1`).bind(gid, from, to).all();
+  const rows = results.map(r => ({ ...r, vol: Math.round(r.vol), me: r.id === meId, pts: r.workouts * PTS.workout + r.records * PTS.record + Math.floor(r.vol / 1000) * PTS.tonne }));
+  rows.sort((a, b) => b.pts - a.pts || b.workouts - a.workouts || b.vol - a.vol);
+  return rows;
+}
+async function feedRows(db, gid, meId, limit = 60) {
+  const { results } = await db.prepare(`
+    SELECT u.name, r.user_id = ?3 AS me, r.t, r.ex, r.w, r.r, r.d
+    FROM records r JOIN members m ON m.user_id = r.user_id AND m.group_id = ?1 JOIN users u ON u.id = r.user_id
+    WHERE r.t >= ?2 ORDER BY r.t DESC, r.e DESC LIMIT ?4`).bind(gid, Date.now() - 60 * 864e5, meId, limit).all();
+  return results.map(x => ({ ...x, me: !!x.me }));
+}
+
+// месяц по местному времени (смещение tz в минутах)
+function monthRange(now, tz, shift = 0) {
+  const l = new Date(now + tz * 60000);
+  const y = l.getUTCFullYear(), m = l.getUTCMonth() + shift;
+  const from = Date.UTC(y, m, 1) - tz * 60000, to = Date.UTC(y, m + 1, 1) - tz * 60000;
+  return { from, to, m: new Date(Date.UTC(y, m, 1)).getUTCMonth(), y: new Date(Date.UTC(y, m, 1)).getUTCFullYear() };
+}
+
+// ---------- API для приложения ----------
 const ROUTES = {
   "GET /me": async ({ db, user }) => {
     await touch(db, user);
@@ -144,76 +196,300 @@ const ROUTES = {
     return { id, groups: await myGroups(db, user.id) };
   },
 
-  "POST /groups/join": async ({ db, user, body }) => {
+  "POST /groups/join": async ({ env, ctx, db, user, body }) => {
     await touch(db, user);
     const code = clean(body.code, 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length !== 6) bad("no_group");
-    const id = await join(db, user, code);
-    return { id, groups: await myGroups(db, user.id) };
+    const j = await join(db, user, code);
+    if (j.fresh) ctx.waitUntil(notifyTeam(env, j.id, user.id, "👋 <b>" + esc(user.name) + "</b> теперь в команде «" + esc(j.name) + "». Борьба за месяц стала жёстче.").catch(e => console.error(e)));
+    return { id: j.id, groups: await myGroups(db, user.id) };
   },
 
   "POST /groups/leave": async ({ db, user, body }) => {
     const id = +body.id;
     await db.prepare("DELETE FROM members WHERE group_id = ? AND user_id = ?").bind(id, user.id).run();
     const left = await db.prepare("SELECT COUNT(*) AS n FROM members WHERE group_id = ?").bind(id).first();
-    if (!left.n) await db.prepare("DELETE FROM groups WHERE id = ?").bind(id).run();
+    if (!left.n) await db.batch([db.prepare("DELETE FROM groups WHERE id = ?").bind(id), db.prepare("DELETE FROM team_chats WHERE group_id = ?").bind(id)]);
     return { groups: await myGroups(db, user.id) };
   },
 
-  // Клиент присылает свои тренировки и рекорды начиная с `from` — сервер заменяет всё, что у него есть с этого момента.
-  "POST /sync": async ({ db, user, body }) => {
+  // Клиент присылает тренировки и рекорды начиная с `from` — сервер заменяет всё, что у него есть с этого момента.
+  "POST /sync": async ({ env, ctx, db, user, body }) => {
     await touch(db, user);
-    const from = num(body.from, 0, Date.now() + 864e5);
-    if (Date.now() - from > 100 * 864e5) bad("from_too_old");
+    const now = Date.now();
+    const from = num(body.from, 0, now + 864e5);
+    if (now - from > 100 * 864e5) bad("from_too_old");
     const ws = Array.isArray(body.workouts) ? body.workouts.slice(0, 300) : [];
     const rs = Array.isArray(body.records) ? body.records.slice(0, 500) : [];
+    // что уже было — чтобы сообщить друзьям только о новых рекордах
+    const had = await db.prepare("SELECT (SELECT COUNT(*) FROM workouts WHERE user_id = ?1) + (SELECT COUNT(*) FROM records WHERE user_id = ?1) AS n").bind(user.id).first();
+    const { results: old } = await db.prepare("SELECT t, ex FROM records WHERE user_id = ? AND t >= ?").bind(user.id, from).all();
+    const oldKeys = new Set(old.map(r => r.t + "|" + r.ex));
+
+    const sc = body.sched && typeof body.sched === "object" ? JSON.stringify(cleanSched(body.sched)) : null;
     const st = [
+      db.prepare("UPDATE users SET sched = COALESCE(?1, sched), next = COALESCE(?2, next), tz = COALESCE(?3, tz) WHERE id = ?4").bind(sc, clean(body.next, 60) || null, body.tz == null ? null : Math.round(num(body.tz, -720, 840)), user.id),
       db.prepare("DELETE FROM workouts WHERE user_id = ? AND t >= ?").bind(user.id, from),
       db.prepare("DELETE FROM records WHERE user_id = ? AND t >= ?").bind(user.id, from),
     ];
     const wIns = db.prepare("INSERT OR REPLACE INTO workouts (user_id, t, name, sets, vol, dur, prs) VALUES (?, ?, ?, ?, ?, ?, ?)");
     for (const w of ws) {
-      const t = Math.round(num(w.t, 0, Date.now() + 864e5));
+      const t = Math.round(num(w.t, 0, now + 864e5));
       if (t < from) continue;
       st.push(wIns.bind(user.id, t, clean(w.n, 40) || "Тренировка", Math.round(num(w.sets, 0, 200)), Math.round(num(w.vol, 0, 200000)), w.dur ? Math.round(num(w.dur, 0, 600)) : null, Math.round(num(w.prs, 0, 50))));
     }
     const rIns = db.prepare("INSERT OR REPLACE INTO records (user_id, t, ex, w, r, e, d) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    const fresh = [];
     for (const r of rs) {
-      const t = Math.round(num(r.t, 0, Date.now() + 864e5));
+      const t = Math.round(num(r.t, 0, now + 864e5));
       const ex = clean(r.ex, 60);
       if (t < from || !ex) continue;
-      st.push(rIns.bind(user.id, t, ex, num(r.w, 0, 1000), Math.round(num(r.r, 0, 1000)), num(r.e, 0, 2000), num(r.d, 0, 1000)));
+      const rec = { t, ex, w: num(r.w, 0, 1000), r: Math.round(num(r.r, 0, 1000)), e: num(r.e, 0, 2000), d: num(r.d, 0, 1000) };
+      st.push(rIns.bind(user.id, rec.t, rec.ex, rec.w, rec.r, rec.e, rec.d));
+      if (had.n > 0 && !oldKeys.has(t + "|" + ex) && now - t < 24 * 3600e3) fresh.push(rec);
     }
     await db.batch(st);
-    return { ok: true, workouts: st.length };
+    if (fresh.length) ctx.waitUntil(notifyRecords(env, user, fresh).catch(e => console.error(e)));
+    return { ok: true };
   },
 
-  // Таблица месяца: все участники, даже без тренировок.
   "GET /board": async ({ db, user, url }) => {
     const g = await memberOf(db, user.id, +url.searchParams.get("group"));
     const [from, to] = range(url);
-    const { results } = await db.prepare(`
-      SELECT u.id, u.name,
-        (SELECT COUNT(*) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS workouts,
-        (SELECT COALESCE(SUM(vol), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS vol,
-        (SELECT COALESCE(SUM(sets), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS sets,
-        (SELECT COUNT(*) FROM records r WHERE r.user_id = u.id AND r.t >= ?2 AND r.t < ?3) AS records,
-        (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last
-      FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?1`).bind(g.id, from, to).all();
-    const rows = results.map(r => ({ ...r, vol: Math.round(r.vol), me: r.id === user.id, pts: r.workouts * PTS.workout + r.records * PTS.record + Math.floor(r.vol / 1000) * PTS.tonne }));
-    rows.sort((a, b) => b.pts - a.pts || b.workouts - a.workouts || b.vol - a.vol);
+    const rows = await boardRows(db, g.id, from, to, user.id);
     rows.forEach(r => delete r.id);
     return { group: g, from, to, pts: PTS, rows };
   },
 
-  // Лента рекордов команды.
   "GET /feed": async ({ db, user, url }) => {
     const g = await memberOf(db, user.id, +url.searchParams.get("group"));
-    const since = Date.now() - 60 * 864e5;
-    const { results } = await db.prepare(`
-      SELECT u.name, r.user_id = ?3 AS me, r.t, r.ex, r.w, r.r, r.d
-      FROM records r JOIN members m ON m.user_id = r.user_id AND m.group_id = ?1 JOIN users u ON u.id = r.user_id
-      WHERE r.t >= ?2 ORDER BY r.t DESC, r.e DESC LIMIT 60`).bind(g.id, since, user.id).all();
-    return { group: g, items: results.map(x => ({ ...x, me: !!x.me })) };
+    return { group: g, items: await feedRows(db, g.id, user.id) };
   },
 };
+
+function cleanSched(s) {
+  const ints = a => Array.isArray(a) ? a.slice(0, 14).map(x => Math.round(num(x, 0, 30))) : [];
+  if (s.mode === "week") return { mode: "week", gym: ints(s.gym) };
+  return { mode: "shift", work: Math.round(num(s.work, 1, 14)), off: Math.round(num(s.off, 1, 14)), gym: ints(s.gym), start: /^\d{4}-\d{2}-\d{2}$/.test(s.start) ? s.start : "" };
+}
+// Тот же расчёт, что dayInfo() в приложении: неделя считается от понедельника 2024-01-01, смены — от первого выходного.
+export function isGymDay(sc, y, m, d) {
+  if (!sc || !Array.isArray(sc.gym) || !sc.gym.length) return false;
+  let an, len;
+  if (sc.mode === "week") { an = Date.UTC(2024, 0, 1); len = 7; }
+  else {
+    const a = String(sc.start).split("-").map(Number);
+    if (a.length !== 3 || !a[0]) return false;
+    an = Date.UTC(a[0], a[1] - 1, a[2]); len = sc.work + sc.off;
+  }
+  const g = Math.round((Date.UTC(y, m, d) - an) / 864e5), pos = ((g % len) + len) % len;
+  return sc.mode === "week" ? sc.gym.includes(pos) : pos < sc.off && sc.gym.includes(pos);
+}
+
+// ---------- Telegram ----------
+const OPEN_BTN = { inline_keyboard: [[{ text: "Открыть IronLog", url: APP_LINK }]] };
+
+async function tg(env, method, payload) {
+  const base = env.TG_API || "https://api.telegram.org";
+  const r = await fetch(base + "/bot" + env.BOT_TOKEN + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  return r.json().catch(() => ({ ok: false }));
+}
+async function send(env, chatId, text, button = true) {
+  const r = await tg(env, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: button ? OPEN_BTN : undefined });
+  if (!r.ok && (r.error_code === 403 || r.error_code === 400)) {
+    // бот заблокирован / чат удалён — больше не пишем туда
+    if (chatId > 0) await env.DB.prepare("UPDATE users SET bot = 0 WHERE id = ?").bind(chatId).run();
+    else await env.DB.prepare("DELETE FROM team_chats WHERE chat_id = ?").bind(chatId).run();
+  }
+  return r.ok;
+}
+
+// Всем участникам команды (кроме автора) в личку + в привязанные групповые чаты
+async function teamTargets(db, groupIds, exceptId) {
+  if (!groupIds.length) return { users: [], chats: [] };
+  const q = groupIds.map(() => "?").join(",");
+  const { results: us } = await db.prepare(`SELECT DISTINCT u.id FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id IN (${q}) AND u.bot = 1 AND u.id != ?`).bind(...groupIds, exceptId || 0).all();
+  const { results: cs } = await db.prepare(`SELECT DISTINCT chat_id FROM team_chats WHERE group_id IN (${q})`).bind(...groupIds).all();
+  return { users: us.map(x => x.id), chats: cs.map(x => x.chat_id) };
+}
+async function notifyTeam(env, gid, exceptId, text) {
+  const t = await teamTargets(env.DB, [gid], exceptId);
+  for (const id of [...t.users, ...t.chats]) await send(env, id, text);
+}
+async function notifyRecords(env, user, recs) {
+  const { results: gs } = await env.DB.prepare("SELECT group_id FROM members WHERE user_id = ?").bind(user.id).all();
+  const t = await teamTargets(env.DB, gs.map(g => g.group_id), user.id);
+  if (!t.users.length && !t.chats.length) return;
+  recs.sort((a, b) => b.d - a.d);
+  const lines = recs.slice(0, 5).map(r => "• " + esc(r.ex) + " — <b>" + kg(r.w) + " кг × " + r.r + "</b> (+" + kg(r.d) + " кг к 1ПМ)");
+  const text = "🏆 <b>" + esc(user.name) + "</b> " + (recs.length > 1 ? "побил " + recs.length + " " + plural(recs.length, "рекорд", "рекорда", "рекордов") : "побил рекорд") + "\n" + lines.join("\n") + (recs.length > 5 ? "\n…и ещё " + (recs.length - 5) : "");
+  for (const id of [...t.users, ...t.chats]) await send(env, id, text);
+}
+
+function boardText(name, rows, title) {
+  const medal = ["🥇", "🥈", "🥉"];
+  const body = rows.map((r, i) => (r.pts && i < 3 ? medal[i] : (i + 1) + ".") + " <b>" + esc(r.name) + "</b> — " + pts(r.pts) +
+    "\n     " + r.workouts + " " + plural(r.workouts, "тренировка", "тренировки", "тренировок") + " · " + tons(r.vol) + " · " + r.records + " " + plural(r.records, "рекорд", "рекорда", "рекордов")).join("\n");
+  return "📊 <b>" + esc(name) + "</b> · " + title + "\n\n" + (body || "Пока пусто");
+}
+
+// какую команду показывать в этом чате
+async function teamsFor(db, msg) {
+  const chat = msg.chat, uid = msg.from.id;
+  if (chat.type !== "private") {
+    const { results } = await db.prepare("SELECT g.id, g.name, g.code FROM team_chats c JOIN groups g ON g.id = c.group_id WHERE c.chat_id = ?").bind(chat.id).all();
+    if (results.length) return { teams: results };
+  }
+  const mine = await myGroups(db, uid);
+  if (!mine.length) return { teams: [], none: true };
+  if (chat.type === "private") return { teams: mine };
+  if (mine.length === 1) {
+    await db.prepare("INSERT OR IGNORE INTO team_chats (group_id, chat_id) VALUES (?, ?)").bind(mine[0].id, chat.id).run();
+    return { teams: mine, linked: mine[0] };
+  }
+  return { teams: [], many: mine };
+}
+
+const HELP = "Команды:\n/top — таблица месяца\n/records — последние рекорды команды\n/me — твоя статистика за месяц\n/remind — напоминания в дни зала\n\nДобавь меня в чат с друзьями — буду присылать туда рекорды и итоги месяца.";
+
+async function onUpdate(env, upd) {
+  const db = env.DB;
+  const mcm = upd.my_chat_member;
+  if (mcm && mcm.chat.type !== "private") {
+    const st = mcm.new_chat_member && mcm.new_chat_member.status;
+    if (st === "left" || st === "kicked") await db.prepare("DELETE FROM team_chats WHERE chat_id = ?").bind(mcm.chat.id).run();
+    else if (st === "member" || st === "administrator") await send(env, mcm.chat.id, "💪 Привет! Я бот IronLog.\n\nНапишите /top — покажу таблицу месяца вашей команды. Сюда же буду присылать новые рекорды и итоги месяца.\n\nЕсли у вас несколько команд — привяжите нужную: /link КОД", false);
+    return;
+  }
+  if (mcm && mcm.chat.type === "private") {
+    const st = mcm.new_chat_member && mcm.new_chat_member.status;
+    await db.prepare("UPDATE users SET bot = ? WHERE id = ?").bind(st === "kicked" ? 0 : 1, mcm.chat.id).run();
+    return;
+  }
+  const msg = upd.message;
+  if (!msg || !msg.text || !msg.from || msg.from.is_bot) return;
+  const m = /^\/([a-z_]+)(?:@(\w+))?(?:\s+(.*))?$/is.exec(msg.text.trim());
+  if (!m) { if (msg.chat.type === "private") await send(env, msg.chat.id, HELP); return; }
+  const [, cmdRaw, at, argRaw] = m;
+  if (at && at.toLowerCase() !== (env.BOT_USERNAME || "IronGymLog_bot").toLowerCase()) return;
+  const cmd = cmdRaw.toLowerCase(), arg = (argRaw || "").trim();
+  const priv = msg.chat.type === "private", chatId = msg.chat.id;
+  const me = { id: msg.from.id, name: tgName(msg.from), username: msg.from.username || null };
+  await touch(db, me, priv ? { bot: 1 } : {});
+  const u = await db.prepare("SELECT tz, remind, sched FROM users WHERE id = ?").bind(me.id).first();
+  const tz = u && u.tz != null ? u.tz : DEF_TZ, now = Date.now();
+
+  if (cmd === "start" || cmd === "help") {
+    const code = /^g_([A-Za-z0-9]{6})$/.exec(arg);
+    if (code && priv) {
+      try { const j = await join(db, me, code[1].toUpperCase()); await send(env, chatId, "✅ Ты в команде «" + esc(j.name) + "». Открой IronLog — твои тренировки попадут в таблицу месяца."); return; }
+      catch (e) { if (e instanceof HttpError) { await send(env, chatId, ({ group_full: "В команде уже 30 человек.", too_many_groups: "Можно состоять максимум в 5 командах." })[e.message] || "Команда с таким кодом не найдена."); return; } throw e; }
+    }
+    await send(env, chatId, (cmd === "start" ? "💪 <b>IronLog</b> — дневник тренировок с соревнованием между друзьями.\n\n" : "") + HELP);
+    return;
+  }
+
+  if (cmd === "link") {
+    if (priv) { await send(env, chatId, "Эта команда для общего чата: добавь меня в чат с друзьями и напиши там /link КОД.", false); return; }
+    const code = arg.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const g = await db.prepare("SELECT g.id, g.name FROM groups g JOIN members m ON m.group_id = g.id AND m.user_id = ? WHERE g.code = ?").bind(me.id, code).first();
+    if (!g) { await send(env, chatId, "Не нашёл команду с кодом «" + esc(code || "—") + "», в которой ты состоишь. Код есть в IronLog → Друзья.", false); return; }
+    await db.batch([db.prepare("DELETE FROM team_chats WHERE chat_id = ?").bind(chatId), db.prepare("INSERT INTO team_chats (group_id, chat_id) VALUES (?, ?)").bind(g.id, chatId)]);
+    await send(env, chatId, "🔗 Чат привязан к команде «" + esc(g.name) + "». Рекорды и итоги месяца буду присылать сюда.", false);
+    return;
+  }
+
+  if (cmd === "remind") {
+    if (!priv) { await send(env, chatId, "Напоминания настраиваются в личке со мной: /remind", false); return; }
+    const on = arg === "on" ? 1 : arg === "off" ? 0 : (u && u.remind ? 0 : 1);
+    await db.prepare("UPDATE users SET remind = ? WHERE id = ?").bind(on, me.id).run();
+    const hasSched = u && u.sched;
+    await send(env, chatId, on
+      ? "🔔 Напоминания включены. В дни зала по твоему графику напишу в " + REMIND_HOUR + ":00." + (hasSched ? "" : "\n\nГрафик ещё не пришёл с телефона — открой IronLog, он подтянется сам.")
+      : "🔕 Напоминания выключены. Включить снова — /remind", false);
+    return;
+  }
+
+  if (cmd === "top" || cmd === "records" || cmd === "me") {
+    const T = await teamsFor(db, msg);
+    if (T.none) { await send(env, chatId, (priv ? "Ты" : esc(me.name) + ", ты") + " пока не в команде. Открой IronLog → «Соревнуйся с друзьями», создай команду или вступи по коду."); return; }
+    if (T.many) { await send(env, chatId, "У тебя несколько команд. Привяжи этот чат к нужной:\n" + T.many.map(g => "/link " + g.code + " — " + esc(g.name)).join("\n"), false); return; }
+    const mr = monthRange(now, tz);
+    if (cmd === "top") {
+      const parts = [];
+      for (const g of T.teams.slice(0, 5)) parts.push(boardText(g.name, await boardRows(db, g.id, mr.from, mr.to, me.id), MONTHS[mr.m]));
+      await send(env, chatId, parts.join("\n\n") + (T.linked ? "\n\n🔗 Чат привязан к этой команде." : ""));
+      return;
+    }
+    if (cmd === "records") {
+      const parts = [];
+      for (const g of T.teams.slice(0, 5)) {
+        const items = await feedRows(db, g.id, me.id, 10);
+        parts.push("🏆 <b>" + esc(g.name) + "</b> · последние рекорды\n\n" + (items.length ? items.map(x => "• <b>" + esc(x.name) + "</b> — " + esc(x.ex) + ": " + kg(x.w) + " кг × " + x.r + " (+" + kg(x.d) + ")" + " · " + dayLabel(x.t, tz, now)).join("\n") : "Рекордов пока нет."));
+      }
+      await send(env, chatId, parts.join("\n\n"));
+      return;
+    }
+    // /me
+    const s = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(vol),0) AS vol, COALESCE(SUM(dur),0) AS dur FROM workouts WHERE user_id = ? AND t >= ? AND t < ?`).bind(me.id, mr.from, mr.to).first();
+    const rc = await db.prepare("SELECT COUNT(*) AS n FROM records WHERE user_id = ? AND t >= ? AND t < ?").bind(me.id, mr.from, mr.to).first();
+    const places = [];
+    for (const g of T.teams.slice(0, 5)) {
+      const rows = await boardRows(db, g.id, mr.from, mr.to, me.id), i = rows.findIndex(r => r.me);
+      if (i >= 0) places.push("• «" + esc(g.name) + "»: " + (i + 1) + "-е место из " + rows.length + ", " + pts(rows[i].pts) + (i > 0 ? " (до " + (i) + "-го: " + pts(rows[i - 1].pts - rows[i].pts) + ")" : ""));
+    }
+    await send(env, chatId, "👤 <b>" + esc(me.name) + "</b> · " + MONTHS[mr.m] + "\n\n" +
+      "Тренировок: <b>" + s.n + "</b>\nТоннаж: <b>" + tons(s.vol) + "</b>\nРекордов: <b>" + rc.n + "</b>" + (s.dur ? "\nВ зале: <b>" + Math.round(s.dur / 60 * 10) / 10 + " ч</b>" : "") +
+      (places.length ? "\n\n" + places.join("\n") : ""));
+    return;
+  }
+  if (priv) await send(env, chatId, HELP);
+}
+
+function dayLabel(t, tz, now) {
+  const a = new Date(t + tz * 60000), b = new Date(now + tz * 60000);
+  const dd = Math.round((Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate()) - Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate())) / 864e5);
+  return dd <= 0 ? "сегодня" : dd === 1 ? "вчера" : a.getUTCDate() + " " + MONTHS_G[a.getUTCMonth()];
+}
+
+// ---------- cron: каждый час ----------
+async function once(db, key) {
+  const r = await db.prepare("INSERT OR IGNORE INTO sent (k, t) VALUES (?, ?)").bind(key, Date.now()).run();
+  return r.meta && r.meta.changes > 0;
+}
+export async function runCron(env, now) {
+  const db = env.DB;
+  // 1) напоминания в день зала, в REMIND_HOUR по местному времени
+  const { results: us } = await db.prepare("SELECT id, name, sched, next, tz, reminded FROM users WHERE remind = 1 AND bot = 1 AND sched IS NOT NULL").all();
+  for (const u of us) {
+    const tz = u.tz != null ? u.tz : DEF_TZ, l = new Date(now + tz * 60000);
+    if (l.getUTCHours() !== REMIND_HOUR) continue;
+    const day = l.toISOString().slice(0, 10);
+    if (u.reminded === day) continue;
+    let sc = null; try { sc = JSON.parse(u.sched); } catch (e) {}
+    if (!isGymDay(sc, l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate())) continue;
+    const done = await db.prepare("SELECT 1 FROM workouts WHERE user_id = ? AND t >= ?").bind(u.id, Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate()) - tz * 60000).first();
+    await db.prepare("UPDATE users SET reminded = ? WHERE id = ?").bind(day, u.id).run();
+    if (done) continue;
+    await send(env, u.id, "💪 Сегодня день зала" + (u.next ? "\nПо плану: <b>" + esc(u.next) + "</b>" : "") + "\n\nОтключить напоминания — /remind");
+  }
+
+  // 2) итоги месяца: 1-го числа в SUMMARY_HOUR по UTC+5
+  const l = new Date(now + DEF_TZ * 60000);
+  if (l.getUTCDate() === 1 && l.getUTCHours() === SUMMARY_HOUR) {
+    const mr = monthRange(now, DEF_TZ, -1);
+    const { results: gs } = await db.prepare("SELECT id, name FROM groups").all();
+    for (const g of gs) {
+      if (!await once(db, "month:" + mr.y + "-" + (mr.m + 1) + ":" + g.id)) continue;
+      const rows = await boardRows(db, g.id, mr.from, mr.to, 0);
+      if (!rows.length || !rows[0].pts) continue;
+      const tot = rows.reduce((a, r) => ({ w: a.w + r.workouts, v: a.v + r.vol, r: a.r + r.records }), { w: 0, v: 0, r: 0 });
+      const text = "🏁 <b>Итоги " + MONTHS_G[mr.m] + "</b>\n\n👑 Чемпион " + MONTHS_G[mr.m] + ": <b>" + esc(rows[0].name) + "</b> — " + pts(rows[0].pts) + "\n\n" +
+        boardText(g.name, rows, MONTHS[mr.m]) + "\n\nВся команда в " + MONTHS_P[mr.m] + ": " + tot.w + " " + plural(tot.w, "тренировка", "тренировки", "тренировок") + ", " + tons(tot.v) + ", " + tot.r + " " + plural(tot.r, "рекорд", "рекорда", "рекордов") + ".\nНовый месяц — счёт с нуля. Погнали!";
+      const t = await teamTargets(db, [g.id], 0);
+      for (const id of [...t.users, ...t.chats]) await send(env, id, text);
+    }
+  }
+  // чистим журнал отправок старше 100 дней
+  await db.prepare("DELETE FROM sent WHERE t < ?").bind(now - 100 * 864e5).run();
+}
