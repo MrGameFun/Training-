@@ -1,6 +1,6 @@
 {
- "name": "Тренировки",
- "short_name": "Тренировки",
+ "name": "IronLog",
+ "short_name": "IronLog",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
