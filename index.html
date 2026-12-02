@@ -907,6 +907,45 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 .mf2-ins{margin-top:10px;background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .mf2-ins p{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
 .mf2-ins i{width:8px;height:8px;border-radius:50%;flex:none}
+
+/* coach + motion v5 */
+#coach{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+#coach:empty{display:none}
+.coach{border-radius:20px;padding:16px;border:1px solid var(--line);background:var(--card)}
+.coach.good{background:var(--acc-soft);border-color:transparent}
+.coach.warn{background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.35)}
+.co-tag{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:4px}
+.coach.good .co-tag{color:var(--acc-fg)}
+.coach.warn .co-tag{color:#F59E0B}
+.co-title{font-size:17px;font-weight:800;line-height:1.3}
+.co-text{font-size:14px;line-height:1.45;margin-top:6px;opacity:.9}
+.co-btns{display:flex;gap:8px;margin-top:12px}
+.co-act{flex:2;min-height:44px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;font-size:14px}
+.coach.warn .co-act{background:#F59E0B;color:#1a1407}
+.co-hide{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--mute)}
+.ta-card svg.ta{display:block;width:100%;max-width:260px;height:auto;margin:6px auto 0}
+.ta-cap{font-size:13px;color:var(--mute);text-align:center;margin-top:6px;line-height:1.4}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:300;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:conf 2s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),105vh) rotate(var(--rot));opacity:.9}}
+@media (prefers-reduced-motion: no-preference){
+  .set-row.pop .chk{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+  .set-row.pop{animation:flash .6s ease-out}
+  @keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+  @keyframes flash{0%{box-shadow:0 0 0 0 var(--acc-fg)}100%{box-shadow:0 0 0 10px transparent}}
+  .mb-b i,.wt-bar i,.wt-home-bar i{animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes grow{from{width:0}}
+  #view-done.active .dn-ic{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+  #view-done.has-rec .dn-ic{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both,glow 1.6s ease-in-out .5s 2}
+  @keyframes glow{50%{box-shadow:0 0 0 10px rgba(74,222,128,.25)}}
+  #view-done.active .dn-stats div,#view-done.active .dn-rec{animation:rise .45s ease-out both}
+  #view-done.active .dn-stats div:nth-child(2){animation-delay:.08s}
+  #view-done.active .dn-stats div:nth-child(3){animation-delay:.16s}
+  #view-done.active .dn-rec{animation-delay:.25s}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .coach{animation:rise .4s ease-out both}
+  .ring{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+}
 </style>
 </head>
 <body>
@@ -953,6 +992,8 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
       <button class="td-start" id="btn-start-today" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor"/></svg><span>Начать тренировку</span><i class="td-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></i></button>
       <button class="td-other" id="qa-other" type="button">Выбрать другую тренировку</button>
     </div>
+
+    <div id="coach"></div>
 
     <div class="sec-head"><h2 class="sec-title">Неделя</h2><span class="sec-right" id="week-right"></span></div>
     <div class="week" id="week-progress"></div>
@@ -1818,6 +1859,99 @@ function calName(date) {
   return w ? w.n : "Тренировка";
 }
 const SHOW_READY_LINE = false; // readiness lives in Progress now
+// Coach: tips computed from history, weight and goal
+const r25 = v => Math.round(v / 2.5) * 2.5;
+function coachTips() {
+  const tips = [], now = Date.now();
+  const m = strengthSeries();
+  // 1. stalled lifts: no growth over the last 3 sessions
+  const stalls = [];
+  Object.keys(m).forEach(nm => {
+    const pts = m[nm];
+    if (pts.length < 4 || (S.adj && S.adj[nm])) return;
+    const last3 = pts.slice(-3), ref = pts[pts.length - 4];
+    if (now - last3[2].d.getTime() > 21 * 864e5) return;
+    if (Math.max(...last3.map(p => p.e)) > ref.e + 0.5) return;
+    let mw = 0;
+    for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x) { x[1].forEach(t => { if (t[2] && +t[0] > mw) mw = +t[0]; }); if (mw) break; } }
+    if (mw < 10) return;
+    stalls.push({ nm, mw, basic: LIBMAP[nm] && LIBMAP[nm].k === "b" ? 1 : 0 });
+  });
+  stalls.sort((a, b) => b.basic - a.basic || b.mw - a.mw);
+  if (stalls.length) {
+    const st = stalls[0], dw = Math.max(2.5, r25(st.mw * 0.9));
+    tips.push({ id: "stall:" + st.nm, kind: "warn", tag: "Застой", title: st.nm + ": " + fmtKg(st.mw) + " кг уже 3 тренировки",
+      text: "Предлагаю 2 тренировки поработать с " + fmtKg(dw) + " кг на 6 повторов, потом вернуться к прежнему весу. После такой разгрузки вес обычно снова идёт.",
+      act: "Применить к плану", fn: () => { S.adj = S.adj || {}; S.adj[st.nm] = { w: dw, r: 6, n: 2 }; } });
+  }
+  // 2. active deloads
+  if (S.adj) Object.keys(S.adj).forEach(nm => { const a = S.adj[nm]; tips.push({ id: "adj:" + nm, kind: "info", tag: "Разгрузка", title: nm + ": " + fmtKg(a.w) + " кг × " + a.r, text: "Осталось " + a.n + " " + plural(a.n, "тренировка", "тренировки", "тренировок") + ", затем приложение вернёт прежний вес.", act: "Отменить", fn: () => { delete S.adj[nm]; }, noHide: true }); });
+  // 3. goal: weight vs strength
+  try {
+    const ser = wtSeries();
+    if (S.goal && ser.length >= 3) {
+      const last = ser[ser.length - 1], since = new Date(last.date.getTime() - 21 * 864e5);
+      const base = ser.filter(p => p.date <= since).pop() || ser[0];
+      const days = (last.date - base.date) / 864e5;
+      if (days >= 10) {
+        const dW = last.tr - base.tr;
+        const pcts = [];
+        Object.keys(m).forEach(nm => {
+          const pts = m[nm]; if (pts.length < 2) return;
+          const b = pts.filter(p => p.d <= base.date).pop() || pts[0], l = pts[pts.length - 1];
+          if (b === l) return;
+          pcts.push((l.e - b.e) / b.e * 100);
+        });
+        if (pcts.length) {
+          const pc = Math.round(pcts.reduce((a, v) => a + v, 0) / pcts.length);
+          const wk = Math.max(1, Math.round(days / 7));
+          const cut = S.goal.kg < last.tr;
+          if (cut && dW <= -0.4 && pc >= -1) tips.push({ id: "goal-ok", kind: "good", tag: "Цель: рельеф без потери силы", title: "Всё идёт правильно", text: "Вес " + signed(dW) + " кг за " + wk + " " + plural(wk, "неделю", "недели", "недель") + ", сила " + (pc >= 0 ? "+" : "") + pc + "%. Худеешь и не теряешь в силовых.", hideDays: 10 });
+          else if (cut && dW <= -0.4 && pc <= -3) tips.push({ id: "goal-drop", kind: "warn", tag: "Цель: рельеф без потери силы", title: "Сила падает вместе с весом", text: "Вес " + signed(dW) + " кг, сила " + pc + "%. Похоже, вес уходит слишком быстро: стоит немного прибавить еду в дни зала и следить за сном.", hideDays: 10 });
+        }
+      }
+    }
+  } catch (e) {}
+  // 4. lagging muscle group over 30 days
+  {
+    const from = now - 30 * 864e5, cnt = {};
+    S.h.forEach(h => { if (new Date(h.t).getTime() < from) return; h.e.forEach(x => { const g = muscleOf(x[0]); if (g) x[1].forEach(t => { if (t[2]) cnt[g] = (cnt[g] || 0) + 1; }); }); });
+    const groups = MG.map(g => g[0]), tot = groups.reduce((a, g) => a + (cnt[g] || 0), 0);
+    if (tot >= 30) {
+      const avg = tot / groups.length, low = groups.slice().sort((a, b) => (cnt[a] || 0) - (cnt[b] || 0))[0];
+      if ((cnt[low] || 0) < avg * 0.35) tips.push({ id: "low:" + low, kind: "info", tag: "Баланс", title: "Мало нагрузки: " + low.toLowerCase(), text: "За месяц " + (cnt[low] || 0) + " " + plural(cnt[low] || 0, "подход", "подхода", "подходов") + " против ~" + Math.round(avg) + " в среднем на группу. Добавь 1–2 подхода в ближайшую тренировку.", hideDays: 7 });
+    }
+  }
+  const hide = S.tipHide || {}, rank = { warn: 0, info: 1, good: 2 };
+  return tips.filter(t => !(hide[t.id] > now)).sort((a, b) => rank[a.kind] - rank[b.kind]).slice(0, 2);
+}
+function renderCoach() {
+  const box = $("coach");
+  if (!box) return;
+  const tips = coachTips();
+  box.innerHTML = "";
+  tips.forEach(t => {
+    const c = document.createElement("div");
+    c.className = "coach " + t.kind;
+    c.innerHTML = '<div class="co-tag">' + homeEsc(t.tag) + '</div><div class="co-title">' + homeEsc(t.title) + '</div><div class="co-text">' + homeEsc(t.text) + '</div>';
+    const row = document.createElement("div");
+    row.className = "co-btns";
+    if (t.act) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "co-act"; b.textContent = t.act;
+      b.onclick = () => { t.fn(); save(); renderCoach(); };
+      row.appendChild(b);
+    }
+    if (!t.noHide) {
+      const h = document.createElement("button");
+      h.type = "button"; h.className = "co-hide"; h.textContent = t.act ? "Позже" : "Понятно";
+      h.onclick = () => { S.tipHide = S.tipHide || {}; S.tipHide[t.id] = Date.now() + (t.hideDays || 7) * 864e5; save(); renderCoach(); };
+      row.appendChild(h);
+    }
+    if (row.children.length) c.appendChild(row);
+    box.appendChild(c);
+  });
+}
 function renderHome() {
   const next = getNextWorkout();
   $("today-name").textContent = next.n;
@@ -1934,7 +2068,7 @@ function renderHome() {
     : '<p class="hint" style="margin:0">Рекорды появятся, когда вы побьёте свой результат.</p>';
 
   renderWeightHome();
-  renderRecovery();
+  renderCoach();
 
   // subtitle: strength trend
   let sub = S.h.length ? `Всего тренировок: ${S.h.length}` : "Начни первую тренировку";
@@ -2036,10 +2170,11 @@ function renderActive() {
   const g = G(w.id, nm, ex[1]);
   const ls = L(w.id, nm);
   const prevBest = ls ? ls.filter(t => t[2] && +t[0] > 0).sort((a, b) => (+b[0]) - (+a[0]) || (+b[1]) - (+a[1]))[0] : null;
-  const tw = g ? g.w : prevBest ? +prevBest[0] : 0;
-  const tr = g && g.up ? p.lo : prevBest ? Math.min(p.hi || 99, Math.max(p.lo, +prevBest[1] + (+prevBest[1] < (p.hi || 0) ? 1 : 0))) : p.lo;
-  const sugW = j => g && g.up ? g.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
-  const sugR = j => g && g.up ? p.lo : (ls && ls[j] && +ls[j][1] ? ls[j][1] : (p.lo || ""));
+  const adj = S.adj && S.adj[nm];
+  const tw = adj ? adj.w : g ? g.w : prevBest ? +prevBest[0] : 0;
+  const tr = adj ? adj.r : g && g.up ? p.lo : prevBest ? Math.min(p.hi || 99, Math.max(p.lo, +prevBest[1] + (+prevBest[1] < (p.hi || 0) ? 1 : 0))) : p.lo;
+  const sugW = j => adj ? adj.w : g && g.up ? g.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
+  const sugR = j => adj ? adj.r : g && g.up ? p.lo : (ls && ls[j] && +ls[j][1] ? ls[j][1] : (p.lo || ""));
 
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
@@ -2080,8 +2215,9 @@ function renderActive() {
   const eg = $("ex-goal");
   if (tw) {
     eg.hidden = false;
-    eg.innerHTML = '<span>Цель: <b>' + fmtKg(tw) + ' кг × ' + tr + '</b>' + (g && g.up ? ' <i class="up">↑</i>' : '') + '</span>' +
-      (prevBest ? '<span class="mute">прошлый раз ' + fmtKg(+prevBest[0]) + ' × ' + prevBest[1] + '</span>' : '');
+    eg.innerHTML = '<span>' + (adj ? "Разгрузка" : "Цель") + ': <b>' + fmtKg(tw) + ' кг × ' + tr + '</b>' + (!adj && g && g.up ? ' <i class="up">↑</i>' : '') + '</span>' +
+      (adj ? '<span class="mute">ещё ' + adj.n + ' ' + plural(adj.n, "тренировка", "тренировки", "тренировок") + ', потом прежний вес</span>' : '') +
+      (!adj && prevBest ? '<span class="mute">прошлый раз ' + fmtKg(+prevBest[0]) + ' × ' + prevBest[1] + '</span>' : '');
   } else {
     eg.hidden = false;
     eg.innerHTML = '<span class="mute">Первый раз: подбери рабочий вес, приложение запомнит его.</span>';
@@ -2126,7 +2262,7 @@ function renderActive() {
     const t = S.s[k] || {};
 
     const row = document.createElement("div");
-    row.className = "set-row" + (t.d ? " done" : "") + (j === firstOpen ? " cur" : "");
+    row.className = "set-row" + (t.d ? " done" : "") + (j === firstOpen ? " cur" : "") + (k === POP ? " pop" : "");
 
     const num = document.createElement("div");
     num.className = "set-num";
@@ -2156,6 +2292,7 @@ function renderActive() {
     chk.onclick = () => {
       const o = S.s[k] = S.s[k] || {};
       o.d = !o.d;
+      POP = o.d ? k : "";
       if (o.d) {
         if (!o.w) o.w = iw.value || (iw.placeholder !== "кг" ? iw.placeholder : "");
         if (!o.r) o.r = ir.value || (ir.placeholder !== "повт" ? ir.placeholder : "");
@@ -2228,10 +2365,11 @@ function renderActive() {
     }
   }
 
+  POP = "";
   $("btn-prev-ex").disabled = curEx === 0;
   $("btn-next-ex").textContent = curEx === w.e.length - 1 ? "Завершить тренировку" : "Следующее →";
 }
-let SWAP = "";
+let SWAP = "", POP = "";
 
 function renderEdit() {
   const w = wk();
@@ -2400,6 +2538,7 @@ function finishWorkout() {
     entry.e.push([nm, sets]);
   });
   entry.pr = prs;
+  if (S.adj) entry.e.forEach(x => { const a = S.adj[x[0]]; if (a && x[1].some(t => t[2])) { a.n--; if (a.n <= 0) delete S.adj[x[0]]; } });
   if (started) { const mins = Math.round((Date.now() - started) / 60000); if (mins > 0 && mins < 600) entry.dur = mins; }
   if (S.ws) delete S.ws[w.id];
   S.h.push(entry);
@@ -2427,6 +2566,8 @@ function renderDone() {
     '<div><b>' + dn + '/' + tot + '</b><span>подходов</span></div>' +
     '<div><b>' + (vol ? fmtT(vol) : "—") + '</b><span' + (dv !== null ? ' class="' + (dv >= 0 ? "pos" : "neg") + '">' + (dv >= 0 ? "+" : "−") + Math.abs(dv) + "% к прошлой" : ">тоннаж") + '</span></div>' +
     '<div><b class="gold">' + recs.length + '</b><span>' + plural(recs.length, "рекорд", "рекорда", "рекордов") + '</span></div>';
+  $("view-done").classList.toggle("has-rec", recs.length > 0);
+  if (recs.length && !DONE.shown) { DONE.shown = true; confetti(); }
   $("dn-recs").innerHTML = recs.map(x => '<div class="dn-rec"><div><b>' + homeEsc(x.n) + '</b><span>' + fmtKg(x.w) + ' кг × ' + x.r + '</span></div><i>' + x.d + '</i></div>').join("");
   $("dn-msg").textContent = "";
   const nx = getNextWorkout();
@@ -2446,6 +2587,28 @@ function renderDone() {
       navigator.clipboard.writeText(txt).then(() => { msg.textContent = "Итог скопирован, вставь в чат."; }, () => { msg.textContent = txt; });
     } catch (e) { msg.textContent = txt; }
   };
+}
+function confetti() {
+  try {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("div");
+    box.className = "confetti";
+    box.setAttribute("aria-hidden", "true");
+    const cols = ["#4ADE80", "#FBBF24", "#60A5FA", "#F472B6", "#FFFFFF"];
+    for (let i = 0; i < 48; i++) {
+      const c = document.createElement("i");
+      c.style.left = (Math.random() * 100) + "%";
+      c.style.background = cols[i % cols.length];
+      c.style.animationDelay = (Math.random() * 0.4) + "s";
+      c.style.animationDuration = (1.6 + Math.random() * 1.2) + "s";
+      c.style.setProperty("--dx", ((Math.random() - 0.5) * 160) + "px");
+      c.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+      box.appendChild(c);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => { if (box.remove) box.remove(); }, 3200);
+    try { navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 120]); } catch (e) {}
+  } catch (e) {}
 }
 $("dn-home").onclick = () => { DONE = null; showView("home"); };
 $("dn-bk-go").onclick = () => goProfile("bk");
@@ -3009,6 +3172,53 @@ function renderLibView() {
 }
 $("lv-search").oninput = () => { lvQ = $("lv-search").value; renderLibView(); };
 
+// Schematic movement animations for the main lifts (side view, two poses)
+const TA = {
+  squat: { cap: "Вниз 2 секунды, бёдра назад, колени по носкам. Вверх мощно.", a: { hd: [104, 38], nk: [102, 52], hp: [100, 100], kn: [102, 140], an: [100, 180], el: [86, 62], hn: [96, 50], bar: [100, 52] }, b: { hd: [110, 80], nk: [104, 94], hp: [74, 136], kn: [124, 144], an: [100, 180], el: [88, 104], hn: [98, 92], bar: [102, 94] } },
+  hinge: { cap: "Таз назад, спина прямая, гриф скользит по ногам.", a: { hd: [102, 38], nk: [100, 52], hp: [100, 100], kn: [100, 140], an: [100, 180], el: [100, 76], hn: [100, 100], bar: [100, 104] }, b: { hd: [144, 72], nk: [130, 76], hp: [80, 104], kn: [106, 142], an: [100, 180], el: [128, 104], hn: [124, 132], bar: [124, 136] } },
+  bench: { bench: true, cap: "Лопатки сведены, гриф опускается на низ груди, локти под 45°.", a: { hd: [46, 112], nk: [60, 116], hp: [128, 118], kn: [158, 112], an: [162, 176], el: [66, 84], hn: [66, 54], bar: [66, 54] }, b: { hd: [46, 112], nk: [60, 116], hp: [128, 118], kn: [158, 112], an: [162, 176], el: [52, 124], hn: [70, 104], bar: [70, 104] } },
+  row: { cap: "Корпус наклонён, тянешь к поясу, локти назад, без рывков.", a: { hd: [146, 76], nk: [132, 82], hp: [82, 106], kn: [106, 142], an: [100, 180], el: [130, 110], hn: [128, 136], bar: [128, 138] }, b: { hd: [146, 76], nk: [132, 82], hp: [82, 106], kn: [106, 142], an: [100, 180], el: [100, 98], hn: [114, 116], bar: [114, 118] } },
+  press: { cap: "Пресс напряжён, гриф идёт вертикально, голову чуть назад.", a: { hd: [102, 38], nk: [100, 52], hp: [100, 100], kn: [100, 140], an: [100, 180], el: [114, 68], hn: [106, 48], bar: [106, 48] }, b: { hd: [100, 38], nk: [100, 52], hp: [100, 100], kn: [100, 140], an: [100, 180], el: [104, 26], hn: [102, 6], bar: [102, 6] } }
+};
+function techKind(n) {
+  if (/сплит|Болгар|Выпад/i.test(n)) return null;
+  if (/^(Присед со штангой|Фронтальный присед|Гоблет-присед)/.test(n)) return "squat";
+  if (/^(Становая тяга|Румынская тяга)/.test(n)) return "hinge";
+  if (/^Жим (штанги|гантелей) (лёжа|на наклонной)/.test(n)) return "bench";
+  if (/^Тяга (штанги в наклоне|гантели одной рукой|Т-грифа)/.test(n)) return "row";
+  if (/^Жим (штанги|гантелей) (стоя|сидя)/.test(n)) return "press";
+  return null;
+}
+function techAnim(n) {
+  const k = techKind(n);
+  if (!k) return "";
+  const d = TA[k], A = d.a;
+  const ln = (u, v, w) => '<line data-u="' + u + '" data-v="' + v + '" x1="' + A[u][0] + '" y1="' + A[u][1] + '" x2="' + A[v][0] + '" y2="' + A[v][1] + '" stroke-width="' + w + '" stroke-linecap="round" style="stroke:var(--ink)"/>';
+  const cir = (u, r, st) => '<circle data-u="' + u + '" cx="' + A[u][0] + '" cy="' + A[u][1] + '" r="' + r + '" style="' + st + '"/>';
+  let svg = '<svg class="ta" data-k="' + k + '" viewBox="0 0 200 190" role="img" aria-label="Схема движения: ' + homeEsc(n) + '"><line x1="20" y1="181" x2="180" y2="181" stroke-width="2" style="stroke:var(--line)"/>';
+  if (d.bench) svg += '<rect x="36" y="122" width="110" height="9" rx="3" style="fill:var(--line)"/><line x1="60" y1="131" x2="60" y2="181" stroke-width="4" style="stroke:var(--line)"/><line x1="128" y1="131" x2="128" y2="181" stroke-width="4" style="stroke:var(--line)"/>';
+  svg += ln("an", "kn", 7) + ln("kn", "hp", 8) + ln("hp", "nk", 9) + ln("nk", "el", 6) + ln("el", "hn", 6) + cir("hd", 10, "fill:var(--ink)") + cir("bar", 15, "fill:none;stroke:var(--acc-fg);stroke-width:5") + cir("bar", 3, "fill:var(--acc-fg)") + "</svg>";
+  return '<div class="hc-title">Движение</div>' + svg + '<div class="ta-cap">' + homeEsc(d.cap) + '</div>';
+}
+// drive the figure with requestAnimationFrame: down 45%, pause 10%, up 45%
+function startTA(svg) {
+  if (!svg || !svg.querySelectorAll || typeof requestAnimationFrame !== "function") return;
+  try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+  const d = TA[svg.getAttribute("data-k")], A = d.a, B = d.b, CYC = 2600;
+  const lines = [...svg.querySelectorAll("line[data-u]")], dots = [...svg.querySelectorAll("circle[data-u]")];
+  const ease = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const t0 = performance.now();
+  const frame = now => {
+    if (!svg.isConnected) return;
+    const ph = ((now - t0) % CYC) / CYC;
+    const f = ph < 0.45 ? ease(ph / 0.45) : ph < 0.55 ? 1 : 1 - ease((ph - 0.55) / 0.45);
+    const P = u => [A[u][0] + (B[u][0] - A[u][0]) * f, A[u][1] + (B[u][1] - A[u][1]) * f];
+    lines.forEach(l => { const a = P(l.getAttribute("data-u")), b = P(l.getAttribute("data-v")); l.setAttribute("x1", a[0].toFixed(1)); l.setAttribute("y1", a[1].toFixed(1)); l.setAttribute("x2", b[0].toFixed(1)); l.setAttribute("y2", b[1].toFixed(1)); });
+    dots.forEach(c => { const a = P(c.getAttribute("data-u")); c.setAttribute("cx", a[0].toFixed(1)); c.setAttribute("cy", a[1].toFixed(1)); });
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 function openExDetail(name) {
   const e = LIBMAP[name], tc = TECH[name];
   if (!e || !tc) return;
@@ -3035,6 +3245,8 @@ function openExDetail(name) {
   const rg = exRegions(name), fl = {};
   rg.s.forEach(r => { fl[r] = ["var(--acc-fg)", 0.5]; });
   rg.p.forEach(r => { fl[r] = ["var(--acc-fg)", 1]; });
+  const an = techAnim(name);
+  if (an) { const ad = document.createElement("div"); ad.className = "card home-card ta-card"; ad.innerHTML = an; box.appendChild(ad); startTA(ad.querySelector("svg.ta")); }
   bd.innerHTML = bodySVG("fb", fl, 190) + '<div class="body-leg"><span><i></i>основные</span><span><i style="opacity:.5"></i>вспомогательные</span></div>';
   box.appendChild(bd);
   sec("Как делать", tc[1]);
