@@ -956,7 +956,10 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 .ph-card.big .ph-row img{aspect-ratio:auto;cursor:zoom-out}
 .ph-src{font-size:11px;color:var(--mute);margin-top:8px}
 
-/* telegram */
+/* telegram: the app scrolls inside its own container, so Telegram never mistakes a scroll for a swipe to close */
+html:has(body.tg){height:100%;overflow:hidden}
+body.tg{height:100%;overflow:hidden;padding-top:0}
+body.tg .app{position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:var(--safe-t)}
 body.tg .header{padding-top:4px}
 .tg-sync{margin-top:6px;color:var(--acc-fg)}
 </style>
@@ -1544,6 +1547,7 @@ function showView(name) {
     b.classList.toggle("active", b.dataset.view === name);
   });
   document.body.classList.toggle("in-wo", name === "active");
+  if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; }
   if (name === "active") wakeOn(); else wakeOff();
   const mn = $("am-menu"); if (mn) mn.hidden = true;
   if (name === "home") renderHome();
@@ -3549,6 +3553,7 @@ function buzz(kind) {
 }
 function tgLoad() {
   if (!TG.on) return;
+  document.body.classList.add("tg");
   if (window.Telegram && window.Telegram.WebApp) { tgInit(); return; }
   const sc = document.createElement("script");
   sc.src = "https://telegram.org/js/telegram-web-app.js";
