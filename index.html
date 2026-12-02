@@ -955,6 +955,66 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
   .ring{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
 }
 
+/* ---------- motion v2: one easing family, springy taps, staggered entrances ---------- */
+:root{--ease-out:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: no-preference){
+  .view{animation:viewIn .42s var(--ease-out)}
+  @keyframes viewIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+  /* first blocks of a screen come in one after another */
+  .view.active>*{animation:rise2 .5s var(--ease-out) both}
+  .view.active>*:nth-child(2){animation-delay:.04s}.view.active>*:nth-child(3){animation-delay:.08s}
+  .view.active>*:nth-child(4){animation-delay:.12s}.view.active>*:nth-child(5){animation-delay:.16s}
+  .view.active>*:nth-child(6){animation-delay:.2s}.view.active>*:nth-child(n+7){animation-delay:.24s}
+  #view-active.active>*{animation-duration:.35s}
+  @keyframes rise2{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  /* lists: workout cards and the friends list cascade in */
+  #workouts-list>.w-card,.stagger>*{animation:rise2 .45s var(--ease-out) both}
+  #workouts-list>.w-card:nth-child(2),.stagger>*:nth-child(2){animation-delay:.03s}
+  #workouts-list>.w-card:nth-child(3),.stagger>*:nth-child(3){animation-delay:.06s}
+  #workouts-list>.w-card:nth-child(4),.stagger>*:nth-child(4){animation-delay:.09s}
+  #workouts-list>.w-card:nth-child(5),.stagger>*:nth-child(5){animation-delay:.12s}
+  #workouts-list>.w-card:nth-child(6),.stagger>*:nth-child(6){animation-delay:.15s}
+  #workouts-list>.w-card:nth-child(n+7),.stagger>*:nth-child(n+7){animation-delay:.18s}
+  /* taps: everything pressable squishes a little and springs back */
+  .btn,.btn-sm,.w-card,.qa-btn,.pf-chip,.fr-chip,.cat-add,.chk,.icon-btn,.fr-rx button,.wu-set,.home-card,.fr-month button,.swatch,.link{transition:transform .28s var(--spring),background-color .2s,border-color .2s,color .2s,box-shadow .2s}
+  .btn:active,.btn-sm:active,.qa-btn:active,.pf-chip:active,.fr-chip:active,.cat-add:active,.icon-btn:active,.fr-rx button:active,.wu-set:active,.fr-month button:active,.swatch:active{transform:scale(.94);transition-duration:.08s}
+  .w-card:active,.home-card:active{transform:scale(.975);transition-duration:.08s}
+  .chk:active{transform:scale(.88);transition-duration:.08s}
+  /* set done: ring pulse + tick drawn in */
+  .set-row{transition:background-color .3s,border-color .3s}
+  .set-row.pop .chk{animation:pop2 .5s var(--spring)}
+  @keyframes pop2{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .set-row.pop .chk svg path{stroke-dasharray:24;animation:draw .35s var(--ease-out) .08s both}
+  @keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+  .segs button{transition:background-color .35s var(--ease-out),transform .3s var(--spring)}
+  /* bottom bar: icon hop + underline grows */
+  .nav-item.active svg{animation:hop .45s var(--spring)}
+  @keyframes hop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-4px) scale(1.12)}100%{transform:none}}
+  .nav-item.active::after{animation:bar .35s var(--ease-out)}
+  @keyframes bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  /* sheets and full-screen panels */
+  .sx-sheet:not([hidden]){animation:fadeBg .22s ease-out}
+  .sx-sheet:not([hidden]) .sx-card{animation:sheetUp .48s var(--ease-out)}
+  @keyframes fadeBg{from{background:rgba(0,0,0,0)}}
+  @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+  #ex-detail:not([hidden]),#lib-panel:not([hidden]){animation:panelIn .38s var(--ease-out)}
+  @keyframes panelIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+  .am-menu:not([hidden]){animation:menuIn .22s var(--ease-out);transform-origin:top right}
+  @keyframes menuIn{from{opacity:0;transform:scale(.9) translateY(-6px)}to{opacity:1;transform:none}}
+  /* bars fill, segmented control glides, toast springs */
+  .fr-bar i,.ss-bar i{animation:grow 1s var(--ease-out) both}
+  .fr-seg button{transition:background-color .25s var(--ease-out),color .25s,box-shadow .25s}
+  .fr-seg button.on{box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .sx-toast{transition:transform .5s var(--spring)}
+  .ex-goal{animation:rise2 .4s var(--ease-out) both}
+  .dn-card-pv:not([hidden]){animation:cardIn .7s var(--spring) .15s both}
+  @keyframes cardIn{from{opacity:0;transform:translateY(24px) rotate(-3deg) scale(.92)}to{opacity:1;transform:none}}
+  /* loading skeleton */
+  .skel{height:54px;border-radius:14px;margin:8px 0;background:linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--line) 40%,transparent) 50%,var(--line) 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+  @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+}
+@media (prefers-reduced-motion: reduce){.skel{height:54px;border-radius:14px;margin:8px 0;background:var(--line)}}
+
 /* exercise photos */
 .ph-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ph-row figure{margin:0;position:relative}
@@ -2951,6 +3011,7 @@ function renderDone() {
     '<div><b>' + (vol ? fmtT(vol) : "—") + '</b><span' + (dv !== null ? ' class="' + (dv >= 0 ? "pos" : "neg") + '">' + (dv >= 0 ? "+" : "−") + Math.abs(dv) + "% к прошлой" : ">тоннаж") + '</span></div>' +
     '<div><b class="gold">' + recs.length + '</b><span>' + plural(recs.length, "рекорд", "рекорда", "рекордов") + '</span></div>';
   $("view-done").classList.toggle("has-rec", recs.length > 0);
+  if (!DONE.counted) { DONE.counted = true; $("dn-stats").querySelectorAll("b").forEach((b, i) => countUp(b, 300 + i * 120)); }
   if (recs.length && !DONE.shown) { DONE.shown = true; confetti(); }
   $("dn-recs").innerHTML = recs.map(x => '<div class="dn-rec"><div><b>' + homeEsc(x.n) + '</b><span>' + fmtKg(x.w) + ' кг × ' + x.r + '</span></div><i>' + x.d + '</i></div>').join("");
   $("dn-msg").textContent = "";
@@ -4470,6 +4531,26 @@ function renderSxDone() {
   el.innerHTML = '<div class="hc-sub">Совместная тренировка</div>' + rows.map((r, i) => '<div class="sx-m' + (r.me ? " me" : "") + '"><b>' + (i === 0 ? "🥇 " : "") + homeEsc(r.name) + '</b><span>' + fmtT(r.st.vol) + ' · ' + r.st.sd + '/' + r.st.st + (r.done ? "" : " · ещё в зале") + '</span></div>').join("");
 }
 
+// ---------- motion helpers ----------
+const MOTION_OK = () => { try { return !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return true; } };
+function staggerOnce(el) { if (!el || !MOTION_OK()) return; el.classList.add("stagger"); clearTimeout(el._st); el._st = setTimeout(() => el.classList.remove("stagger"), 900); }
+// animates the leading number of an element's text ("640 кг", "4,6 т", "10/11") from 0
+function countUp(el, delay) {
+  const txt = el.textContent, m = /^(\d+(?:[.,]\d+)?)(.*)$/.exec(txt);
+  if (!m || !MOTION_OK()) return;
+  const comma = m[1].includes(","), target = parseFloat(m[1].replace(",", ".")), dec = (m[1].split(/[.,]/)[1] || "").length, rest = m[2];
+  if (!target) return;
+  const fmt = v => { let s = v.toFixed(dec); return comma ? s.replace(".", ",") : s; };
+  el.textContent = fmt(0) + rest;
+  const t0 = performance.now() + (delay || 0), dur = 800;
+  const step = now => {
+    const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 4);
+    el.textContent = fmt(target * e) + rest;
+    if (k < 1) requestAnimationFrame(step); else el.textContent = txt;
+  };
+  requestAnimationFrame(step);
+}
+
 // ---------- Server backup: the whole history, same format as manual export ----------
 let _bkT = 0, _bkBusy = false;
 function bkLater() { if (!frOn() || !FR.ready) return; clearTimeout(_bkT); _bkT = setTimeout(bkPush, 4000); }
@@ -4597,7 +4678,7 @@ function renderFriends() {
     (FR.groups.length > 1 ? '<div class="fr-chips">' + FR.groups.map(x => '<button class="fr-chip' + (x.id === FR.gid ? " on" : "") + '" data-g="' + x.id + '">' + homeEsc(x.name) + '</button>').join("") + '<button class="fr-chip" data-g="new">+ Команда</button></div>' : "") +
     '<div class="fr-seg"><button data-t="board" class="' + (FR.tab === "board" ? "on" : "") + '">Месяц</button><button data-t="season" class="' + (FR.tab === "season" ? "on" : "") + '">Сезон</button><button data-t="feed" class="' + (FR.tab === "feed" ? "on" : "") + '">Рекорды</button></div>' +
     (FR.tab === "board" ? '<div class="fr-month"><button id="fr-prev" aria-label="Прошлый месяц">‹</button><b>' + MONTHS[r.m] + (r.y !== new Date().getFullYear() ? " " + r.y : "") + '</b><button id="fr-next" aria-label="Следующий месяц"' + (FR.mo >= 0 ? " disabled" : "") + '>›</button></div>' : "") +
-    '<div id="fr-champ"></div><div class="card" id="fr-list"><p class="hint">Загружаю…</p></div>' +
+    '<div id="fr-champ"></div><div class="card" id="fr-list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>' +
     '<div class="fr-acts"><button class="btn pri" id="fr-inv">Позвать в команду</button><button class="btn" id="fr-more" style="flex:none;width:52px" aria-label="Ещё">⋯</button></div>' +
     '<p class="hint" style="margin-top:12px">Очки: тренировка — 10, рекорд — 5, каждая тонна тоннажа — 1. Код команды: <b>' + g.code + '</b></p><p class="hint fr-msg" id="fr-msg"></p>';
   body.querySelectorAll(".fr-chip").forEach(b => b.onclick = () => { if (b.dataset.g === "new") { FR.gid = null; frRenderJoin(body, true); return; } FR.gid = +b.dataset.g; frLocalSet({ gid: FR.gid }); renderFriends(); });
@@ -4615,6 +4696,7 @@ function renderFriends() {
     if (currentView !== "friends" || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
     if (FR.tab === "season") { $("fr-list").outerHTML = frSeasonHTML(d); return; }
     $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frBoardHTML(d.rows);
+    staggerOnce($("fr-list"));
     if (FR.tab === "feed") frBindRx($("fr-list"), d.items);
     if (d.rows && d.rows.length !== g.n) { g.n = d.rows.length; $("fr-sub").textContent = g.n + " " + plural(g.n, "участник", "участника", "участников"); }
     if (FR.tab === "board" && FR.mo === 0 && new Date().getDate() <= 10) frLoad("board", -1).then(p => {
