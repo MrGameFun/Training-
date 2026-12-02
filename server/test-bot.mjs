@@ -35,7 +35,7 @@ await sleep(300); ok(take().length === 0, "first sync → no spam");
 await call(A, "/sync", { from, workouts: [{ t: now - 3 * 864e5, n: "Грудь", sets: 10, vol: 4000, prs: 1 }, { t: now - 600e3, n: "Ноги", sets: 12, vol: 7000, prs: 1 }], records: [{ t: now - 3 * 864e5, ex: "Жим лёжа", w: 75, r: 8, e: 95, d: 4 }, { t: now - 600e3, ex: "Присед", w: 100, r: 5, e: 116.7, d: 6.7 }], sched: { mode: "week", gym: [0, 1, 2, 3, 4, 5, 6] }, next: "Фулбади 3", tz: 300 });
 await sleep(400); m = take();
 ok(m.length === 1 && m[0].chat_id === B.id && /Никита С\.<\/b> побил рекорд/.test(m[0].text) && /Присед/.test(m[0].text) && !/Жим/.test(m[0].text), "new record → friend notified, old one not", m);
-ok(m[0] && m[0].reply_markup && m[0].reply_markup.inline_keyboard[0][0].url.includes("IronGymLog_bot/app"), "message has Open button");
+ok(m[0] && m[0].reply_markup && m[0].reply_markup.inline_keyboard[0][0].callback_data === "r:0:" + A.id + ":" + (now - 600e3) && m[0].reply_markup.inline_keyboard[1][0].url.includes("IronGymLog_bot/app"), "record message has reactions + Open button", m[0] && m[0].reply_markup);
 
 ok(await hook(msg(A, "/top"), "wrong") === 401, "webhook rejects wrong secret");
 await hook(msg(B, "/start")); await sleep(300); m = take(); ok(m[0] && m[0].chat_id === B.id && /IronLog/.test(m[0].text), "/start", m);
@@ -76,5 +76,28 @@ await fetch(BASE + "/__cron?now=" + first10); await sleep(500); m = take().filte
 ok(m.some(x => x.chat_id === A.id) && m.some(x => x.chat_id === B.id) && m.some(x => x.chat_id === chat.id), "month summary to members + chat", m.map(x => x.chat_id));
 console.log(m[0] && m[0].text);
 await fetch(BASE + "/__cron?now=" + (first10 + 1000)); await sleep(300); ok(!take().some(x => /Итоги/.test(x.text || "")), "summary only once");
+// реакции из Telegram
+const rt = now - 20e3, cb = (from, k) => ({ callback_query: { id: "q" + Math.random(), from, data: "r:" + k + ":" + A.id + ":" + rt, message: { message_id: 77, chat: { id: from.id, type: "private" } } } });
+take();
+await hook(cb(B, 0)); await sleep(400); m = take();
+ok(m.some(x => x.m === "answerCallbackQuery" && x.text === "Ты поставил 🔥"), "reaction toast", m);
+ok(m.some(x => x.m === "editMessageReplyMarkup" && x.reply_markup.inline_keyboard[0][0].text === "🔥 1"), "buttons show count");
+ok(m.some(x => x.m === "sendMessage" && x.chat_id === A.id && /Дима<\/b> оценил твой рекорд: Подъём/.test(x.text)), "author notified", m);
+await hook(cb(B, 1)); await sleep(400); m = take();
+ok(m.some(x => x.m === "editMessageReplyMarkup" && x.reply_markup.inline_keyboard[0][0].text === "🔥" && x.reply_markup.inline_keyboard[0][1].text === "💪 1") && !m.some(x => x.m === "sendMessage"), "change reaction, no second notification", m);
+await hook(cb(B, 1)); await sleep(400); m = take(); ok(m.some(x => x.text === "Реакция убрана"), "same again removes");
+await hook(cb(A, 0)); await sleep(400); m = take(); ok(m.some(x => x.text === "Это твой рекорд 😉"), "own record");
+// реакции из приложения
+[s, j] = await call(B, "/react", { author: A.id, t: rt, k: 2 }); ok(s === 200 && j.counts[2] === 1 && j.mine === 2, "react via API", j);
+[s, j] = await call(B, "/feed?group=" + g.id); const it = j.items.find(x => x.ex === "Подъём");
+ok(it && it.rx[2] === 1 && it.mine === 2 && it.uid === A.id, "feed has reactions", it);
+// резервная копия
+const data = JSON.stringify({ h: [{ n: "a" }, { n: "b" }], plan: null });
+[s, j] = await call(A, "/backup", { data }); ok(s === 200 && j.n === 2, "backup saved", j);
+[s, j] = await call(A, "/backup?meta=1"); ok(j.n === 2 && j.t > 0 && !j.data, "backup meta");
+[s, j] = await call(A, "/backup"); ok(j.data === data, "backup restore");
+[s, j] = await call(B, "/backup"); ok(j.n === 0 && !j.data, "other user's backup is separate");
+[s, j] = await call(A, "/backup", { data: "x".repeat(1500001) }); ok(s === 400 && j.error === "too_big", "backup size limit");
+[s, j] = await call(A, "/backup", { data: "{bad" }); ok(s === 400, "backup bad data");
 await hook({ my_chat_member: { chat, from: A, new_chat_member: { status: "kicked" } } });
 mock.close(); process.exit(fails ? 1 : 0);

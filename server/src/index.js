@@ -9,6 +9,8 @@ const MAX_AGE = 7 * 86400;
 const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_GROUPS = 5, MAX_MEMBERS = 30;
 const PTS = { workout: 10, record: 5, tonne: 1 };
+const REACTS = ["🔥", "💪", "👏"];
+const BACKUP_MAX = 1500000;
 const DEF_TZ = 300; // UTC+5, Павлодар
 const REMIND_HOUR = 10, SUMMARY_HOUR = 10;
 const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
@@ -159,12 +161,43 @@ async function boardRows(db, gid, from, to, meId) {
   return rows;
 }
 async function feedRows(db, gid, meId, limit = 60) {
+  const since = Date.now() - 60 * 864e5;
   const { results } = await db.prepare(`
-    SELECT u.name, r.user_id = ?3 AS me, r.t, r.ex, r.w, r.r, r.d
+    SELECT u.name, r.user_id AS uid, r.user_id = ?3 AS me, r.t, r.ex, r.w, r.r, r.d
     FROM records r JOIN members m ON m.user_id = r.user_id AND m.group_id = ?1 JOIN users u ON u.id = r.user_id
-    WHERE r.t >= ?2 ORDER BY r.t DESC, r.e DESC LIMIT ?4`).bind(gid, Date.now() - 60 * 864e5, meId, limit).all();
-  return results.map(x => ({ ...x, me: !!x.me }));
+    WHERE r.t >= ?2 ORDER BY r.t DESC, r.e DESC LIMIT ?4`).bind(gid, since, meId, limit).all();
+  const { results: rx } = await db.prepare(`
+    SELECT x.author, x.t, x.k, x.user_id FROM reactions x JOIN members m ON m.user_id = x.author AND m.group_id = ?1 WHERE x.t >= ?2`).bind(gid, since).all();
+  const by = {};
+  rx.forEach(x => { const key = x.author + ":" + x.t, o = by[key] || (by[key] = { c: [0, 0, 0], mine: -1 }); if (o.c[x.k] !== undefined) o.c[x.k]++; if (x.user_id === meId) o.mine = x.k; });
+  return results.map(x => { const o = by[x.uid + ":" + x.t] || { c: [0, 0, 0], mine: -1 }; return { ...x, me: !!x.me, rx: o.c, mine: o.mine }; });
 }
+
+// Реакция на рекорд (одна на человека, повторное нажатие той же — снимает). Автору — сообщение от бота.
+async function react(env, reactor, author, t, k) {
+  const db = env.DB;
+  if (reactor.id === author) return { error: "own" };
+  const shared = await db.prepare("SELECT 1 FROM members a JOIN members b ON a.group_id = b.group_id WHERE a.user_id = ? AND b.user_id = ?").bind(reactor.id, author).first();
+  if (!shared) return { error: "not_member" };
+  const { results: recs } = await db.prepare("SELECT ex, w, r, d FROM records WHERE user_id = ? AND t = ? ORDER BY d DESC").bind(author, t).all();
+  if (!recs.length) return { error: "no_record" };
+  const prev = await db.prepare("SELECT k FROM reactions WHERE author = ? AND t = ? AND user_id = ?").bind(author, t, reactor.id).first();
+  let mine = k;
+  if (prev && prev.k === k) { await db.prepare("DELETE FROM reactions WHERE author = ? AND t = ? AND user_id = ?").bind(author, t, reactor.id).run(); mine = -1; }
+  else await db.prepare("INSERT OR REPLACE INTO reactions (author, t, user_id, k, at) VALUES (?, ?, ?, ?, ?)").bind(author, t, reactor.id, k, Date.now()).run();
+  const { results: cs } = await db.prepare("SELECT k, COUNT(*) AS n FROM reactions WHERE author = ? AND t = ? GROUP BY k").bind(author, t).all();
+  const counts = [0, 0, 0]; cs.forEach(x => { if (counts[x.k] !== undefined) counts[x.k] = x.n; });
+  if (!prev && mine >= 0) {
+    const a = await db.prepare("SELECT bot FROM users WHERE id = ?").bind(author).first();
+    const top = recs[0];
+    if (a && a.bot) await send(env, author, REACTS[k] + " <b>" + esc(reactor.name) + "</b> оценил " + (recs.length > 1 ? "твои рекорды" : "твой рекорд") + ": " + esc(top.ex) + " — " + kg(top.w) + " кг × " + top.r + (recs.length > 1 ? " и ещё " + (recs.length - 1) : ""), false);
+  }
+  return { counts, mine };
+}
+const reactKb = (author, t, counts) => ({ inline_keyboard: [
+  REACTS.map((e, i) => ({ text: e + (counts && counts[i] ? " " + counts[i] : ""), callback_data: "r:" + i + ":" + author + ":" + t })),
+  [{ text: "Открыть IronLog", url: APP_LINK }],
+] });
 
 // месяц по местному времени (смещение tz в минутах)
 function monthRange(now, tz, shift = 0) {
@@ -261,6 +294,32 @@ const ROUTES = {
     return { group: g, from, to, pts: PTS, rows };
   },
 
+  "POST /react": async ({ env, db, user, body }) => {
+    await touch(db, user);
+    const k = Math.round(num(body.k, 0, REACTS.length - 1)), author = Math.round(+body.author), t = Math.round(+body.t);
+    if (!author || !t) bad("bad_react");
+    const r = await react(env, user, author, t, k);
+    if (r.error) bad(r.error);
+    return r;
+  },
+
+  // Полная резервная копия истории (тот же формат, что «Экспорт» в профиле)
+  "POST /backup": async ({ db, user, body }) => {
+    await touch(db, user);
+    const data = typeof body.data === "string" ? body.data : "";
+    if (!data || data.length > BACKUP_MAX) bad(data ? "too_big" : "empty");
+    let n = 0;
+    try { const o = JSON.parse(data); if (!Array.isArray(o.h)) throw 0; n = o.h.length; } catch (e) { bad("bad_data"); }
+    const t = Date.now();
+    await db.prepare("INSERT INTO backups (user_id, data, n, size, t) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(user_id) DO UPDATE SET data = ?2, n = ?3, size = ?4, t = ?5").bind(user.id, data, n, data.length, t).run();
+    return { t, n, size: data.length };
+  },
+  "GET /backup": async ({ db, user, url }) => {
+    const meta = url.searchParams.get("meta") === "1";
+    const r = await db.prepare(meta ? "SELECT n, size, t FROM backups WHERE user_id = ?" : "SELECT n, size, t, data FROM backups WHERE user_id = ?").bind(user.id).first();
+    return r || { n: 0, t: 0 };
+  },
+
   "GET /feed": async ({ db, user, url }) => {
     const g = await memberOf(db, user.id, +url.searchParams.get("group"));
     return { group: g, items: await feedRows(db, g.id, user.id) };
@@ -291,11 +350,13 @@ const OPEN_BTN = { inline_keyboard: [[{ text: "Открыть IronLog", url: APP
 
 async function tg(env, method, payload) {
   const base = env.TG_API || "https://api.telegram.org";
-  const r = await fetch(base + "/bot" + env.BOT_TOKEN + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-  return r.json().catch(() => ({ ok: false }));
+  try {
+    const r = await fetch(base + "/bot" + env.BOT_TOKEN + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    return await r.json();
+  } catch (e) { console.error("tg", method, e); return { ok: false }; }
 }
 async function send(env, chatId, text, button = true) {
-  const r = await tg(env, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: button ? OPEN_BTN : undefined });
+  const r = await tg(env, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: button === true ? OPEN_BTN : button || undefined });
   if (!r.ok && (r.error_code === 403 || r.error_code === 400)) {
     // бот заблокирован / чат удалён — больше не пишем туда
     if (chatId > 0) await env.DB.prepare("UPDATE users SET bot = 0 WHERE id = ?").bind(chatId).run();
@@ -323,7 +384,8 @@ async function notifyRecords(env, user, recs) {
   recs.sort((a, b) => b.d - a.d);
   const lines = recs.slice(0, 5).map(r => "• " + esc(r.ex) + " — <b>" + kg(r.w) + " кг × " + r.r + "</b> (+" + kg(r.d) + " кг к 1ПМ)");
   const text = "🏆 <b>" + esc(user.name) + "</b> " + (recs.length > 1 ? "побил " + recs.length + " " + plural(recs.length, "рекорд", "рекорда", "рекордов") : "побил рекорд") + "\n" + lines.join("\n") + (recs.length > 5 ? "\n…и ещё " + (recs.length - 5) : "");
-  for (const id of [...t.users, ...t.chats]) await send(env, id, text);
+  const rt = Math.max(...recs.map(r => r.t)); // реакции ставятся на тренировку (все рекорды одной тренировки имеют её время)
+  for (const id of [...t.users, ...t.chats]) await send(env, id, text, reactKb(user.id, rt));
 }
 
 function boardText(name, rows, title) {
@@ -354,6 +416,19 @@ const HELP = "Команды:\n/top — таблица месяца\n/records �
 
 async function onUpdate(env, upd) {
   const db = env.DB;
+  const cq = upd.callback_query;
+  if (cq) {
+    const m = /^r:(\d):(\d+):(\d+)$/.exec(cq.data || "");
+    if (!m) { await tg(env, "answerCallbackQuery", { callback_query_id: cq.id }); return; }
+    const reactor = { id: cq.from.id, name: tgName(cq.from), username: cq.from.username || null };
+    await touch(db, reactor);
+    const k = +m[1], author = +m[2], t = +m[3];
+    const r = await react(env, reactor, author, t, k);
+    const msgText = { own: "Это твой рекорд 😉", not_member: "Реагировать могут только участники команды", no_record: "Этот рекорд больше не найден" };
+    await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: r.error ? msgText[r.error] : r.mine < 0 ? "Реакция убрана" : "Ты поставил " + REACTS[r.mine] });
+    if (!r.error && cq.message) await tg(env, "editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: reactKb(author, t, r.counts) });
+    return;
+  }
   const mcm = upd.my_chat_member;
   if (mcm && mcm.chat.type !== "private") {
     const st = mcm.new_chat_member && mcm.new_chat_member.status;

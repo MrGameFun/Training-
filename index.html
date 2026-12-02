@@ -1070,6 +1070,17 @@ body.tg .fr-back{display:none}
 .fr-acts .btn{font-size:14px;padding:12px}
 .fr-msg{min-height:18px;margin:8px 0 0}
 .fr-msg.err{color:#dc2626}
+.bk-srv{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.bk-srv-row{display:flex;gap:10px;align-items:center}
+.bk-srv-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc-fg) 14%,transparent);color:var(--acc-fg)}
+.bk-srv-ic svg{width:20px;height:20px}
+.bk-srv-row b{display:block;font-size:15px}
+.bk-srv-row span{font-size:13px;color:var(--mute)}
+.bk-man summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);padding:4px 0 10px}
+.fr-rx{display:flex;gap:6px;margin-top:7px}
+.fr-rx button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;color:var(--ink);font-family:inherit}
+.fr-rx button.on{border-color:var(--acc-fg);background:color-mix(in srgb,var(--acc-fg) 12%,transparent)}
+.fr-rx span{font-size:13px;color:var(--mute);padding:4px 2px}
 </style>
 </head>
 <body>
@@ -1393,6 +1404,12 @@ body.tg .fr-back{display:none}
 
     <div class="section-title">Резервная копия</div>
     <div class="card">
+      <div class="bk-srv" id="bk-srv" hidden>
+        <div class="bk-srv-row"><span class="bk-srv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 01-.5-9 6 6 0 0111.5 1.5A3.5 3.5 0 0117.5 18H7z"/><path d="M9.5 13l2 2 3.5-3.5"/></svg></span><div><b>Копия на сервере</b><span id="bk-srv-t">Сохраняется сама после каждого изменения</span></div></div>
+        <button class="btn-sm" id="bk-srv-restore" type="button" style="margin-top:10px;width:100%">Восстановить с сервера</button>
+        <p class="hint" id="bk-srv-msg" style="margin-top:8px"></p>
+      </div>
+      <details class="bk-man" id="bk-man"><summary>Ручной экспорт и импорт</summary>
       <textarea id="bk" rows="4" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:12px" aria-label="Данные"></textarea>
       <div class="actions" style="margin-top:10px">
         <button class="btn" id="ex">Экспорт</button>
@@ -1400,6 +1417,7 @@ body.tg .fr-back{display:none}
         <button class="btn" id="im">Импорт</button>
       </div>
       <p class="hint" id="bn" style="margin-top:8px">Экспорт → сохрани текст. Для переноса вставь и нажми Импорт.</p>
+      </details>
       <p class="hint tg-sync" id="tg-sync" hidden></p>
     </div>
 
@@ -1593,7 +1611,7 @@ let T = null, te = 0, restTotal = 90;
 const save = () => {
   if (BOOTED) S._ts = Date.now();
   try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
-  if (BOOTED) cloudPush();
+  if (BOOTED) { cloudPush(); bkLater(); }
 };
 const wk = () => W.find(x => x.id === cur) || W[0];
 const P = p => {
@@ -2756,7 +2774,7 @@ function renderDone() {
   const cy = $("dn-cyc"), html = cycleHTML();
   cy.hidden = !html; cy.innerHTML = html;
   const ago = S.lastExport ? Math.floor((Date.now() - S.lastExport) / 864e5) : null;
-  const showBk = ago === null || ago >= 14;
+  const showBk = !(FR.bk && FR.bk.t) && (ago === null || ago >= 14);
   $("dn-bk").hidden = !showBk;
   if (showBk) $("dn-bk-t").textContent = ago === null ? "Копия истории ещё не делалась" : "Копия истории не делалась " + ago + " дн.";
   $("dn-share").onclick = () => {
@@ -3661,10 +3679,8 @@ $("cp").onclick = () => {
     navigator.clipboard.writeText(t.value).then(() => $("bn").textContent = "Скопировано");
   } catch (e) { $("bn").textContent = "Выделено, скопируй вручную"; }
 };
-$("im").onclick = () => {
-  try {
-    const o = JSON.parse($("bk").value);
-    if (!Array.isArray(o.h)) throw 0;
+function applyBackup(o) {
+    if (!o || !Array.isArray(o.h)) throw 0;
     S.h = o.h;
     if (Array.isArray(o.plan) && o.plan.length) { S.plan = o.plan; W = S.plan; }
     else if (o.plan === null) { S.plan = null; W = DEF; }
@@ -3678,9 +3694,14 @@ $("im").onclick = () => {
     save();
     applyLook();
     renderWeight();
-    $("bn").textContent = "Загружено: " + o.h.length + " тренировок";
     renderProgress();
     renderHome();
+    return o.h.length;
+}
+$("im").onclick = () => {
+  try {
+    const n = applyBackup(JSON.parse($("bk").value));
+    $("bn").textContent = "Загружено: " + n + " тренировок";
   } catch (e) {
     $("bn").textContent = "Не удалось прочитать. Вставь данные из экспорта целиком.";
   }
@@ -3965,6 +3986,7 @@ async function frBoot() {
     frSetGroups(me.groups);
     FR.ready = true;
   } catch (e) { FR.err = frErr(e); }
+  if (FR.ready) bkBoot();
   const sp = (TG.app.initDataUnsafe && TG.app.initDataUnsafe.start_param) || "";
   const m = /^g_([A-Za-z0-9]{6})$/.exec(sp);
   if (m && !FR.joinTried) {
@@ -3986,6 +4008,56 @@ function frSetGroups(gs, pick) {
   FR.gid = FR.groups.some(g => g.id === want) ? want : (FR.groups[0] ? FR.groups[0].id : null);
   frLocalSet({ gid: FR.gid });
   FR.data = {};
+}
+
+// ---------- Server backup: the whole history, same format as manual export ----------
+let _bkT = 0, _bkBusy = false;
+function bkLater() { if (!frOn() || !FR.ready) return; clearTimeout(_bkT); _bkT = setTimeout(bkPush, 4000); }
+async function bkPush() {
+  if (!frOn() || _bkBusy) return;
+  const data = JSON.stringify(expo()), sig = String(hsig(data)) + ":" + data.length;
+  if (frLocal().bks === sig) return;
+  _bkBusy = true;
+  try { const r = await frCall("/backup", { data }); frLocalSet({ bks: sig }); FR.bk = r; bkNote(); }
+  catch (e) { FR.bkErr = e && e.message === "too_big" ? "История слишком большая для копии" : ""; bkNote(); }
+  finally { _bkBusy = false; }
+}
+async function bkBoot() {
+  try { FR.bk = await frCall("/backup?meta=1"); } catch (e) { return; }
+  bkNote();
+  if (!S.h.length && FR.bk.n > 0) {
+    const msg = "Нашёл копию на сервере: " + FR.bk.n + " " + plural(FR.bk.n, "тренировка", "тренировки", "тренировок") + " от " + new Date(FR.bk.t).toLocaleDateString("ru-RU") + ". Восстановить?";
+    const go = ok => { if (ok) bkRestore(); };
+    try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, go); return; } } catch (e) {}
+    go(confirm(msg));
+    return;
+  }
+  bkLater();
+}
+async function bkRestore() {
+  const m = $("bk-srv-msg");
+  try {
+    const r = await frCall("/backup");
+    if (!r.data) throw new Error("empty");
+    const n = applyBackup(JSON.parse(r.data));
+    frLocalSet({ bks: String(hsig(JSON.stringify(expo()))) + ":" + JSON.stringify(expo()).length });
+    if (m) m.textContent = "Восстановлено: " + n + " " + plural(n, "тренировка", "тренировки", "тренировок");
+  } catch (e) { if (m) m.textContent = "Не получилось восстановить, попробуй позже."; }
+}
+function bkNote() {
+  const box = $("bk-srv"); if (!box) return;
+  box.hidden = !frOn() || !FR.bk;
+  if (box.hidden) return;
+  $("bk-man").open = false;
+  const b = FR.bk, t = b.t ? new Date(b.t) : null, today = t && t.toDateString() === new Date().toDateString();
+  $("bk-srv-t").textContent = FR.bkErr ? FR.bkErr : !t ? "Ещё не сохранялась" :
+    (today ? "Сегодня в " + t.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : t.toLocaleDateString("ru-RU")) + " · " + b.n + " " + plural(b.n, "тренировка", "тренировки", "тренировок") + " · сохраняется сама";
+  $("bk-srv-restore").hidden = !b.n;
+  $("bk-srv-restore").onclick = () => {
+    const msg = "Заменить историю на телефоне копией с сервера (" + b.n + " " + plural(b.n, "тренировка", "тренировки", "тренировок") + ")?";
+    try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, ok => { if (ok) bkRestore(); }); return; } } catch (e) {}
+    if (confirm(msg)) bkRestore();
+  };
 }
 
 // What the server gets: per workout — date, name, done sets, tonnage, minutes, record count; and the records themselves. Nothing else.
@@ -4082,6 +4154,7 @@ function renderFriends() {
   (FR.tab === "feed" ? frLoad("feed") : frLoad("board", FR.mo)).then(d => {
     if (currentView !== "friends" || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
     $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frBoardHTML(d.rows);
+    if (FR.tab === "feed") frBindRx($("fr-list"), d.items);
     if (d.rows && d.rows.length !== g.n) { g.n = d.rows.length; $("fr-sub").textContent = g.n + " " + plural(g.n, "участник", "участника", "участников"); }
     if (FR.tab === "board" && FR.mo === 0 && new Date().getDate() <= 10) frLoad("board", -1).then(p => {
       const c = p.rows[0]; if (!c || !c.pts || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
@@ -4102,9 +4175,26 @@ function frWhen(t) {
   const dd = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / day);
   return dd <= 0 ? "сегодня" : dd === 1 ? "вчера" : d.getDate() + " " + MONTHS_G[d.getMonth()];
 }
+const REACTS = ["🔥", "💪", "👏"];
+function frRxHTML(x) {
+  const c = x.rx || [0, 0, 0];
+  if (x.me) { const has = c.some(n => n); return has ? '<div class="fr-rx">' + REACTS.map((e, i) => c[i] ? '<span>' + e + ' ' + c[i] + '</span>' : '').join("") + '</div>' : ''; }
+  return '<div class="fr-rx">' + REACTS.map((e, i) => '<button type="button" data-rx="' + i + '" data-a="' + x.uid + '" data-t="' + x.t + '" class="' + (x.mine === i ? "on" : "") + '">' + e + (c[i] ? " " + c[i] : "") + '</button>').join("") + '</div>';
+}
 function frFeedHTML(items) {
   if (!items.length) return '<p class="hint">Рекордов пока нет. Побей свой прошлый результат в любом упражнении — он появится здесь.</p>';
-  return items.map(x => '<div class="fr-feed-it"><span class="fr-ic2">' + ICON.trophy + '</span><div><b>' + homeEsc(x.ex) + '</b><p>' + homeEsc(x.name) + (x.me ? " (ты)" : "") + ' · ' + fmtKg(x.w) + ' кг × ' + x.r + ' · <i>+' + fmtKg(x.d) + ' кг к 1ПМ</i> · ' + frWhen(x.t) + '</p></div></div>').join("");
+  const seen = new Set();
+  return items.map(x => { const key = x.uid + ":" + x.t, first = !seen.has(key); seen.add(key); return '<div class="fr-feed-it"><span class="fr-ic2">' + ICON.trophy + '</span><div><b>' + homeEsc(x.ex) + '</b><p>' + homeEsc(x.name) + (x.me ? " (ты)" : "") + ' · ' + fmtKg(x.w) + ' кг × ' + x.r + ' · <i>+' + fmtKg(x.d) + ' кг к 1ПМ</i> · ' + frWhen(x.t) + '</p>' + (first ? frRxHTML(x) : "") + '</div></div>'; }).join("");
+}
+function frBindRx(list, items) {
+  list.querySelectorAll("[data-rx]").forEach(b => b.onclick = () => {
+    const k = +b.dataset.rx, a = +b.dataset.a, t = +b.dataset.t;
+    buzz("set");
+    frCall("/react", { author: a, t, k }).then(r => {
+      items.forEach(x => { if (x.uid === a && x.t === t) { x.rx = r.counts; x.mine = r.mine; } });
+      list.innerHTML = frFeedHTML(items); frBindRx(list, items);
+    }).catch(() => {});
+  });
 }
 
 function frRenderJoin(body, cancel) {
