@@ -99,5 +99,37 @@ const data = JSON.stringify({ h: [{ n: "a" }, { n: "b" }], plan: null });
 [s, j] = await call(B, "/backup"); ok(j.n === 0 && !j.data, "other user's backup is separate");
 [s, j] = await call(A, "/backup", { data: "x".repeat(1500001) }); ok(s === 400 && j.error === "too_big", "backup size limit");
 [s, j] = await call(A, "/backup", { data: "{bad" }); ok(s === 400, "backup bad data");
+// карточка + inline
+const jpg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(5000, 7)]);
+[s, j] = await call(A, "/card", { jpg: jpg.toString("base64"), t: now - 600e3, n: "Ноги", vol: 7000, recs: 1, dur: 55 }); ok(s === 200 && /\/card\/[A-Za-z0-9]{16}\.jpg$/.test(j.url), "card upload", j);
+const cr = await fetch(j.url.replace(/^https?:\/\/[^/]+/, BASE)); const cb2 = Buffer.from(await cr.arrayBuffer());
+ok(cr.status === 200 && cr.headers.get("content-type") === "image/jpeg" && cb2.equals(jpg), "card served as jpeg", { st: cr.status, len: cb2.length });
+[s, j] = await call(A, "/card", { jpg: Buffer.from("notjpeg").toString("base64"), t: now }); ok(s === 400, "non-jpeg rejected");
+take(); await hook({ inline_query: { id: "iq1", from: A, query: "" } }); await sleep(400); m = take().filter(x => x.m === "answerInlineQuery");
+const res = m[0] && m[0].results || [];
+ok(res[0] && res[0].type === "photo" && /Ноги/.test(res[0].caption) && res.some(r => r.id.startsWith("top")) && res.some(r => r.id === "invite"), "inline results", res.map(r => r.id + " " + (r.title || "")));
+console.log(res.map(r => r.type + ": " + (r.title || "") + " — " + (r.description || "")).join("\n"));
+// совместная тренировка
+[s, j] = await call(A, "/session", {}); ok(s === 200 && j.code && j.members.length === 1 && j.friends.some(f => f.uid === B.id), "session created", j);
+const sc = j.code;
+[s, j] = await call(A, "/session", {}); ok(j.code === sc, "same session reused");
+take(); [s, j] = await call(A, "/session/invite", { uid: B.id }); await sleep(300); m = take();
+ok(s === 200 && m.some(x => x.chat_id === B.id && /зовёт тренироваться вместе/.test(x.text) && x.reply_markup.inline_keyboard[0][0].url.endsWith("startapp=s_" + sc)), "invite DM", m);
+[s, j] = await call(B, "/session/join", { code: sc }); await sleep(300); m = take();
+ok(s === 200 && j.members.length === 2 && m.some(x => x.chat_id === A.id && /присоединился/.test(x.text)), "join session + host notified", m);
+[s, j] = await call(B, "/session/push", { state: { n: "Ноги", ex: "Присед", last: "Присед 100×5", sd: 3, st: 18, vol: 1500 } });
+[s, j] = await call(A, "/session"); const bm = j.members.find(x => x.uid === B.id);
+ok(bm && bm.st.sd === 3 && bm.st.ex === "Присед" && !bm.done, "partner progress visible", bm);
+[s, j] = await call(B, "/session/push", { state: { n: "Ноги", sd: 18, st: 18, vol: 9000 }, done: true }); ok(j.members.find(x => x.me).done, "done flag");
+[s, j] = await call(A, "/session/join", { code: "ZZZZZZ" }); ok(s === 400 && j.error === "no_session", "bad session code");
+[s, j] = await call(B, "/session/leave", {}); [s, j] = await call(A, "/session"); ok(j.members.length === 1, "leave session");
+// сезоны
+[s, j] = await call(A, "/season?group=" + g.id); ok(s === 200 && /^Зима|^Весна|^Лето|^Осень/.test(j.season.name) && j.rows.length >= 2 && j.me.pts > 0 && j.ranks.length === 5, "season view", j.season);
+console.log("season:", j.season.name, "me:", JSON.stringify(j.me));
+take(); await hook(msg(A, "/season")); await sleep(400); m = take(); ok(m[0] && /сезон «/.test(m[0].text) && /Твой ранг/.test(m[0].text), "/season command", m); console.log(m[0] && m[0].text);
+const sd = new Date(j.season.to + 300 * 60000); const seasonEnd = Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), 1, 10) - 300 * 60000;
+await fetch(BASE + "/__cron?now=" + seasonEnd); await sleep(800); m = take().filter(x => /Сезон «.*» завершён/.test(x.text || ""));
+ok(m.some(x => x.chat_id === A.id), "season results sent", m.length); if (m[0]) console.log(m[0].text);
+[s, j] = await call(A, "/season?group=" + g.id); // текущий сезон не тот, но проверим что запрос жив
 await hook({ my_chat_member: { chat, from: A, new_chat_member: { status: "kicked" } } });
 mock.close(); process.exit(fails ? 1 : 0);

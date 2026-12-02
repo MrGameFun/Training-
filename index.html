@@ -873,6 +873,9 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 .dn-rec i{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--acc-fg);background:var(--acc-soft);padding:6px 10px;border-radius:999px}
 .dn-btns{display:flex;gap:10px}
 .dn-btns .btn.pri{flex:2}
+.dn-share-row{margin-bottom:10px}
+.dn-share-row .btn{flex:1}
+.dn-card-pv{display:block;width:62%;margin:4px auto 14px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);cursor:pointer}
 .dn-bk{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 2px;font-size:13px;color:var(--mute)}
 #view-progress .header{align-items:center}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
@@ -1081,6 +1084,31 @@ body.tg .fr-back{display:none}
 .fr-rx button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;color:var(--ink);font-family:inherit}
 .fr-rx button.on{border-color:var(--acc-fg);background:color-mix(in srgb,var(--acc-fg) 12%,transparent)}
 .fr-rx span{font-size:13px;color:var(--mute);padding:4px 2px}
+.ss-me .ss-top{display:flex;gap:12px;align-items:center}
+.ss-me .ss-ic{font-size:40px;line-height:1}
+.ss-me b{display:block;font-size:22px;font-weight:800}
+.ss-me span{font-size:13px;color:var(--mute)}
+.ss-bar{height:8px;border-radius:4px;margin-top:12px}
+.sx-bar{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--acc-fg) 10%,var(--card));border:1.5px solid color-mix(in srgb,var(--acc-fg) 35%,transparent);border-radius:14px;padding:9px 12px;margin:0 0 12px;cursor:pointer;font-size:13px}
+.sx-bar .sx-ic{font-size:18px}
+.sx-bar .sx-lines{flex:1;min-width:0}
+.sx-bar .sx-lines div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.sx-bar .sx-lines b{color:var(--ink)}
+.sx-bar .sx-more{font-size:20px;color:var(--mute)}
+.sx-sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:flex-end;justify-content:center}
+.sx-sheet[hidden]{display:none}
+.sx-card{background:var(--card);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + var(--safe-b));max-height:85vh;overflow:auto}
+.sx-h{font-size:20px;font-weight:800;margin-bottom:4px}
+.sx-sub{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;margin:16px 0 4px}
+.sx-list{margin-top:8px}
+.sx-m{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sx-m:last-child{border-bottom:0}
+.sx-m span{color:var(--mute);font-size:13px;text-align:right}
+.sx-m.me b{color:var(--acc-fg)}
+.sx-acts{display:flex;gap:8px;margin-top:16px}
+.sx-acts .btn{font-size:14px;padding:12px 8px}
+.sx-toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-140%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:700;font-size:14px;z-index:400;transition:transform .25s;max-width:90vw;text-align:center}
+.sx-toast.on{transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -1206,12 +1234,14 @@ body.tg .fr-back{display:none}
       <div class="am-wrap">
         <button class="icon-btn ah-btn" id="btn-more" type="button" aria-label="Меню тренировки" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
         <div class="am-menu" id="am-menu" hidden>
+          <button type="button" id="btn-together" hidden>Тренироваться вместе</button>
           <button type="button" id="btn-edit-active">Править тренировку</button>
           <button type="button" id="btn-finish">Завершить и сохранить</button>
         </div>
       </div>
     </div>
 
+    <div class="sx-bar" id="sx-bar" hidden></div>
     <div class="ex-head">
       <div class="ex-body" id="ex-body"></div>
       <div class="ex-head-text">
@@ -1259,12 +1289,19 @@ body.tg .fr-back{display:none}
       </div>
       <div class="dn-stats" id="dn-stats"></div>
       <div class="dn-recs" id="dn-recs"></div>
+      <img class="dn-card-pv" id="dn-card-pv" alt="Карточка тренировки" hidden>
+      <div class="dn-btns dn-share-row">
+        <button class="btn pri" id="dn-story" type="button" hidden>В сторис</button>
+        <button class="btn" id="dn-send" type="button" hidden>В чат</button>
+        <button class="btn" id="dn-save" type="button">Сохранить</button>
+      </div>
       <div class="dn-btns">
-        <button class="btn pri" id="dn-share" type="button">Поделиться итогом</button>
-        <button class="btn" id="dn-home" type="button">Готово</button>
+        <button class="btn" id="dn-share" type="button">Текстом</button>
+        <button class="btn pri" id="dn-home" type="button">Готово</button>
       </div>
       <p class="hint" id="dn-msg" style="margin:8px 0 0"></p>
     </div>
+    <div class="card home-card sx-done" id="dn-sx" hidden></div>
     <div class="card home-card cyc-card" id="dn-cyc" hidden></div>
     <div class="card home-card dn-next" id="dn-next"></div>
     <div class="dn-bk" id="dn-bk" hidden><span id="dn-bk-t"></span><button class="link" id="dn-bk-go" type="button">Сохранить копию</button></div>
@@ -1425,6 +1462,8 @@ body.tg .fr-back{display:none}
   </div>
 
 </div>
+
+<div class="sx-sheet" id="sx-sheet" hidden><div class="sx-card" id="sx-body"></div></div>
 
 <!-- Bottom Navigation -->
 <nav class="nav">
@@ -1611,7 +1650,7 @@ let T = null, te = 0, restTotal = 90;
 const save = () => {
   if (BOOTED) S._ts = Date.now();
   try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
-  if (BOOTED) { cloudPush(); bkLater(); }
+  if (BOOTED) { cloudPush(); bkLater(); sxLater(); }
 };
 const wk = () => W.find(x => x.id === cur) || W[0];
 const P = p => {
@@ -2349,6 +2388,7 @@ function startWorkout(id) {
 const CHECK_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
 const BACK_REGIONS = new Set(["trap", "lat", "mid", "lowback", "glute", "ham", "rdelt", "tricep"]);
 function renderActive() {
+  if (typeof sxRender === "function" && BOOTED) sxRender();
   const w = wk();
   if (!w || !w.e.length) return;
 
@@ -2690,6 +2730,8 @@ $("btn-next-ex").onclick = () => {
     finishWorkout();
   }
 };
+$("btn-together").onclick = () => { $("am-menu").hidden = true; if (SX.s) sxOpen(); else sxStart(); };
+$("sx-sheet").onclick = e => { if (e.target.id === "sx-sheet") sxClose(); };
 $("btn-more").onclick = e => { const m = $("am-menu"); m.hidden = !m.hidden; $("btn-more").setAttribute("aria-expanded", !m.hidden); };
 $("btn-minimize").onclick = () => showView("home");
 document.addEventListener("click", e => { const m = $("am-menu"); if (m && !m.hidden && e.target && e.target.closest && !e.target.closest(".am-wrap")) m.hidden = true; });
@@ -2777,6 +2819,13 @@ function renderDone() {
   const showBk = !(FR.bk && FR.bk.t) && (ago === null || ago >= 14);
   $("dn-bk").hidden = !showBk;
   if (showBk) $("dn-bk-t").textContent = ago === null ? "Копия истории ещё не делалась" : "Копия истории не делалась " + ago + " дн.";
+  cardPrepare(entry, recs);
+  if (SX.s && !DONE.sx) { DONE.sx = 1; sxFinal(entry); }
+  renderSxDone();
+  $("dn-story").onclick = cardStory;
+  $("dn-send").onclick = cardSend;
+  $("dn-save").onclick = cardSave;
+  $("dn-card-pv").onclick = cardSave;
   $("dn-share").onclick = () => {
     const txt = entry.n + (entry.dur ? " · " + entry.dur + " мин" : "") + "\nПодходов " + dn + "/" + tot + (vol ? " · тоннаж " + fmtT(vol) : "") +
       (recs.length ? "\nРекорды: " + recs.map(x => x.n + " " + fmtKg(x.w) + "×" + x.r + " (" + x.d + ")").join("; ") : "");
@@ -3759,7 +3808,7 @@ function tgInit() {
 let _tgBackShown = null, _tgConfirm = null;
 function tgBack() {
   const a = TG.app; if (!a) return;
-  const over = !$("ex-detail").hidden || !$("lib-panel").hidden || (!$("onb").hidden && ONB.only);
+  const over = !$("sx-sheet").hidden || !$("ex-detail").hidden || !$("lib-panel").hidden || (!$("onb").hidden && ONB.only);
   const show = over || currentView !== "home";
   try { if (show !== _tgBackShown) { show ? a.BackButton.show() : a.BackButton.hide(); _tgBackShown = show; } } catch (e) {}
   const conf = currentView === "active";
@@ -3767,6 +3816,7 @@ function tgBack() {
 }
 function tgBackPress() {
   if (!$("onb").hidden && ONB.only) onbClose();
+  else if (!$("sx-sheet").hidden) sxClose();
   else if (!$("ex-detail").hidden) $("ex-detail").hidden = true;
   else if (!$("lib-panel").hidden) closeLib();
   else showView("home");
@@ -3988,6 +4038,9 @@ async function frBoot() {
   } catch (e) { FR.err = frErr(e); }
   if (FR.ready) bkBoot();
   const sp = (TG.app.initDataUnsafe && TG.app.initDataUnsafe.start_param) || "";
+  const sxm = /^s_([A-Za-z0-9]{6})$/.exec(sp);
+  if (FR.ready) sxBoot(sxm && !FR.sxTried ? sxm[1] : null);
+  if (sxm) FR.sxTried = true;
   const m = /^g_([A-Za-z0-9]{6})$/.exec(sp);
   if (m && !FR.joinTried) {
     FR.joinTried = true;
@@ -4008,6 +4061,244 @@ function frSetGroups(gs, pick) {
   FR.gid = FR.groups.some(g => g.id === want) ? want : (FR.groups[0] ? FR.groups[0].id : null);
   frLocalSet({ gid: FR.gid });
   FR.data = {};
+}
+
+// ---------- Workout card for Telegram stories (1080×1920), also sent by the bot's inline mode ----------
+const CARD_ACC = { green: "#4ADE80", blue: "#60A5FA", purple: "#A78BFA", orange: "#FB923C" };
+const CARD_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
+function cardStats(entry) {
+  let tot = 0, dn = 0, vol = 0;
+  const best = [];
+  entry.e.forEach(x => {
+    let b = null;
+    x[1].forEach(t => { tot++; if (t[2]) { dn++; const w = +t[0], r = +t[1]; if (w > 0 && r > 0) { vol += w * r; const e = w * (1 + r / 30); if (!b || e > b.e) b = { n: x[0], w, r, e }; } } });
+    if (b) best.push(b);
+  });
+  return { tot, dn, vol, best: best.sort((a, b) => b.e - a.e) };
+}
+function cardDraw(entry, recs) {
+  const W = 1080, H = 1920, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d"), acc = CARD_ACC[S.accent || "green"] || CARD_ACC.green, st = cardStats(entry);
+  const F = (w, px) => w + " " + px + "px " + CARD_FONT;
+  // background
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0E1411"); bg.addColorStop(1, "#060807");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W * 0.85, 260, 0, W * 0.85, 260, 900); glow.addColorStop(0, acc + "55"); glow.addColorStop(1, acc + "00");
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  // diagonal plate stripes
+  g.save(); g.globalAlpha = 0.05; g.strokeStyle = "#fff"; g.lineWidth = 2;
+  for (let i = -H; i < W; i += 46) { g.beginPath(); g.moveTo(i, H); g.lineTo(i + H * 0.6, 0); g.stroke(); }
+  g.restore();
+  // logo: weight plate + IRONLOG
+  const lx = 110, ly = 170;
+  g.fillStyle = "#1C221F"; g.beginPath(); g.arc(lx, ly, 52, 0, 7); g.fill();
+  g.lineWidth = 12; g.strokeStyle = "#0E1210"; g.beginPath(); g.arc(lx, ly, 37, 0, 7); g.stroke();
+  g.strokeStyle = acc; g.lineCap = "round"; g.beginPath(); g.arc(lx, ly, 37, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.45); g.stroke();
+  g.fillStyle = "#AEB7B2"; g.beginPath(); g.arc(lx, ly, 18, 0, 7); g.fill();
+  g.fillStyle = "#0A0D0B"; g.beginPath(); g.arc(lx, ly, 8, 0, 7); g.fill();
+  g.textBaseline = "middle"; g.font = F(900, 54); g.fillStyle = "#fff"; g.fillText("IRON", 186, ly);
+  g.fillStyle = acc; g.fillText("LOG", 186 + g.measureText("IRON").width, ly);
+  // date + workout name
+  const d = new Date(entry.t);
+  g.textBaseline = "alphabetic"; g.fillStyle = "#9CA3AF"; g.font = F(600, 40);
+  g.fillText(d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }), 80, 360);
+  g.fillStyle = "#fff"; g.font = F(800, 76);
+  const words = String(entry.n || "Тренировка").split(" "); let line = "", y = 452;
+  words.forEach(w => { const t = line ? line + " " + w : w; if (g.measureText(t).width > W - 160 && line) { g.fillText(line, 80, y); y += 88; line = w; } else line = t; });
+  g.fillText(line, 80, y);
+  // big tonnage
+  y += 250;
+  const big = st.vol >= 1000 ? fmtKg(Math.round(st.vol / 100) / 10) : String(Math.round(st.vol));
+  g.font = F(900, 260); g.fillStyle = "#fff"; g.fillText(big, 72, y);
+  const bw = g.measureText(big).width;
+  g.font = F(800, 96); g.fillStyle = acc; g.fillText(st.vol >= 1000 ? "т" : "кг", 72 + bw + 24, y);
+  g.font = F(600, 40); g.fillStyle = "#9CA3AF"; g.fillText("поднято за тренировку", 80, y + 64);
+  // stat tiles
+  y += 130;
+  const tiles = [[st.dn + "/" + st.tot, "подходов"], [entry.dur ? entry.dur + " мин" : "—", "в зале"], [String(recs.length), plural(recs.length, "рекорд", "рекорда", "рекордов")]];
+  const tw = (W - 160 - 40) / 3;
+  tiles.forEach((t, i) => {
+    const x = 80 + i * (tw + 20);
+    g.fillStyle = "rgba(255,255,255,0.06)"; rr(g, x, y, tw, 190, 32); g.fill();
+    g.font = F(800, 64); g.fillStyle = i === 2 && recs.length ? "#FBBF24" : "#fff"; g.fillText(t[0], x + 34, y + 96);
+    g.font = F(600, 34); g.fillStyle = "#9CA3AF"; g.fillText(t[1], x + 34, y + 150);
+  });
+  // records or best sets
+  y += 290;
+  const list = recs.length ? recs.slice(0, 4).map(r => ({ n: r.n, v: fmtKg(r.w) + " кг × " + r.r, d: r.d })) : st.best.slice(0, 4).map(b => ({ n: b.n, v: fmtKg(b.w) + " кг × " + b.r, d: "" }));
+  g.font = F(800, 38); g.fillStyle = recs.length ? "#FBBF24" : "#9CA3AF";
+  g.fillText(recs.length ? "🏆  НОВЫЕ РЕКОРДЫ" : "ЛУЧШИЕ ПОДХОДЫ", 80, y); y += 40;
+  list.forEach(r => {
+    g.fillStyle = "rgba(255,255,255,0.06)"; rr(g, 80, y, W - 160, 128, 28); g.fill();
+    g.font = F(800, 42); const vw = g.measureText(r.v).width, room = W - 116 - (r.d ? 170 : 0) - vw - 36 - 116;
+    g.font = F(700, 40); g.fillStyle = "#fff"; let nm = r.n;
+    while (g.measureText(nm + "…").width > room && nm.length > 4) nm = nm.slice(0, -1);
+    if (nm !== r.n) nm = nm.trim() + "…";
+    g.fillText(nm, 116, y + 78);
+    g.textAlign = "right"; g.font = F(800, 42); g.fillStyle = "#fff"; g.fillText(r.v, W - 116 - (r.d ? 170 : 0), y + 78);
+    if (r.d) { g.font = F(800, 36); g.fillStyle = acc; g.fillText(r.d.replace(" повт.", " пт").replace("новый 1ПМ", "1ПМ ↑"), W - 116, y + 78); }
+    g.textAlign = "left"; y += 148;
+  });
+  // footer
+  g.fillStyle = "#9CA3AF"; g.font = F(600, 36); g.textAlign = "center";
+  g.fillText("Записываю тренировки в IronLog", W / 2, H - 150);
+  g.fillStyle = acc; g.font = F(800, 40); g.fillText("t.me/IronGymLog_bot", W / 2, H - 92);
+  g.textAlign = "left";
+  return c;
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+const CARD = { url: null, blob: null, busy: false, for: null };
+async function cardPrepare(entry, recs) {
+  if (CARD.for === entry.t) return;
+  CARD.for = entry.t; CARD.url = null; CARD.blob = null;
+  const c = cardDraw(entry, recs);
+  const pv = $("dn-card-pv");
+  if (pv) { pv.src = c.toDataURL("image/jpeg", 0.7); pv.hidden = false; }
+  CARD.blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
+  if (frOn()) {
+    try {
+      const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(CARD.blob); });
+      const st = cardStats(entry);
+      const j = await frCall("/card", { jpg: b64, t: new Date(entry.t).getTime(), n: entry.n, vol: Math.round(st.vol), recs: recs.length, dur: entry.dur || 0 });
+      if (CARD.for === entry.t) CARD.url = j.url;
+    } catch (e) {}
+  }
+  cardButtons();
+}
+function cardButtons() {
+  const story = $("dn-story"), send = $("dn-send");
+  if (!story) return;
+  const a = TG && TG.app, canStory = !!(a && a.shareToStory && a.isVersionAtLeast && a.isVersionAtLeast("7.8") && CARD.url);
+  story.hidden = !canStory;
+  send.hidden = !(a && a.switchInlineQuery && CARD.url);
+}
+function cardStory() {
+  const a = TG.app; if (!a || !CARD.url) return;
+  try { a.shareToStory(CARD.url, { text: "Тренировка в IronLog 💪", widget_link: { url: BOT_LINK, name: "IronLog" } }); } catch (e) { $("dn-msg").textContent = "Не получилось открыть сторис: обнови Telegram."; }
+}
+function cardSend() {
+  try { TG.app.switchInlineQuery("", ["users", "groups", "channels"]); } catch (e) { $("dn-msg").textContent = "Включи inline-режим бота или обнови Telegram."; }
+}
+async function cardSave() {
+  if (!CARD.blob) return;
+  const f = new File([CARD.blob], "ironlog.jpg", { type: "image/jpeg" });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { return; }
+  if (TG && TG.app && TG.app.downloadFile && CARD.url) { try { TG.app.downloadFile({ url: CARD.url, file_name: "ironlog.jpg" }); return; } catch (e) {} }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(CARD.blob); a.download = "ironlog.jpg"; a.click();
+}
+
+// ---------- Joint workout: partners see each other's sets live ----------
+const SX = { s: null, timer: 0, pushT: 0, seen: {}, sheet: false };
+function sxSnapshot() {
+  const w = wk(); let sd = 0, st = 0, vol = 0, last = "";
+  w.e.forEach((x, i) => {
+    const p = P(x[1]);
+    for (let j = 0; j < p.n; j++) {
+      st++; const t = S.s[w.id + ":" + i + ":" + j] || {};
+      if (t.d) { sd++; const kgv = +t.w, r = +t.r; if (kgv > 0 && r > 0) { vol += kgv * r; } if (t.r) last = (S.alt[w.id + ":" + i] || x[0]) + " " + (t.w ? fmtKg(+t.w) + "×" : "") + t.r; }
+    }
+  });
+  const e = w.e[curEx];
+  return { n: w.n, ex: e ? (S.alt[w.id + ":" + curEx] || e[0]) : "", last, sd, st, vol: Math.round(vol) };
+}
+function sxSet(v) {
+  const prev = SX.s; SX.s = v && !v.none ? v : null;
+  if (SX.s) {
+    SX.s.members.forEach(m => {
+      if (m.me) return;
+      if (!m.st) { SX.seen[m.uid] = 0; return; }
+      const was = SX.seen[m.uid];
+      if (prev && was !== undefined && m.st.sd > was && m.st.last) sxToast(m.name + ": " + m.st.last);
+      if (prev && m.done && !SX.seen["d" + m.uid]) sxToast(m.name + " закончил тренировку 💪");
+      SX.seen[m.uid] = m.st.sd; if (m.done) SX.seen["d" + m.uid] = 1;
+    });
+  }
+  sxRender();
+  if (currentView === "done") renderSxDone();
+}
+async function sxBoot(code) {
+  try {
+    sxSet(code ? await frCall("/session/join", { code }) : await frCall("/session"));
+    if (code && SX.s) { const h = SX.s.members.find(m => m.host); sxToast((h && !h.me ? h.name + " позвал тебя тренироваться вместе" : "Ты в совместной тренировке") + " — начни тренировку, и вы увидите подходы друг друга"); }
+  } catch (e) { if (code) sxToast(e && e.message === "no_session" ? "Совместная тренировка уже закончилась" : "Не получилось присоединиться"); }
+  sxPoll();
+}
+function sxPoll() {
+  clearInterval(SX.timer);
+  if (!SX.s) return;
+  SX.timer = setInterval(() => {
+    if (!SX.s || document.hidden || (currentView !== "active" && currentView !== "done" && !SX.sheet)) return;
+    frCall("/session").then(sxSet).catch(() => {});
+  }, 6000);
+}
+function sxLater() {
+  if (!SX.s || currentView !== "active") return;
+  clearTimeout(SX.pushT);
+  SX.pushT = setTimeout(() => { if (currentView === "active") frCall("/session/push", { state: sxSnapshot() }).then(sxSet).catch(() => {}); }, 1200);
+}
+function sxFinal(entry) {
+  if (!SX.s) return;
+  const st = cardStats(entry);
+  frCall("/session/push", { state: { n: entry.n, ex: "", last: "", sd: st.dn, st: st.tot, vol: Math.round(st.vol) }, done: true }).then(v => { sxSet(v); renderSxDone(); }).catch(() => {});
+}
+async function sxStart() {
+  try { sxSet(await frCall("/session", {})); frCall("/session/push", { state: sxSnapshot() }).then(sxSet).catch(() => {}); sxPoll(); sxOpen(); }
+  catch (e) { sxToast("Не получилось создать совместную тренировку"); }
+}
+function sxToast(t) {
+  let el = $("sx-toast");
+  if (!el) { el = document.createElement("div"); el.id = "sx-toast"; el.className = "sx-toast"; document.body.appendChild(el); }
+  el.textContent = t; el.classList.add("on"); buzz("set");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 3500);
+}
+const sxPartners = () => SX.s ? SX.s.members.filter(m => !m.me) : [];
+function sxLine(m) {
+  const st = m.st;
+  if (m.done) return "закончил · " + (st ? st.sd + "/" + st.st + " · " + fmtT(st.vol) : "");
+  if (!st || !st.st) return "ещё не начал";
+  return (st.ex ? st.ex + " · " : "") + st.sd + "/" + st.st + " · " + fmtT(st.vol);
+}
+function sxRender() {
+  const bar = $("sx-bar"); if (!bar) return;
+  const tb = $("btn-together"); if (tb) tb.hidden = !frOn();
+  if (!SX.s) { bar.hidden = true; if (SX.sheet) sxClose(); return; }
+  const ps = sxPartners();
+  bar.hidden = false;
+  bar.innerHTML = '<span class="sx-ic">👥</span><div class="sx-lines">' + (ps.length ? ps.map(m => '<div><b>' + homeEsc(m.name) + '</b> ' + homeEsc(sxLine(m)) + '</div>').join("") : '<div>Совместная тренировка · позови друзей</div>') + '</div><span class="sx-more">›</span>';
+  bar.onclick = sxOpen;
+  if (SX.sheet) sxSheetHTML();
+}
+function sxOpen() { SX.sheet = true; $("sx-sheet").hidden = false; sxSheetHTML(); }
+function sxClose() { SX.sheet = false; $("sx-sheet").hidden = true; }
+function sxSheetHTML() {
+  const box = $("sx-body"), s = SX.s; if (!s) return;
+  const me = s.members.find(m => m.me);
+  box.innerHTML = '<div class="sx-h">Совместная тренировка</div><p class="hint">Все видят подходы друг друга, пока тренируются. Код: <span style="font-weight:800;color:var(--ink)">' + s.code + '</span></p>' +
+    '<div class="sx-list">' + s.members.map(m => '<div class="sx-m"><b>' + homeEsc(m.name) + (m.me ? " (ты)" : "") + '</b><span>' + homeEsc(m.me ? sxLine({ st: sxSnapshot() }) : sxLine(m)) + '</span></div>').join("") + '</div>' +
+    (s.friends.length ? '<div class="sx-sub">Позвать из команды</div><div class="sx-list">' + s.friends.map(f => '<div class="sx-m sx-f"><b>' + homeEsc(f.name) + '</b><button class="btn-sm" data-inv="' + f.uid + '" type="button">Позвать</button></div>').join("") + '</div>' : "") +
+    '<div class="sx-acts"><button class="btn" id="sx-link" type="button">Ссылкой</button><button class="btn" id="sx-leave" type="button">Выйти</button><button class="btn pri" id="sx-ok" type="button">Готово</button></div>';
+  box.querySelectorAll("[data-inv]").forEach(b => b.onclick = () => {
+    b.disabled = true; b.textContent = "…";
+    frCall("/session/invite", { uid: +b.dataset.inv }).then(() => { b.textContent = "Позвал ✓"; }).catch(e => { b.textContent = e && e.message === "cant_message" ? "Бот не может написать" : "Ошибка"; });
+  });
+  $("sx-link").onclick = () => {
+    const text = "Погнали тренироваться вместе в IronLog — будем видеть подходы друг друга:";
+    try { if (TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(s.link) + "&text=" + encodeURIComponent(text)); return; } } catch (e) {}
+    try { navigator.clipboard.writeText(text + " " + s.link); sxToast("Ссылка скопирована"); } catch (e) {}
+  };
+  $("sx-leave").onclick = () => { frCall("/session/leave", {}).then(sxSet).catch(() => {}); SX.s = null; sxClose(); sxRender(); clearInterval(SX.timer); };
+  $("sx-ok").onclick = sxClose;
+}
+function renderSxDone() {
+  const el = $("dn-sx"); if (!el) return;
+  if (!SX.s || !DONE) { el.hidden = true; return; }
+  const rows = SX.s.members.map(m => ({ name: m.name + (m.me ? " (ты)" : ""), st: m.st, done: m.done, me: m.me })).filter(r => r.st && r.st.st);
+  if (rows.length < 2) { el.hidden = true; return; }
+  rows.sort((a, b) => b.st.vol - a.st.vol);
+  el.hidden = false;
+  el.innerHTML = '<div class="hc-sub">Совместная тренировка</div>' + rows.map((r, i) => '<div class="sx-m' + (r.me ? " me" : "") + '"><b>' + (i === 0 ? "🥇 " : "") + homeEsc(r.name) + '</b><span>' + fmtT(r.st.vol) + ' · ' + r.st.sd + '/' + r.st.st + (r.done ? "" : " · ещё в зале") + '</span></div>').join("");
 }
 
 // ---------- Server backup: the whole history, same format as manual export ----------
@@ -4098,7 +4389,7 @@ async function frLoad(kind, mo) {
   const key = kind + ":" + FR.gid + ":" + (mo || 0);
   if (FR.data[key]) return FR.data[key];
   const r = frRange(mo || 0);
-  const j = kind === "feed" ? await frCall("/feed?group=" + FR.gid) : await frCall("/board?group=" + FR.gid + "&from=" + r.from + "&to=" + r.to);
+  const j = kind === "feed" ? await frCall("/feed?group=" + FR.gid) : kind === "season" ? await frCall("/season?group=" + FR.gid) : await frCall("/board?group=" + FR.gid + "&from=" + r.from + "&to=" + r.to);
   FR.data[key] = j;
   return j;
 }
@@ -4135,7 +4426,7 @@ function renderFriends() {
   const r = frRange(FR.mo);
   body.innerHTML =
     (FR.groups.length > 1 ? '<div class="fr-chips">' + FR.groups.map(x => '<button class="fr-chip' + (x.id === FR.gid ? " on" : "") + '" data-g="' + x.id + '">' + homeEsc(x.name) + '</button>').join("") + '<button class="fr-chip" data-g="new">+ Команда</button></div>' : "") +
-    '<div class="fr-seg"><button data-t="board" class="' + (FR.tab === "board" ? "on" : "") + '">Таблица месяца</button><button data-t="feed" class="' + (FR.tab === "feed" ? "on" : "") + '">Рекорды</button></div>' +
+    '<div class="fr-seg"><button data-t="board" class="' + (FR.tab === "board" ? "on" : "") + '">Месяц</button><button data-t="season" class="' + (FR.tab === "season" ? "on" : "") + '">Сезон</button><button data-t="feed" class="' + (FR.tab === "feed" ? "on" : "") + '">Рекорды</button></div>' +
     (FR.tab === "board" ? '<div class="fr-month"><button id="fr-prev" aria-label="Прошлый месяц">‹</button><b>' + MONTHS[r.m] + (r.y !== new Date().getFullYear() ? " " + r.y : "") + '</b><button id="fr-next" aria-label="Следующий месяц"' + (FR.mo >= 0 ? " disabled" : "") + '>›</button></div>' : "") +
     '<div id="fr-champ"></div><div class="card" id="fr-list"><p class="hint">Загружаю…</p></div>' +
     '<div class="fr-acts"><button class="btn pri" id="fr-inv">Позвать в команду</button><button class="btn" id="fr-more" style="flex:none;width:52px" aria-label="Ещё">⋯</button></div>' +
@@ -4151,8 +4442,9 @@ function renderFriends() {
     if (confirm(msg)) leave();
   };
   const want = FR.tab + ":" + FR.gid + ":" + FR.mo;
-  (FR.tab === "feed" ? frLoad("feed") : frLoad("board", FR.mo)).then(d => {
+  (FR.tab === "feed" ? frLoad("feed") : FR.tab === "season" ? frLoad("season") : frLoad("board", FR.mo)).then(d => {
     if (currentView !== "friends" || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
+    if (FR.tab === "season") { $("fr-list").outerHTML = frSeasonHTML(d); return; }
     $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frBoardHTML(d.rows);
     if (FR.tab === "feed") frBindRx($("fr-list"), d.items);
     if (d.rows && d.rows.length !== g.n) { g.n = d.rows.length; $("fr-sub").textContent = g.n + " " + plural(g.n, "участник", "участника", "участников"); }
@@ -4169,6 +4461,17 @@ function frBoardHTML(rows) {
   return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span><div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' +
     r.workouts + " " + plural(r.workouts, "тренировка", "тренировки", "тренировок") + " · " + fmtT(r.vol) + " · " + r.records + " " + plural(r.records, "рекорд", "рекорда", "рекордов") +
     '</div><div class="fr-bar">' + (r.pts ? '<i style="width:' + Math.round(r.pts / top * 100) + '%"></i>' : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("");
+}
+function frSeasonHTML(d) {
+  const R = d.ranks, me = d.me, cur = R[me.rank], nx = R[me.rank + 1];
+  const frac = nx ? Math.max(0, Math.min(1, (me.pts - cur.min) / (nx.min - cur.min))) : 1;
+  return '<div id="fr-list">' +
+    '<div class="card ss-me"><div class="ss-top"><span class="ss-ic">' + cur.icon + '</span><div><div class="hc-sub">Сезон «' + homeEsc(d.season.name) + '» · ещё ' + d.season.daysLeft + ' ' + plural(d.season.daysLeft, "день", "дня", "дней") + '</div><b>' + cur.name + '</b><span>' + me.pts + ' ' + plural(me.pts, "очко", "очка", "очков") + '</span></div></div>' +
+    '<div class="fr-bar ss-bar"><i style="width:' + Math.round(frac * 100) + '%"></i></div>' +
+    '<div class="hint" style="margin-top:8px">' + (nx ? 'До ранга «' + nx.icon + ' ' + nx.name + '» — ' + me.toNext + ' ' + plural(me.toNext, "очко", "очка", "очков") : 'Высший ранг сезона!') +
+    (me.leaguePos ? '<br>Лига «' + cur.name + '»: ' + me.leaguePos + '-е место из ' + me.leagueSize + ' среди всех атлетов IronLog' : '') + '</div></div>' +
+    '<div class="card">' + (d.rows.length ? d.rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span><div class="fr-who"><div class="fr-nm">' + R[r.rank].icon + ' ' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' + R[r.rank].name + ' · ' + r.workouts + ' ' + plural(r.workouts, "тренировка", "тренировки", "тренировок") + ' · ' + fmtT(r.vol) + (r.last !== null && r.last !== undefined ? ' · прошлый сезон: ' + R[r.last].icon : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("") : '<p class="hint">Пусто</p>') + '</div>' +
+    '<p class="hint">Сезон длится 3 месяца (зима, весна, лето, осень). Ранги: ' + R.map(r => r.icon + ' ' + r.name + (r.min ? ' от ' + r.min : '')).join(", ") + '. В конце сезона бот пришлёт итоги, а ранг сохранится.</p></div>';
 }
 function frWhen(t) {
   const d = new Date(t), now = new Date(), day = 864e5;
