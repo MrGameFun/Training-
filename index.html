@@ -955,6 +955,10 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 .ph-card.big .ph-row{grid-template-columns:1fr}
 .ph-card.big .ph-row img{aspect-ratio:auto;cursor:zoom-out}
 .ph-src{font-size:11px;color:var(--mute);margin-top:8px}
+
+/* telegram */
+body.tg .header{padding-top:4px}
+.tg-sync{margin-top:6px;color:var(--acc-fg)}
 </style>
 </head>
 <body>
@@ -1268,6 +1272,7 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
         <button class="btn" id="im">Импорт</button>
       </div>
       <p class="hint" id="bn" style="margin-top:8px">Экспорт → сохрани текст. Для переноса вставь и нажми Импорт.</p>
+      <p class="hint tg-sync" id="tg-sync" hidden></p>
     </div>
 
     <p class="footer-note">Тренировки · локальные данные</p>
@@ -1407,6 +1412,7 @@ const ALT = {
 };
 
 const K = "trk2";
+var BOOTED = false, TG = null; // set at the end of the script
 const $ = id => document.getElementById(id);
 
 let S = { s: {}, h: [], alt: {}, alts: {}, plan: null, firstOff: "", theme: null };
@@ -1451,7 +1457,11 @@ let EDIT = false;
 let currentView = "home";
 let T = null, te = 0, restTotal = 90;
 
-const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+const save = () => {
+  if (BOOTED) S._ts = Date.now();
+  try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
+  if (BOOTED) cloudPush();
+};
 const wk = () => W.find(x => x.id === cur) || W[0];
 const P = p => {
   const m = /(\d+)\s*×\s*(\d+)(?:[–-](\d+))?/.exec(p);
@@ -1519,6 +1529,7 @@ function applyLook() {
   }
   const ob = $("oled-toggle");
   if (ob) ob.textContent = S.oled ? "Вкл" : "Выкл";
+  if (TG && TG.app) tgColors();
 }
 applyLook();
 $("oled-toggle").onclick = () => { S.oled = !S.oled; save(); applyLook(); };
@@ -1578,7 +1589,7 @@ function stopT(end) {
   $("rest-bar").hidden = true;
   $("timer-wrap").hidden = true;
   if (end) {
-    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+    buzz("rest");
     try {
       const a = new (window.AudioContext || window.webkitAudioContext)();
       const o = a.createOscillator();
@@ -2302,6 +2313,7 @@ function renderActive() {
       const o = S.s[k] = S.s[k] || {};
       o.d = !o.d;
       POP = o.d ? k : "";
+      if (o.d) buzz("set");
       if (o.d) {
         if (!o.w) o.w = iw.value || (iw.placeholder !== "кг" ? iw.placeholder : "");
         if (!o.r) o.r = ir.value || (ir.placeholder !== "повт" ? ir.placeholder : "");
@@ -2616,7 +2628,7 @@ function confetti() {
     }
     document.body.appendChild(box);
     setTimeout(() => { if (box.remove) box.remove(); }, 3200);
-    try { navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 120]); } catch (e) {}
+    buzz("record");
   } catch (e) {}
 }
 $("dn-home").onclick = () => { DONE = null; showView("home"); };
@@ -3520,7 +3532,130 @@ $("im").onclick = () => {
   }
 };
 
+// Telegram Mini App: loads the SDK only when opened from a bot
+TG = { on: /tgWebApp/.test((location.hash || "") + (location.search || "")), app: null, cloud: false, timer: 0, last: 0, prevN: 0, err: "" };
+function buzz(kind) {
+  const h = TG && TG.app && TG.app.HapticFeedback;
+  try {
+    if (h) {
+      if (kind === "set") h.impactOccurred("medium");
+      else if (kind === "rest") h.notificationOccurred("warning");
+      else h.notificationOccurred("success");
+      return;
+    }
+  } catch (e) {}
+  const pat = kind === "rest" ? [200, 100, 200] : kind === "record" ? [60, 40, 60, 40, 120] : [25];
+  try { navigator.vibrate && navigator.vibrate(pat); } catch (e) {}
+}
+function tgLoad() {
+  if (!TG.on) return;
+  if (window.Telegram && window.Telegram.WebApp) { tgInit(); return; }
+  const sc = document.createElement("script");
+  sc.src = "https://telegram.org/js/telegram-web-app.js";
+  sc.onload = tgInit;
+  document.head.appendChild(sc);
+}
+const hexOf = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c || ""); return m ? "#" + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, "0")).join("") : null; };
+function tgColors() {
+  const a = TG.app; if (!a) return;
+  try {
+    const bg = hexOf(getComputedStyle(document.body).backgroundColor);
+    if (bg) { a.setHeaderColor && a.setHeaderColor(bg); a.setBackgroundColor && a.setBackgroundColor(bg); a.setBottomBarColor && a.setBottomBarColor(bg); }
+  } catch (e) {}
+}
+function tgInit() {
+  const a = window.Telegram && window.Telegram.WebApp;
+  if (!a || TG.app) return;
+  TG.app = a;
+  try { a.ready(); a.expand(); } catch (e) {}
+  try { if (a.disableVerticalSwipes) a.disableVerticalSwipes(); } catch (e) {}
+  document.body.classList.add("tg");
+  tgColors();
+  try { a.BackButton.onClick(tgBackPress); } catch (e) {}
+  setInterval(tgBack, 400);
+  tgBack();
+  try { TG.cloud = !!(a.CloudStorage && a.isVersionAtLeast && a.isVersionAtLeast("6.9")); } catch (e) { TG.cloud = false; }
+  if (TG.cloud) cloudPull();
+  tgSyncNote();
+}
+let _tgBackShown = null, _tgConfirm = null;
+function tgBack() {
+  const a = TG.app; if (!a) return;
+  const over = !$("ex-detail").hidden || !$("lib-panel").hidden;
+  const show = over || currentView !== "home";
+  try { if (show !== _tgBackShown) { show ? a.BackButton.show() : a.BackButton.hide(); _tgBackShown = show; } } catch (e) {}
+  const conf = currentView === "active";
+  try { if (conf !== _tgConfirm) { conf ? a.enableClosingConfirmation() : a.disableClosingConfirmation(); _tgConfirm = conf; } } catch (e) {}
+}
+function tgBackPress() {
+  if (!$("ex-detail").hidden) $("ex-detail").hidden = true;
+  else if (!$("lib-panel").hidden) closeLib();
+  else showView("home");
+  tgBack();
+}
+// Cloud sync: the whole state is split into chunks (CloudStorage keeps up to 4096 chars per key)
+const CL_CH = 3000;
+function cloudPush() {
+  if (!TG || !TG.cloud) return;
+  clearTimeout(TG.timer);
+  TG.timer = setTimeout(() => {
+    const cs = TG.app.CloudStorage, data = JSON.stringify(S), n = Math.max(1, Math.ceil(data.length / CL_CH)), ts = S._ts || 0;
+    if (n > 1000) { TG.err = "История слишком большая для облака Telegram"; tgSyncNote(); return; }
+    let left = n, failed = false;
+    const fin = () => cs.setItem("meta", JSON.stringify({ n, ts, v: 1 }), err => {
+      if (err) { TG.err = String(err); tgSyncNote(); return; }
+      TG.err = ""; TG.last = Date.now();
+      if (TG.prevN > n) { const old = []; for (let i = n; i < TG.prevN; i++) old.push("c" + i); try { cs.removeItems(old, () => {}); } catch (e) {} }
+      TG.prevN = n;
+      tgSyncNote();
+    });
+    for (let i = 0; i < n; i++) cs.setItem("c" + i, data.slice(i * CL_CH, (i + 1) * CL_CH), err => {
+      if (failed) return;
+      if (err) { failed = true; TG.err = String(err); tgSyncNote(); return; }
+      if (--left === 0) fin();
+    });
+  }, 1500);
+}
+function cloudPull() {
+  const cs = TG.app.CloudStorage;
+  cs.getItem("meta", (err, v) => {
+    if (err) { TG.err = String(err); tgSyncNote(); return; }
+    let m = null;
+    try { m = JSON.parse(v || "null"); } catch (e) {}
+    const localEmpty = !S.h.length && !(S.wt && S.wt.length);
+    if (!m || !m.n) { if (!localEmpty) { S._ts = S._ts || Date.now(); cloudPush(); } return; }
+    TG.prevN = m.n;
+    if (!localEmpty && (S._ts || 0) >= m.ts) { if ((S._ts || 0) > m.ts) cloudPush(); else { TG.last = m.ts; tgSyncNote(); } return; }
+    let guard = "";
+    try { guard = sessionStorage.getItem("tgPulled") || ""; } catch (e) {}
+    if (guard === String(m.ts)) return;
+    const keys = [];
+    for (let i = 0; i < m.n; i++) keys.push("c" + i);
+    cs.getItems(keys, (e2, vals) => {
+      if (e2) { TG.err = String(e2); tgSyncNote(); return; }
+      try {
+        const data = keys.map(k => (vals && vals[k]) || "").join(""), o = JSON.parse(data);
+        if (!o || !Array.isArray(o.h)) throw 0;
+        localStorage.setItem(K, data);
+        try { sessionStorage.setItem("tgPulled", String(m.ts)); } catch (e) {}
+        location.reload();
+      } catch (e) { TG.err = "Не удалось прочитать данные из облака"; tgSyncNote(); }
+    });
+  });
+}
+function tgSyncNote() {
+  const el = $("tg-sync");
+  if (!el) return;
+  el.hidden = !TG.app;
+  if (!TG.app) return;
+  if (!TG.cloud) { el.textContent = "Обнови Telegram, чтобы история хранилась в облаке и была доступна с любого телефона."; return; }
+  if (TG.err) { el.textContent = "Облако Telegram: не получилось сохранить (" + TG.err + "). Данные остались на этом телефоне."; return; }
+  el.textContent = TG.last ? "История хранится в облаке Telegram, последнее сохранение в " + new Date(TG.last).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + "." : "История хранится в облаке Telegram и доступна с любого телефона.";
+}
+
 // Init
+BOOTED = true;
+tgLoad();
 drawCalendar();
 renderHome();
 if ("serviceWorker" in navigator) {
