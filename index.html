@@ -974,6 +974,14 @@ body.tg .header{padding-top:4px}
 .brand-w{display:flex;flex-direction:column;line-height:.86}
 .brand-w b{font-weight:900;font-size:24px;letter-spacing:-.5px}
 .brand-w b:last-child{color:var(--acc-fg)}
+
+/* compact records */
+.rc-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rc-row:last-of-type{border-bottom:0}
+.rc-n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-v{font-weight:700;color:var(--acc-fg);font-variant-numeric:tabular-nums}
+.rc-d{font-size:12px;color:var(--mute);min-width:46px;text-align:right}
+.rc-more{display:block;margin:10px auto 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -3411,7 +3419,8 @@ function renderProgress() {
   if (!S.h.length) {
     hl.innerHTML = '<p class="hint">Здесь появятся завершённые тренировки.</p>';
   } else {
-    S.h.slice().reverse().forEach((h, ri) => {
+    const hs = S.h.slice().reverse();
+    (histAll ? hs : hs.slice(0, 5)).forEach((h, ri) => {
       const idx = S.h.length - 1 - ri;
       const d = new Date(h.t);
       let tot = 0, dn = 0;
@@ -3438,6 +3447,13 @@ function renderProgress() {
       det.appendChild(del);
       hl.appendChild(det);
     });
+    if (S.h.length > 5) {
+      const mb = document.createElement("button");
+      mb.type = "button"; mb.className = "link rc-more";
+      mb.textContent = histAll ? "Свернуть" : "Показать все " + S.h.length;
+      mb.onclick = () => { histAll = !histAll; renderProgress(); };
+      hl.appendChild(mb);
+    }
   }
 
   // records
@@ -3446,9 +3462,17 @@ function renderProgress() {
   if (!ks.length) {
     rc.innerHTML = '<p class="hint">Рекорды появятся после первых тренировок с весами.</p>';
   } else {
-    rc.innerHTML = ks.map(k => `<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><b>${k}</b><br><span class="hint">${best[k].w} кг × ${best[k].r}</span></div>`).join("");
+    // when each record was set
+    const when = {};
+    S.h.forEach(h => h.e.forEach(x => x[1].forEach(t => { const w = +t[0], r = +t[1]; if (t[2] && w > 0 && r > 0 && best[x[0]] && Math.abs(w * (1 + r / 30) - best[x[0]].e) < 0.01 && !when[x[0]]) when[x[0]] = new Date(h.t); })));
+    const lim = recAll ? ks.length : 6;
+    rc.innerHTML = ks.slice(0, lim).map(k => `<div class="rc-row"><span class="rc-n">${homeEsc(k)}</span><span class="rc-v">${fmtKg(best[k].w)} × ${best[k].r}</span><span class="rc-d">${when[k] ? shortDate(when[k]) : ""}</span></div>`).join("") +
+      (ks.length > 6 ? `<button class="link rc-more" id="rc-more" type="button">${recAll ? "Свернуть" : "Показать все " + ks.length}</button>` : "");
+    const mb = $("rc-more");
+    if (mb) mb.onclick = () => { recAll = !recAll; renderProgress(); };
   }
 }
+let recAll = false, histAll = false;
 
 // Profile helpers
 $("theme-toggle").onclick = () => {
