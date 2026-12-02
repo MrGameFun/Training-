@@ -967,6 +967,13 @@ body.tg .header{padding-top:4px}
 /* tell Android WebView (Telegram) the page handles dark mode itself, so it does not auto-darken colors */
 :root{color-scheme:dark light}
 :root[data-theme="light"]{color-scheme:light}
+
+/* brand logo in the home header */
+.brand{display:flex;align-items:center;gap:10px;margin:0}
+.brand-plate{width:46px;height:46px;flex:none}
+.brand-w{display:flex;flex-direction:column;line-height:.86}
+.brand-w b{font-weight:900;font-size:24px;letter-spacing:-.5px}
+.brand-w b:last-child{color:var(--acc-fg)}
 </style>
 </head>
 <body>
@@ -976,7 +983,7 @@ body.tg .header{padding-top:4px}
   <div class="view active" id="view-home">
     <div class="header">
       <div class="h-text">
-        <h1>Тренировки</h1>
+        <h1 class="brand" aria-label="IronLog"><svg class="brand-plate" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#1C221F" stroke="#38423C" stroke-width="2"/><circle cx="50" cy="50" r="34" fill="none" stroke="#0E1210" stroke-width="10"/><circle cx="50" cy="50" r="34" fill="none" stroke="var(--acc-fg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="153.8 213.6" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="17" fill="#AEB7B2"/><circle cx="50" cy="50" r="8" fill="#0A0D0B"/></svg><span class="brand-w"><b>IRON</b><b>LOG</b></span></h1>
         <div class="sub" id="home-sub">Готов к работе</div>
       </div>
       <div class="h-actions">
