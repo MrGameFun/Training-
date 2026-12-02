@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>IronLog</title>
 <meta name="theme-color" content="#166534">
+<meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IronLog">
@@ -571,9 +572,9 @@ textarea.ed { font-weight: 400; min-height: 70px; }
   .view { animation: none; }
 }
 .pf-chips{display:flex;gap:8px;margin-bottom:14px}
-.pf-chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:6px 12px;border-radius:999px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.pf-chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:6px 12px;border-radius:999px;font-weight: 600; font-size: 13px;font-family:inherit;cursor:pointer}
 .pf-chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.pf-sel{width:100%;padding:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px inherit;font-family:inherit;margin-bottom:10px}
+.pf-sel{width:100%;padding:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font-weight: 600; font-size: 14px;font-family:inherit;margin-bottom:10px}
 .mf-wrap{display:flex;gap:16px;align-items:center}
 .mf-wrap svg{flex:none;width:130px;height:130px;color:var(--ink)}
 .mf-leg{flex:1;display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -587,7 +588,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .pv div:first-child { border-top: 0; }
 .pv span:last-child { opacity: .85; text-align: right; }
 .qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
-.qa-btn { background: var(--card); border: 1.5px solid var(--line); color: var(--ink); border-radius: 14px; padding: 12px 6px; font: 600 13px inherit; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.qa-btn { background: var(--card); border: 1.5px solid var(--line); color: var(--ink); border-radius: 14px; padding: 12px 6px; font-weight: 600; font-size: 13px; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .qa-btn b { font-size: 20px; }
 .week-dot.plan { background: transparent; border: 2px solid var(--acc-fg); color: var(--acc-fg); font-size: 11px; }
 .week-dot.plan-past { opacity: .45; }
@@ -602,7 +603,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .hc-row:last-child { border-bottom: 0; }
 .hc-row span { color: var(--mute); font-size: 13px; text-align: right; }
 .wt-row { display: flex; gap: 8px; margin-top: 10px; }
-.wt-row input { flex: 1; min-width: 0; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 10px; font: 600 15px inherit; font-family: inherit; }
+.wt-row input { flex: 1; min-width: 0; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 10px; font-weight: 600; font-size: 15px; font-family: inherit; }
 .wt-row input[type="date"] { flex: 1.3; }
 .wt-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 10px; }
 .wt-bar i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 4px; }
@@ -611,7 +612,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .wt-lab { display: block; font-size: 13px; color: var(--mute); margin-top: 18px; }
 #lib-panel { position: fixed; inset: 0; background: var(--bg); color: var(--ink); z-index: 300; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
 .lib-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 18px; }
-.lib-search { width: 100%; padding: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; font: 500 15px inherit; font-family: inherit; margin-bottom: 12px; }
+.lib-search { width: 100%; padding: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; font-weight: 500; font-size: 15px; font-family: inherit; margin-bottom: 12px; }
 .lib-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
 .lib-chips .pf-chip { flex: none; }
 .lib-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--card); cursor: pointer; font-size: 15px; }
@@ -656,7 +657,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .set-row .chk.on { background: var(--acc); border-color: var(--acc); color: #fff; }
 .set-row .chk.on svg { opacity: 1; }
 .set-row .stp { display: flex; gap: 6px; }
-.set-row .stp button { flex: 1; min-width: 0; padding: 9px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 700 13px inherit; font-family: inherit; cursor: pointer; }
+.set-row .stp button { flex: 1; min-width: 0; padding: 9px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer; }
 .set-row .stp button:active { background: var(--acc-soft); }
 .set-row .sw { grid-row: 2; grid-column: 2; }
 .set-row .sr { grid-row: 2; grid-column: 3; }
@@ -741,7 +742,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .td-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--acc-soft); color: var(--acc-fg); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
 .td-chip svg { width: 16px; height: 16px; }
 .td-name { font-size: 22px; font-weight: 800; line-height: 1.2; margin: 10px 0 6px; }
-.td-meta { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 0; color: var(--mute); font: 600 13px inherit; font-family: inherit; padding: 4px 0; cursor: pointer; }
+.td-meta { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 0; color: var(--mute); font-weight: 600; font-size: 13px; font-family: inherit; padding: 4px 0; cursor: pointer; }
 .td-meta svg { width: 16px; height: 16px; flex: none; }
 .td-meta svg:last-child { transition: transform .2s; }
 .td-meta.open svg:last-child { transform: rotate(180deg); }
@@ -749,16 +750,16 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .today2 .pv { margin: 10px 0 0; font-size: 13px; }
 .today2 .pv div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
 .today2 .pv span:last-child { color: var(--mute); text-align: right; }
-.td-start { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--acc); color: #fff; border: 0; border-radius: 999px; padding: 6px 6px 6px 18px; font: 700 16px inherit; font-family: inherit; cursor: pointer; min-height: 52px; }
+.td-start { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--acc); color: #fff; border: 0; border-radius: 999px; padding: 6px 6px 6px 18px; font-family: inherit; font-weight: 700; font-size: 16px; cursor: pointer; min-height: 52px; }
 .td-start > svg { width: 20px; height: 20px; flex: none; }
 .td-start span { flex: 1; text-align: left; }
 .td-arrow { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; flex: none; }
 .td-arrow svg { width: 20px; height: 20px; }
-.td-other { width: 100%; background: transparent; border: 0; color: var(--mute); font: 600 13px inherit; font-family: inherit; padding: 12px 0 0; cursor: pointer; text-align: center; }
+.td-other { width: 100%; background: transparent; border: 0; color: var(--mute); font-weight: 600; font-size: 13px; font-family: inherit; padding: 12px 0 0; cursor: pointer; text-align: center; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 12px; }
 .sec-title { font-size: 19px; font-weight: 800; }
 .sec-right { font-size: 14px; color: var(--mute); font-weight: 600; }
-.link { background: transparent; border: 0; color: var(--acc-fg); font: 700 14px inherit; font-family: inherit; cursor: pointer; padding: 6px 0; }
+.link { background: transparent; border: 0; color: var(--acc-fg); font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer; padding: 6px 0; }
 .week-dot { width: 40px; height: 40px; }
 .week-dot.done { background: var(--acc); border-color: var(--acc); color: #fff; }
 .wt2-row { display: flex; align-items: center; gap: 12px; }
@@ -962,6 +963,10 @@ body.tg{height:100%;overflow:hidden;padding-top:0}
 body.tg .app{position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:var(--safe-t)}
 body.tg .header{padding-top:4px}
 .tg-sync{margin-top:6px;color:var(--acc-fg)}
+
+/* tell Android WebView (Telegram) the page handles dark mode itself, so it does not auto-darken colors */
+:root{color-scheme:dark light}
+:root[data-theme="light"]{color-scheme:light}
 </style>
 </head>
 <body>
