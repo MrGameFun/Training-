@@ -4090,7 +4090,7 @@ function frBoardHTML(rows) {
   const top = Math.max(1, rows[0].pts);
   return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span><div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' +
     r.workouts + " " + plural(r.workouts, "тренировка", "тренировки", "тренировок") + " · " + fmtT(r.vol) + " · " + r.records + " " + plural(r.records, "рекорд", "рекорда", "рекордов") +
-    '</div><div class="fr-bar"><i style="width:' + Math.round(r.pts / top * 100) + '%"></i></div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("");
+    '</div><div class="fr-bar">' + (r.pts ? '<i style="width:' + Math.round(r.pts / top * 100) + '%"></i>' : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("");
 }
 function frWhen(t) {
   const d = new Date(t), now = new Date(), day = 864e5;
