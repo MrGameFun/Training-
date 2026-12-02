@@ -791,6 +791,122 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .wt2-main{flex:1 1 auto;min-width:0}
 .wt2-delta{overflow-wrap:anywhere}
 .wt2-go{margin-left:auto}
+
+/* gym v4 */
+.gone{display:none!important}
+body.in-wo .nav{display:none}
+body.in-wo .app{padding-bottom:calc(var(--safe-b) + 12px)}
+body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
+#view-active{padding-bottom:96px}
+.active-header{gap:10px}
+.ah-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.ah-btn svg{width:22px;height:22px}
+.active-header .ap{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.am-wrap{position:relative;flex:none}
+.am-menu{position:absolute;right:0;top:50px;z-index:120;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:210px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.am-menu button{text-align:left;padding:12px 12px;border-radius:10px;font-size:15px;font-weight:600}
+.am-menu button:hover{background:var(--bg)}
+.am-menu #btn-finish{color:var(--acc-fg)}
+.ex-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ex-btns .btn-sm{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+#btn-swap.on{border-color:var(--acc-fg);color:var(--acc-fg)}
+.alt-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}
+.alt-panel .hint{margin:0 0 8px}
+.alt-panel .altrow{margin:0}
+.ex-goal{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--acc-soft);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:14px}
+.ex-goal b{color:var(--acc-fg)}
+.ex-goal .mute{color:var(--mute);font-size:13px}
+.ex-goal .up{font-style:normal;color:var(--acc-fg);font-weight:800}
+.wu{margin:0 0 12px}
+.wu-lab{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.wu-row{display:flex;gap:6px}
+.wu-set{flex:1;min-height:40px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--mute);font-size:14px;font-weight:600}
+.wu-set.on{color:var(--acc-fg);border-color:transparent;background:var(--acc-soft)}
+.set-row.cur{border:2px solid var(--acc-fg)}
+.set-row.cur input{font-size:20px;font-weight:800;padding:12px 6px}
+.set-row input::placeholder{color:var(--mute);opacity:.75}
+.set-prev{grid-column:2/-1;font-size:12px;color:var(--mute);margin-top:-2px}
+.td-ready{margin:10px 0 0;font-size:13px;font-weight:600;color:var(--acc-fg);display:flex;align-items:center;gap:8px}
+.td-ready::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.td-ready.warn{color:#F59E0B}
+.td-goals{margin:12px 0 0;background:var(--bg);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.tg-lab{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tg div{min-width:0}
+.tg b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.tg span{font-size:12px;color:var(--mute)}
+.tg i{flex:none;font-style:normal;font-size:13px;font-weight:700;padding:5px 10px;border-radius:10px;background:var(--card)}
+.tg i.up{color:var(--acc-fg);background:var(--acc-soft)}
+.td-meta{text-align:left}
+.td-body svg{max-width:100px;height:auto}
+.cs-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.cs-head span{font-size:13px;color:var(--mute)}
+.cs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.cs-d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute);min-width:0}
+.cs-d span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cs-c{width:100%;height:36px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:700;box-sizing:border-box;color:var(--mute)}
+.cs-c.work{background:var(--line);opacity:.7}
+.cs-c.rest{background:var(--bg);border:1px solid var(--line)}
+.cs-c.gym{border:2px dashed var(--acc-fg);color:var(--acc-fg)}
+.cs-c.gym.miss{border-color:var(--line);color:var(--mute)}
+.cs-c.done{background:var(--acc);border:0;color:#fff;opacity:1}
+.cs-c.now{outline:2px solid var(--ink);outline-offset:2px}
+.cs-foot{margin-top:10px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.cs-foot svg{width:14px;height:14px}
+.cs-foot .ok{color:var(--acc-fg)}
+.dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
+.dn-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.dn-ic{width:56px;height:56px;flex:none;border-radius:18px;background:var(--acc);color:#fff;display:grid;place-items:center}
+.dn-ic svg{width:30px;height:30px}
+.dn-title{font-size:22px;font-weight:800;line-height:1.2}
+.dn-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.dn-stats div{background:var(--bg);border-radius:14px;padding:12px 6px;text-align:center}
+.dn-stats b{display:block;font-size:20px;font-weight:800}
+.dn-stats span{font-size:12px;color:var(--mute)}
+.dn-stats span.pos{color:var(--acc-fg)}
+.gold{color:#FBBF24}
+.dn-recs{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.dn-rec{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dn-rec b{display:block;font-size:15px;font-weight:600}
+.dn-rec span{font-size:13px;color:var(--mute)}
+.dn-rec i{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--acc-fg);background:var(--acc-soft);padding:6px 10px;border-radius:999px}
+.dn-btns{display:flex;gap:10px}
+.dn-btns .btn.pri{flex:2}
+.dn-bk{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 2px;font-size:13px;color:var(--mute)}
+#view-progress .header{align-items:center}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
+.seg button{height:34px;padding:0 12px;border-radius:999px;font-size:13px;color:var(--mute);font-weight:600}
+.seg button.on{background:var(--acc);color:#fff}
+.pg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.pg-tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.pg-tile b{display:block;font-size:22px;font-weight:800;line-height:1.2}
+.pg-tile span{font-size:12px;color:var(--mute)}
+.pg-note{margin:0 0 6px;font-size:12px}
+.sg-card{padding-top:6px}
+.sg-row{width:100%;display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}
+.sg-row.on .sg-n b{color:var(--acc-fg)}
+.sg-n{flex:1;min-width:0}
+.sg-n b{display:block;font-size:15px;font-weight:600}
+.sg-n span{font-size:13px;color:var(--mute)}
+.sg-row svg{width:70px;height:28px;flex:none}
+.sg-row i{width:72px;flex:none;text-align:right;font-style:normal;font-size:14px;font-weight:700;color:var(--mute)}
+.sg-row i.up{color:var(--acc-fg)}
+.sg-row i.down{color:#F59E0B}
+.sg-detail{padding-top:14px}
+.wt-other{margin-top:8px;font-size:13px}
+.wt-goal-d{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.wt-goal-d summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute)}
+.mf2{display:flex;gap:16px;align-items:center}
+.mf2-body{flex:none}
+.mf2-bars{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.mb-t{display:flex;justify-content:space-between;font-size:13px}
+.mb-t span:last-child{color:var(--mute)}
+.mb-t .low{color:#F59E0B!important}
+.mb-b{height:6px;border-radius:3px;background:var(--line);margin-top:3px}
+.mb-b i{display:block;height:6px;border-radius:3px;background:var(--acc-fg)}
+.mf2-ins{margin-top:10px;background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.mf2-ins p{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+.mf2-ins i{width:8px;height:8px;border-radius:50%;flex:none}
 </style>
 </head>
 <body>
@@ -831,6 +947,8 @@ textarea.ed { font-weight: 400; min-height: 70px; }
         </div>
         <div class="td-body" id="today-body"></div>
       </div>
+      <div class="td-ready gone" id="today-ready" hidden></div>
+      <div class="td-goals gone" id="today-goals" hidden></div>
       <div class="pv" id="today-pv" hidden></div>
       <button class="td-start" id="btn-start-today" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor"/></svg><span>Начать тренировку</span><i class="td-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></i></button>
       <button class="td-other" id="qa-other" type="button">Выбрать другую тренировку</button>
@@ -857,13 +975,13 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <p class="hint" id="wt-home-msg" style="margin:8px 0 0"></p>
     </div>
 
-    <div class="card home-card" id="rec-map" hidden></div>
+    
 
-    <div class="bk-banner" id="bk-block" hidden>
+    <div class="gone"><div class="bk-banner" id="bk-block" hidden>
       <div class="bk-text" id="bk-sub"></div>
       <button class="btn-sm" id="btn-bk" type="button">Сделать копию</button>
       <button class="btn-sm" id="btn-bk-later" type="button">Позже</button>
-    </div>
+    </div></div>
 
     <div class="sec-head"><h2 class="sec-title">Последние результаты</h2><button class="link" id="res-all" type="button">Все результаты →</button></div>
     <div class="card home-card" id="last-block" style="cursor:pointer"></div>
@@ -898,12 +1016,18 @@ textarea.ed { font-weight: 400; min-height: 70px; }
   <!-- ACTIVE -->
   <div class="view" id="view-active">
     <div class="active-header">
-      <button class="btn-sm" id="btn-finish">Завершить</button>
+      <button class="icon-btn ah-btn" id="btn-minimize" type="button" aria-label="Свернуть тренировку" title="Свернуть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="ap">
         <div class="segs" id="segs"></div>
         <div class="progress-text" id="active-progress">1 / 6</div>
       </div>
-      <button class="btn-sm" id="btn-edit-active">Править</button>
+      <div class="am-wrap">
+        <button class="icon-btn ah-btn" id="btn-more" type="button" aria-label="Меню тренировки" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+        <div class="am-menu" id="am-menu" hidden>
+          <button type="button" id="btn-edit-active">Править тренировку</button>
+          <button type="button" id="btn-finish">Завершить и сохранить</button>
+        </div>
+      </div>
     </div>
 
     <div class="ex-head">
@@ -911,10 +1035,19 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <div class="ex-head-text">
         <div class="ex-title" id="ex-name">Присед со штангой</div>
         <div class="chips" id="ex-chips"></div>
-        <button class="btn-sm tech" id="btn-tech" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Техника</button>
+        <div class="ex-btns">
+          <button class="btn-sm tech" id="btn-tech" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Техника</button>
+          <button class="btn-sm tech" id="btn-swap" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Заменить</button>
+        </div>
       </div>
     </div>
     <div class="ex-meta" id="ex-meta"></div>
+    <div class="alt-panel" id="alt-panel" hidden>
+      <div class="hint" id="alt-label" hidden></div>
+      <div class="altrow" id="alt-row"></div>
+    </div>
+    <div class="ex-goal" id="ex-goal" hidden></div>
+    <div class="wu" id="wu-block" hidden></div>
 
     <div class="timer-wrap" id="timer-wrap" hidden>
       <div class="timer-circle" id="timer-circle" style="--p:0%">
@@ -933,8 +1066,26 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <button class="btn pri" id="btn-next-ex">Следующее →</button>
     </div>
 
-    <div class="hint" id="alt-label" style="margin-top:18px" hidden></div>
-    <div class="altrow" id="alt-row"></div>
+  </div>
+
+  <!-- DONE -->
+  <div class="view" id="view-done">
+    <div class="dn-card">
+      <div class="dn-top">
+        <div class="dn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg></div>
+        <div><div class="dn-title" id="dn-title">Отличная тренировка</div><div class="hc-sub" id="dn-sub"></div></div>
+      </div>
+      <div class="dn-stats" id="dn-stats"></div>
+      <div class="dn-recs" id="dn-recs"></div>
+      <div class="dn-btns">
+        <button class="btn pri" id="dn-share" type="button">Поделиться итогом</button>
+        <button class="btn" id="dn-home" type="button">Готово</button>
+      </div>
+      <p class="hint" id="dn-msg" style="margin:8px 0 0"></p>
+    </div>
+    <div class="card home-card cyc-card" id="dn-cyc" hidden></div>
+    <div class="card home-card dn-next" id="dn-next"></div>
+    <div class="dn-bk" id="dn-bk" hidden><span id="dn-bk-t"></span><button class="link" id="dn-bk-go" type="button">Сохранить копию</button></div>
   </div>
 
   <!-- PROGRESS -->
@@ -942,61 +1093,69 @@ textarea.ed { font-weight: 400; min-height: 70px; }
     <div class="header">
       <div>
         <h1>Прогресс</h1>
-        <div class="sub">Твоя статистика</div>
+        <div class="sub" id="pg-sub">Твоя статистика</div>
+      </div>
+      <div class="seg" id="pg-per" role="group" aria-label="Период"></div>
+    </div>
+
+    <div class="stat3 pg-stats" id="stat-grid">
+      <div class="pg-tile"><b id="st-workouts">0</b><span id="st-workouts-l">тренировок</span></div>
+      <div class="pg-tile"><b id="st-volume">0</b><span>тоннаж</span></div>
+      <div class="pg-tile"><b id="st-prs" class="gold">0</b><span id="st-prs-l">рекордов</span></div>
+    </div>
+    <p class="hint pg-note" id="st-note"></p>
+    <p class="hint" id="st-hint" hidden>Тоннаж и рекорды считаются только по подходам с введённым весом и повторами.</p>
+
+    <div class="section-title">Сила</div>
+    <div class="card sg-card">
+      <div id="sg-list"></div>
+      <div class="sg-detail" id="sg-detail">
+        <select class="pf-sel" id="sg-ex" aria-label="Упражнение"></select>
+        <div id="sg-chart"></div>
+        <p class="hint" id="sg-note" style="margin:8px 0 0"></p>
       </div>
     </div>
 
-    <div class="stat-grid" id="stat-grid">
-      <div class="stat-card"><div class="val" id="st-workouts">0</div><div class="lbl">Тренировок</div></div>
-      <div class="stat-card"><div class="val" id="st-streak">0</div><div class="lbl">Серия</div></div>
-      <div class="stat-card"><div class="val" id="st-volume">0</div><div class="lbl">Тоннаж (кг)</div></div>
-      <div class="stat-card"><div class="val" id="st-prs">0</div><div class="lbl">Рекорды</div></div>
-    </div>
-
-    <p class="hint" id="st-hint" hidden>Тоннаж и рекорды считаются только по подходам с введённым весом и повторами.</p>
-
-    <div class="section-title">Вес</div>
+    <div class="section-title">Вес тела</div>
     <div class="card" id="wt-card">
       <div class="hc-title" id="wt-head"></div>
       <div class="hc-sub" id="wt-sub"></div>
       <div class="wt-row">
         <input id="wt-in" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="Вес, кг" aria-label="Вес, кг">
-        <input id="wt-date" type="date" aria-label="Дата взвешивания">
+        <input id="wt-date" type="date" aria-label="Дата взвешивания" hidden>
         <button class="btn pri" id="wt-add" type="button">Записать</button>
       </div>
+      <button class="link wt-other" id="wt-other" type="button">Записать за другой день</button>
       <p class="hint" id="wt-msg" style="margin:8px 0 0"></p>
       <div class="pf-chips" id="wt-chips" style="margin-top:14px"></div>
       <div id="wt-chart"></div>
       <div class="wt-bar" id="wt-bar" hidden><i id="wt-bar-fill"></i></div>
       <p class="hint" id="wt-goal-note" style="margin:8px 0 0"></p>
       <div class="wt-list" id="wt-list"></div>
-      <label class="wt-lab" for="wt-goal">Цель по весу, кг</label>
-      <div class="wt-row">
-        <input id="wt-goal" type="number" inputmode="decimal" step="0.1" placeholder="Например, 75">
-        <input id="wt-goal-date" type="date" aria-label="Срок цели (необязательно)">
-      </div>
-      <div class="wt-row">
-        <button class="btn pri" id="wt-goal-save" type="button" style="flex:1">Сохранить цель</button>
-        <button class="btn" id="wt-goal-clear" type="button">Убрать</button>
-      </div>
-      <p class="hint" style="margin:8px 0 0">Срок можно не указывать: приложение оценит дату по вашему темпу.</p>
+      <details class="wt-goal-d">
+        <summary>Цель по весу</summary>
+        <label class="wt-lab" for="wt-goal">Цель по весу, кг</label>
+        <div class="wt-row">
+          <input id="wt-goal" type="number" inputmode="decimal" step="0.1" placeholder="Например, 75">
+          <input id="wt-goal-date" type="date" aria-label="Срок цели (необязательно)">
+        </div>
+        <div class="wt-row">
+          <button class="btn pri" id="wt-goal-save" type="button" style="flex:1">Сохранить цель</button>
+          <button class="btn" id="wt-goal-clear" type="button">Убрать</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0">Срок можно не указывать: приложение оценит дату по вашему темпу.</p>
+      </details>
     </div>
 
-    <div class="section-title">Мышечный фокус</div>
+    <div class="section-title">Готовность мышц</div>
+    <div class="card" id="rec-map" hidden></div>
+
+    <div class="section-title">Нагрузка по мышцам</div>
     <div class="card">
-      <div class="pf-chips" id="mf-chips"></div>
+      <div class="pf-chips gone" id="mf-chips"></div>
       <div id="mf"></div>
     </div>
-
-    <div class="section-title">Баланс нагрузки</div>
-    <div class="card" id="bal-card"></div>
-
-    <div class="section-title">Сила</div>
-    <div class="card">
-      <select class="pf-sel" id="sg-ex" aria-label="Упражнение"></select>
-      <div id="sg-chart"></div>
-      <p class="hint" id="sg-note" style="margin:8px 0 0"></p>
-    </div>
+    <div class="gone"><div id="bal-card"></div><span id="st-streak"></span></div>
 
     <div class="section-title">История</div>
     <div id="history-list"></div>
@@ -1249,11 +1408,10 @@ const P = p => {
   return m ? { n: +m[1], lo: +m[2], hi: +(m[3] || m[2]) } : { n: 1, lo: 0, hi: 0 };
 };
 const L = (id, nm) => {
+  // latest session with this exercise in any workout: the rotation shares exercises
   for (let j = S.h.length - 1; j >= 0; j--) {
-    const h = S.h[j];
-    if (h.id !== id) continue;
-    const x = h.e.find(y => y[0] === nm);
-    if (x && x[1].some(t => +t[0] > 0)) return x[1];
+    const x = S.h[j].e.find(y => y[0] === nm);
+    if (x && x[1].some(t => t[2] && +t[0] > 0)) return x[1];
   }
   return null;
 };
@@ -1324,17 +1482,27 @@ function showView(name) {
   document.querySelectorAll(".nav-item").forEach(b => {
     b.classList.toggle("active", b.dataset.view === name);
   });
-  // hide nav on active workout for more space? keep it for now
+  document.body.classList.toggle("in-wo", name === "active");
+  if (name === "active") wakeOn(); else wakeOff();
+  const mn = $("am-menu"); if (mn) mn.hidden = true;
   if (name === "home") renderHome();
   if (name === "workouts") renderWorkouts();
   if (name === "progress") renderProgress();
   if (name === "library") renderLibView();
   if (name === "active") renderActive();
+  if (name === "done") renderDone();
 }
 
 document.querySelectorAll(".nav-item").forEach(btn => {
   btn.onclick = () => showView(btn.dataset.view);
 });
+// keep the screen on during a workout
+let WL = null;
+async function wakeOn() {
+  try { if (navigator.wakeLock && !WL) { WL = await navigator.wakeLock.request("screen"); WL.addEventListener("release", () => { WL = null; }); } } catch (e) { WL = null; }
+}
+function wakeOff() { try { if (WL) WL.release(); } catch (e) {} WL = null; }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && currentView === "active") wakeOn(); });
 
 // Rest timer
 function tick() {
@@ -1468,7 +1636,32 @@ function ringsSVG(c) {
   return '<svg viewBox="0 0 120 120" role="img" aria-label="Кольца цикла">' + ring(52, c.day / 6, "var(--mute)", 6) + ring(40, c.w / 2, "var(--acc-fg)", 8) + ring(27, c.sets / c.target, "#F59E0B", 8) +
     '<text x="60" y="65" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">' + c.w + '/2</text></svg>';
 }
+function cycleHTML() {
+  const s = parseOff(), c = cycleData();
+  if (!s || !c) return "";
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const start = new Date(t0); start.setDate(t0.getDate() - (c.day - 1));
+  const done = new Set(S.h.map(h => new Date(h.t).toDateString()));
+  let cells = "";
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const gym = i === 0 || i === 2, isDone = done.has(d.toDateString()), isToday = +d === +t0;
+    const lab = gym ? "Зал" : i === 1 ? "Отдых" : "Работа";
+    let cls = "cs-c " + (gym ? "gym" : i === 1 ? "rest" : "work");
+    if (isDone) cls += " done"; else if (gym && d < t0) cls += " miss";
+    if (isToday) cls += " now";
+    cells += '<div class="cs-d" title="' + d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }) + '"><div class="' + cls + '">' + (isDone ? "✓" : d.getDate()) + '</div><span>' + (isToday ? "Сегодня" : lab) + '</span></div>';
+  }
+  const foot = c.w >= 2 ? '<b class="ok">План цикла выполнен ✓</b>' : c.w + " из 2 тренировок";
+  return '<div class="cs-head"><div class="hc-title">Цикл 3/3</div><span>день ' + c.day + ' из 6</span></div><div class="cs">' + cells + '</div>' +
+    '<div class="cs-foot">' + foot + (c.chain ? ' · ' + ICON.flame + ' ' + c.chain + " " + plural(c.chain, "цикл", "цикла", "циклов") + " подряд" : "") + '</div>';
+}
 function renderCycle() {
+  const box = $("cyc"), html = cycleHTML();
+  box.hidden = !html;
+  box.innerHTML = html;
+}
+function renderCycleRings() {
   const c = cycleData(), box = $("cyc");
   box.hidden = !c;
   if (!c) return;
@@ -1512,7 +1705,7 @@ function renderRecovery() {
   if (!S.h.length) return;
   const d = recoveryData();
   const hrs = h => h >= 36 ? "~" + Math.round(h / 24) + " дн" : "~" + Math.max(6, Math.round(h / 6) * 6) + " ч";
-  box.innerHTML = '<div class="hc-title">Готовность мышц</div><div class="hc-sub">Жёлтые мышцы ещё восстанавливаются, зелёные готовы к нагрузке.</div>' +
+  box.innerHTML = '<div class="hc-sub" style="margin-top:0">Жёлтые мышцы ещё восстанавливаются, зелёные готовы к нагрузке.</div>' +
     '<div class="rm"><div class="rm-body">' + bodySVG("fb", d.fills, 140, true) + '</div><div class="rm-info">' +
     '<div class="rm-line"><b>Готовы</b>' + (d.ready.length ? d.ready.join(", ") : "пока нет, всё ещё отдыхает") + '</div>' +
     (d.rest.length ? '<div class="rm-line"><b>Отдыхают</b>' + d.rest.map(x => x[0] + " " + hrs(x[1])).join(", ") + '</div>' : "") + '</div></div>' +
@@ -1576,7 +1769,7 @@ function cycleInfo() {
 }
 function resumeInfo() {
   const by = {};
-  Object.keys(S.s).forEach(k => { if (S.s[k] && S.s[k].d) { const id = k.split(":")[0]; by[id] = (by[id] || 0) + 1; } });
+  Object.keys(S.s).forEach(k => { if (S.s[k] && S.s[k].d && !/:w\d+$/.test(k)) { const id = k.split(":")[0]; by[id] = (by[id] || 0) + 1; } });
   const ids = Object.keys(by).filter(id => W.some(w => w.id === id)).sort((a, b) => by[b] - by[a]);
   if (!ids.length) return null;
   const w = W.find(x => x.id === ids[0]);
@@ -1624,6 +1817,7 @@ function calName(date) {
   const w = plannedWorkout(date);
   return w ? w.n : "Тренировка";
 }
+const SHOW_READY_LINE = false; // readiness lives in Progress now
 function renderHome() {
   const next = getNextWorkout();
   $("today-name").textContent = next.n;
@@ -1633,6 +1827,32 @@ function renderHome() {
   $("today-meta").textContent = next.e.length + " " + plural(next.e.length, "упражнение", "упражнения", "упражнений") + (mins ? " · около " + mins[1] + " мин" : "");
   $("today-body").innerHTML = bodySVG("fb", progFills(next), 112, true);
   renderStat3();
+  // readiness of the muscles this workout uses
+  const rd = $("today-ready");
+  if (SHOW_READY_LINE && S.h.length) {
+    const rec = recoveryData(), groups = new Set(next.e.map(x => muscleOf(x[0])).filter(Boolean));
+    const resting = rec.rest.filter(x => groups.has(x[0]));
+    const hh = h => h >= 36 ? "~" + Math.round(h / 24) + " дн" : "~" + Math.max(6, Math.round(h / 6) * 6) + " ч";
+    rd.hidden = false;
+    rd.className = "td-ready" + (resting.length ? " warn" : "");
+    rd.textContent = resting.length ? resting.map(x => x[0]).join(", ") + " ещё " + plural(resting.length, "отдыхает", "отдыхают", "отдыхают") + " " + hh(resting[0][1]) : "Все мышцы готовы";
+  } else rd.hidden = true;
+  // goals: what to beat today
+  const goals = [];
+  next.e.forEach(x => {
+    if (goals.length >= 3) return;
+    const ls = L(next.id, x[0]);
+    if (!ls) return;
+    const pb = ls.filter(t => t[2] && +t[0] > 0).sort((a, b) => (+b[0]) - (+a[0]) || (+b[1]) - (+a[1]))[0];
+    if (!pb) return;
+    const pp = P(x[1]), g = G(next.id, x[0], x[1]);
+    let gw = +pb[0], gr = +pb[1];
+    if (g && g.up) { gw = g.w; gr = pp.lo; } else if (pp.hi && gr < pp.hi) gr++;
+    goals.push('<div class="tg"><div><b>' + homeEsc(x[0]) + '</b><span>было ' + fmtKg(+pb[0]) + ' × ' + pb[1] + '</span></div><i class="' + (gw > +pb[0] ? "up" : "") + '">' + fmtKg(gw) + ' × ' + gr + '</i></div>');
+  });
+  const gl = $("today-goals");
+  gl.hidden = !goals.length;
+  gl.innerHTML = goals.length ? '<div class="tg-lab">Цели на сегодня</div>' + goals.join("") : "";
   $("today-pv").innerHTML = next.e.slice(0, 3).map(x => {
     const g = G(next.id, x[0], x[1]);
     return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(x[1])}${g ? " · " + g.w + " кг" : ""}</span></div>`;
@@ -1677,7 +1897,7 @@ function renderHome() {
   }
   $("week-right").textContent = weekDone + " " + plural(weekDone, "тренировка", "тренировки", "тренировок");
   info.textContent = S.firstOff ? infoFor(today0) : "Укажите дату первого выходного в профиле, чтобы видеть план недели.";
-  renderCycle();
+  renderCycleRings();
 
   // backup reminder
   const ago = S.lastExport ? Math.floor((Date.now() - S.lastExport) / 864e5) : null;
@@ -1815,6 +2035,11 @@ function renderActive() {
   const p = P(ex[1]);
   const g = G(w.id, nm, ex[1]);
   const ls = L(w.id, nm);
+  const prevBest = ls ? ls.filter(t => t[2] && +t[0] > 0).sort((a, b) => (+b[0]) - (+a[0]) || (+b[1]) - (+a[1]))[0] : null;
+  const tw = g ? g.w : prevBest ? +prevBest[0] : 0;
+  const tr = g && g.up ? p.lo : prevBest ? Math.min(p.hi || 99, Math.max(p.lo, +prevBest[1] + (+prevBest[1] < (p.hi || 0) ? 1 : 0))) : p.lo;
+  const sugW = j => g && g.up ? g.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
+  const sugR = j => g && g.up ? p.lo : (ls && ls[j] && +ls[j][1] ? ls[j][1] : (p.lo || ""));
 
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
@@ -1848,9 +2073,47 @@ function renderActive() {
   chips.innerHTML = "";
   const chip = (txt, cls) => { const c = document.createElement("span"); c.className = "chip" + (cls ? " " + cls : ""); c.textContent = txt; chips.appendChild(c); };
   chip(ex[1].replace("×", " × "));
-  if (g) chip("Цель " + g.w + " кг" + (g.up ? " ↑" : ""));
   const le = LIBMAP[nm];
   if (le) chip(le.g + " · " + (le.k === "b" ? "базовое" : "изолирующее"), "mute");
+
+  // goal for today
+  const eg = $("ex-goal");
+  if (tw) {
+    eg.hidden = false;
+    eg.innerHTML = '<span>Цель: <b>' + fmtKg(tw) + ' кг × ' + tr + '</b>' + (g && g.up ? ' <i class="up">↑</i>' : '') + '</span>' +
+      (prevBest ? '<span class="mute">прошлый раз ' + fmtKg(+prevBest[0]) + ' × ' + prevBest[1] + '</span>' : '');
+  } else {
+    eg.hidden = false;
+    eg.innerHTML = '<span class="mute">Первый раз: подбери рабочий вес, приложение запомнит его.</span>';
+  }
+
+  // warm-up sets for heavy barbell lifts (bar 20 kg)
+  const wu = $("wu-block"), r25 = v => Math.round(v / 2.5) * 2.5;
+  let wsets = [];
+  if (tw >= 40 && (/штанг|^Становая|^Румынская/i.test(nm)) && !/гантел/i.test(nm)) {
+    [[20, 10], [r25(tw * 0.5), 5], [r25(tw * 0.7), 3]].forEach(x => { if (x[0] >= 20 && x[0] < tw && !wsets.some(y => y[0] === x[0])) wsets.push(x); });
+  }
+  wu.hidden = !wsets.length;
+  wu.innerHTML = "";
+  if (wsets.length) {
+    const lab = document.createElement("div");
+    lab.className = "wu-lab";
+    lab.textContent = "Разминка · не идёт в рекорды и тоннаж";
+    const row = document.createElement("div");
+    row.className = "wu-row";
+    wsets.forEach((x, i) => {
+      const k = w.id + ":" + curEx + ":w" + i, on = !!(S.s[k] && S.s[k].d);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "wu-set" + (on ? " on" : "");
+      b.textContent = (on ? "✓ " : "") + fmtKg(x[0]) + " × " + x[1];
+      b.setAttribute("aria-pressed", on);
+      b.setAttribute("aria-label", "Разминка " + fmtKg(x[0]) + " кг на " + x[1]);
+      b.onclick = () => { if (on) delete S.s[k]; else { S.s[k] = { d: true }; if (!S.ws) S.ws = {}; if (!S.ws[w.id]) S.ws[w.id] = Date.now(); } save(); renderActive(); };
+      row.appendChild(b);
+    });
+    wu.append(lab, row);
+  }
 
   // sets
   const sets = $("sets-list");
@@ -1872,16 +2135,16 @@ function renderActive() {
     const iw = document.createElement("input");
     iw.type = "number";
     iw.inputMode = "decimal";
-    iw.placeholder = (ls && ls[j] ? ls[j][0] : (g ? g.w : "")) || "кг";
-    iw.value = t.w || "";
+    iw.placeholder = sugW(j) || "кг";
+    iw.value = t.w || (j === firstOpen && sugW(j) ? sugW(j) : "");
     iw.setAttribute("aria-label", "Вес, подход " + (j + 1));
     iw.oninput = () => { (S.s[k] = S.s[k] || {}).w = iw.value; save(); };
 
     const ir = document.createElement("input");
     ir.type = "number";
     ir.inputMode = "numeric";
-    ir.placeholder = (ls && ls[j] && ls[j][1] ? ls[j][1] : (p.lo || "")) || "повт";
-    ir.value = t.r || "";
+    ir.placeholder = sugR(j) || "повт";
+    ir.value = t.r || (j === firstOpen && sugR(j) ? sugR(j) : "");
     ir.setAttribute("aria-label", "Повторы, подход " + (j + 1));
     ir.oninput = () => { (S.s[k] = S.s[k] || {}).r = ir.value; save(); };
 
@@ -1894,8 +2157,10 @@ function renderActive() {
       const o = S.s[k] = S.s[k] || {};
       o.d = !o.d;
       if (o.d) {
-        if (!o.w && iw.placeholder !== "кг") o.w = iw.placeholder;
-        if (!o.r && ir.placeholder !== "повт") o.r = ir.placeholder;
+        if (!o.w) o.w = iw.value || (iw.placeholder !== "кг" ? iw.placeholder : "");
+        if (!o.r) o.r = ir.value || (ir.placeholder !== "повт" ? ir.placeholder : "");
+        if (!S.ws) S.ws = {};
+        if (!S.ws[w.id]) S.ws[w.id] = Date.now();
         const restSec = p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60;
         rest(restSec);
       }
@@ -1927,14 +2192,25 @@ function renderActive() {
         return box;
       };
       row.append(mkStep(iw, "w", 2.5, 0, "sw"), mkStep(ir, "r", 1, p.lo || 0, "sr"));
+      if (ls && ls[j] && +ls[j][0]) {
+        const pv = document.createElement("div");
+        pv.className = "set-prev";
+        pv.textContent = "Прошлый раз: " + fmtKg(+ls[j][0]) + " × " + (ls[j][1] || "?");
+        row.appendChild(pv);
+      }
     }
     sets.appendChild(row);
   }
 
-  // alternatives
+  // alternatives: hidden behind the "Заменить" button
   const ar = $("alt-row"), al = altsFor(original), lab = $("alt-label");
   ar.innerHTML = "";
   lab.hidden = !al.length;
+  const swapOpen = SWAP === w.id + ":" + curEx;
+  $("btn-swap").hidden = !al.length;
+  $("btn-swap").classList.toggle("on", swapOpen || !!S.alt[altKey]);
+  $("btn-swap").onclick = () => { SWAP = swapOpen ? "" : w.id + ":" + curEx; renderActive(); };
+  $("alt-panel").hidden = !(al.length && (swapOpen || S.alt[altKey]));
   if (al.length) {
     const mk = (txt, fn) => {
       const b = document.createElement("button");
@@ -1948,13 +2224,14 @@ function renderActive() {
       mk("Вернуть: " + original, () => { delete S.alt[altKey]; save(); renderActive(); });
     } else {
       lab.textContent = "Заменить на";
-      al.forEach(v => mk(v, () => { S.alt[altKey] = v; save(); renderActive(); }));
+      al.forEach(v => mk(v, () => { S.alt[altKey] = v; SWAP = ""; save(); renderActive(); }));
     }
   }
 
   $("btn-prev-ex").disabled = curEx === 0;
-  $("btn-next-ex").textContent = curEx === w.e.length - 1 ? "Готово" : "Следующее →";
+  $("btn-next-ex").textContent = curEx === w.e.length - 1 ? "Завершить тренировку" : "Следующее →";
 }
+let SWAP = "";
 
 function renderEdit() {
   const w = wk();
@@ -1970,6 +2247,10 @@ function renderEdit() {
   $("set-head").hidden = true;
   $("alt-label").hidden = true;
   $("btn-tech").hidden = true;
+  $("btn-swap").hidden = true;
+  $("alt-panel").hidden = true;
+  $("ex-goal").hidden = true;
+  $("wu-block").hidden = true;
 
   const list = $("sets-list");
 
@@ -2049,7 +2330,6 @@ function renderEdit() {
 
   $("btn-prev-ex").disabled = true;
   $("btn-next-ex").textContent = "Готово";
-  $("btn-next-ex").onclick = () => { EDIT = false; renderActive(); };
 }
 
 function moveEx(i, d) {
@@ -2074,12 +2354,17 @@ $("btn-next-ex").onclick = () => {
     finishWorkout();
   }
 };
+$("btn-more").onclick = e => { const m = $("am-menu"); m.hidden = !m.hidden; $("btn-more").setAttribute("aria-expanded", !m.hidden); };
+$("btn-minimize").onclick = () => showView("home");
+document.addEventListener("click", e => { const m = $("am-menu"); if (m && !m.hidden && e.target && e.target.closest && !e.target.closest(".am-wrap")) m.hidden = true; });
 $("btn-edit-active").onclick = () => {
+  $("am-menu").hidden = true;
   if (!EDIT) ensurePlan();
   EDIT = !EDIT;
   renderActive();
 };
 $("btn-finish").onclick = () => {
+  $("am-menu").hidden = true;
   if (confirm("Завершить тренировку и сохранить?")) finishWorkout();
 };
 
@@ -2088,7 +2373,9 @@ function finishWorkout() {
   const w = wk();
   const entry = { id: w.id, n: w.n, t: new Date().toISOString(), e: [], pr: 0 };
   let prs = 0;
-  const best = R();
+  const best = R(), recs = [];
+  const prevSame = S.h.slice().reverse().find(h => h.id === w.id);
+  const started = S.ws && S.ws[w.id];
 
   w.e.forEach((x, i) => {
     const original = x[0];
@@ -2103,10 +2390,18 @@ function finishWorkout() {
       sets.push([t.w || "", t.r || "", !!t.d]);
       if (t.d && t.w && t.r) bestE = Math.max(bestE, (+t.w) * (1 + (+t.r) / 30));
     }
-    if (bestE && best[nm] && bestE > best[nm].e + 0.01) prs++;
+    if (bestE && best[nm] && bestE > best[nm].e + 0.01) {
+      prs++;
+      let bw = 0, br = 0;
+      sets.forEach(t => { if (t[2] && +t[0] > 0 && +t[1] > 0 && (+t[0]) * (1 + (+t[1]) / 30) >= bestE - 0.01) { bw = +t[0]; br = +t[1]; } });
+      const pw = best[nm].w, pr = best[nm].r;
+      recs.push({ n: nm, w: bw, r: br, d: bw > pw ? "+" + fmtKg(bw - pw) + " кг" : br > pr ? "+" + (br - pr) + " повт." : "новый 1ПМ" });
+    }
     entry.e.push([nm, sets]);
   });
   entry.pr = prs;
+  if (started) { const mins = Math.round((Date.now() - started) / 60000); if (mins > 0 && mins < 600) entry.dur = mins; }
+  if (S.ws) delete S.ws[w.id];
   S.h.push(entry);
 
   // clear current sets
@@ -2114,9 +2409,46 @@ function finishWorkout() {
     if (k.startsWith(w.id + ":")) delete S.s[k];
   });
   save();
-  showView("progress");
-  renderProgress();
+  const vol = h => { let v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2] && +t[0] > 0 && +t[1] > 0) v += (+t[0]) * (+t[1]); })); return v; };
+  DONE = { entry, recs, vol: vol(entry), prevVol: prevSame ? vol(prevSame) : 0 };
+  showView("done");
 }
+let DONE = null;
+const fmtT = v => v >= 1000 ? fmtKg(v / 1000) + " т" : Math.round(v) + " кг";
+function renderDone() {
+  if (!DONE) { showView("home"); return; }
+  const { entry, recs, vol, prevVol } = DONE;
+  let tot = 0, dn = 0;
+  entry.e.forEach(x => x[1].forEach(t => { tot++; if (t[2]) dn++; }));
+  $("dn-title").textContent = recs.length ? "Отличная тренировка" : dn >= tot ? "Тренировка выполнена" : "Тренировка записана";
+  $("dn-sub").textContent = entry.n + (entry.dur ? " · " + entry.dur + " мин" : "");
+  const dv = prevVol && vol ? Math.round((vol - prevVol) / prevVol * 100) : null;
+  $("dn-stats").innerHTML =
+    '<div><b>' + dn + '/' + tot + '</b><span>подходов</span></div>' +
+    '<div><b>' + (vol ? fmtT(vol) : "—") + '</b><span' + (dv !== null ? ' class="' + (dv >= 0 ? "pos" : "neg") + '">' + (dv >= 0 ? "+" : "−") + Math.abs(dv) + "% к прошлой" : ">тоннаж") + '</span></div>' +
+    '<div><b class="gold">' + recs.length + '</b><span>' + plural(recs.length, "рекорд", "рекорда", "рекордов") + '</span></div>';
+  $("dn-recs").innerHTML = recs.map(x => '<div class="dn-rec"><div><b>' + homeEsc(x.n) + '</b><span>' + fmtKg(x.w) + ' кг × ' + x.r + '</span></div><i>' + x.d + '</i></div>').join("");
+  $("dn-msg").textContent = "";
+  const nx = getNextWorkout();
+  $("dn-next").innerHTML = '<div class="hc-sub">Следующая</div><div class="hc-title">' + homeEsc(nextTrainLabel().replace("Ближайшая · ", "")) + ' · ' + homeEsc(nx.n) + '</div>';
+  const cy = $("dn-cyc"), html = cycleHTML();
+  cy.hidden = !html; cy.innerHTML = html;
+  const ago = S.lastExport ? Math.floor((Date.now() - S.lastExport) / 864e5) : null;
+  const showBk = ago === null || ago >= 14;
+  $("dn-bk").hidden = !showBk;
+  if (showBk) $("dn-bk-t").textContent = ago === null ? "Копия истории ещё не делалась" : "Копия истории не делалась " + ago + " дн.";
+  $("dn-share").onclick = () => {
+    const txt = entry.n + (entry.dur ? " · " + entry.dur + " мин" : "") + "\nПодходов " + dn + "/" + tot + (vol ? " · тоннаж " + fmtT(vol) : "") +
+      (recs.length ? "\nРекорды: " + recs.map(x => x.n + " " + fmtKg(x.w) + "×" + x.r + " (" + x.d + ")").join("; ") : "");
+    const msg = $("dn-msg");
+    try {
+      if (navigator.share) { navigator.share({ text: txt }).catch(() => {}); return; }
+      navigator.clipboard.writeText(txt).then(() => { msg.textContent = "Итог скопирован, вставь в чат."; }, () => { msg.textContent = txt; });
+    } catch (e) { msg.textContent = txt; }
+  };
+}
+$("dn-home").onclick = () => { DONE = null; showView("home"); };
+$("dn-bk-go").onclick = () => goProfile("bk");
 
 // Muscle focus and strength chart
 const MG = [["Грудь", "#4ADE80"], ["Спина", "#2DD4BF"], ["Ноги", "#60A5FA"], ["Плечи", "#FBBF24"], ["Руки", "#F472B6"], ["Пресс", "#A78BFA"]];
@@ -2158,6 +2490,20 @@ function renderMuscleFocus() {
   renderBalance(cnt, total);
   const box = $("mf");
   if (!total) { box.innerHTML = '<p class="hint">Нет выполненных подходов за выбранный период.</p>'; return; }
+  {
+    const order = MG.map(g => g[0]).sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0));
+    const mx = cnt[order[0]] || 1, mn = order[order.length - 1];
+    const bf = {};
+    order.forEach(g => { const n = cnt[g] || 0; if (n) (GROUP_REGIONS[g] || []).forEach(r => { bf[r] = g === mn && order.length > 1 ? ["#F59E0B", 0.9] : ["var(--acc-fg)", +(0.3 + 0.7 * n / mx).toFixed(2)]; }); });
+    const bars = order.map(g => { const n = cnt[g] || 0, low = g === mn; return '<div class="mb"><div class="mb-t"><span>' + g + '</span><span' + (low ? ' class="low"' : "") + '>' + n + '</span></div><div class="mb-b"><i style="width:' + Math.max(3, Math.round(n / mx * 100)) + '%' + (low ? ";background:#F59E0B" : "") + '"></i></div></div>'; }).join("");
+    const PUSH = ["cp", "cd", "cf", "sp"], PULL = ["bv", "br", "sr", "bt"], from = mfDays ? Date.now() - mfDays * 864e5 : 0;
+    let push = 0, pull = 0;
+    S.h.forEach(h => { if (new Date(h.t).getTime() < from) return; h.e.forEach(x => { const e = LIBMAP[x[0]]; if (!e) return; const n = x[1].filter(t => t[2]).length; if (PUSH.includes(e.p)) push += n; else if (PULL.includes(e.p)) pull += n; }); });
+    let ins = '<p><i style="background:#F59E0B"></i>Меньше всего нагрузки: ' + mn.toLowerCase() + ' (' + (cnt[mn] || 0) + ')</p>';
+    if (push + pull >= 10) ins += '<p><i style="background:var(--acc-fg)"></i>' + (push > pull * 1.3 ? "Жимов (" + push + ") больше, чем тяг (" + pull + "): добавьте тяги" : pull > push * 1.5 ? "Тяг (" + pull + ") больше, чем жимов (" + push + ")" : "Жимы и тяги ровно: " + push + " к " + pull) + '</p>';
+    box.innerHTML = '<div class="mf2"><div class="mf2-body">' + bodySVG("fb", bf, 150, true) + '</div><div class="mf2-bars">' + bars + '</div></div><div class="hint" style="margin:10px 0 0">Подходов за период: ' + total + '</div><div class="mf2-ins">' + ins + '</div>';
+    return;
+  }
   let off = 0, circles = "", leg = "";
   MG.forEach(([g, c]) => {
     const n = cnt[g] || 0;
@@ -2171,6 +2517,36 @@ function renderMuscleFocus() {
   const mxg = Math.max(...MG.map(g => cnt[g[0]] || 0)), bf = {};
   MG.forEach(([g, c]) => { const n = cnt[g]; if (n) (GROUP_REGIONS[g] || []).forEach(r => { bf[r] = [c, +(0.35 + 0.65 * n / mxg).toFixed(2)]; }); });
   box.innerHTML += '<div class="body-wrap" style="margin:14px 0 0">' + bodySVG("fb", bf, 190) + "</div>";
+}
+function renderStrengthList(pFrom) {
+  const m = strengthSeries(), box = $("sg-list");
+  const names = Object.keys(m).sort((a, b) => {
+    const ka = LIBMAP[a] && LIBMAP[a].k === "b" ? 1 : 0, kb = LIBMAP[b] && LIBMAP[b].k === "b" ? 1 : 0;
+    return kb - ka || m[b].length - m[a].length || a.localeCompare(b, "ru");
+  }).slice(0, 5);
+  if (!names.length) { box.innerHTML = ""; $("sg-detail").hidden = false; return; }
+  if (!sgSel || !m[sgSel]) sgSel = names[0];
+  box.innerHTML = "";
+  names.forEach(nm => {
+    const pts = m[nm], last = pts[pts.length - 1];
+    const before = pts.filter(p => p.d.getTime() < pFrom), inside = pts.filter(p => p.d.getTime() >= pFrom);
+    const base = before.length ? before[before.length - 1] : inside[0];
+    const dv = pts.length > 1 && base !== last ? Math.round((last.e - base.e) * 2) / 2 : null;
+    const sp = (inside.length >= 2 ? inside : pts.slice(-6));
+    let spark = "";
+    if (sp.length >= 2) {
+      const lo = Math.min(...sp.map(p => p.e)), hi = Math.max(...sp.map(p => p.e)), rg = hi - lo || 1;
+      spark = '<svg viewBox="0 0 70 28" aria-hidden="true"><polyline points="' + sp.map((p, i) => (2 + i * 66 / (sp.length - 1)).toFixed(1) + "," + (24 - (p.e - lo) / rg * 20).toFixed(1)).join(" ") + '" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="stroke:' + (dv === null || dv > 0 ? "var(--acc-fg)" : "var(--mute)") + '"/></svg>';
+    }
+    const cls = dv === null ? "new" : dv > 0 ? "up" : dv < 0 ? "down" : "flat";
+    const txt = dv === null ? "новое" : dv > 0 ? "+" + fmtKg(dv) + " кг" : dv < 0 ? "−" + fmtKg(-dv) + " кг" : "держится";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sg-row" + (nm === sgSel ? " on" : "");
+    b.innerHTML = '<div class="sg-n"><b>' + homeEsc(nm) + '</b><span>1ПМ ≈ ' + Math.round(last.e) + ' кг</span></div>' + spark + '<i class="' + cls + '">' + txt + '</i>';
+    b.onclick = () => { sgSel = nm; renderStrength(); renderStrengthList(pFrom); const d = $("sg-detail"); if (d && d.scrollIntoView) d.scrollIntoView({ behavior: "smooth", block: "center" }); };
+    box.appendChild(b);
+  });
 }
 function strengthSeries() {
   const m = {};
@@ -2415,6 +2791,7 @@ function renderWeightHome() {
   $("wt-home-bar").hidden = !gi;
   if (gi) $("wt-home-fill").style.width = gi.pct + "%";
 }
+$("wt-other").onclick = () => { const d = $("wt-date"); d.hidden = !d.hidden; $("wt-other").textContent = d.hidden ? "Записать за другой день" : "Записать за сегодня"; if (d.hidden) d.value = isoDay(new Date()); };
 $("wt-add").onclick = () => { if (addWeight($("wt-in").value, $("wt-date").value, $("wt-msg"))) { $("wt-in").value = ""; renderWeight(); renderHome(); } };
 $("wt-home-add").onclick = () => { if (addWeight($("wt-home-in").value, "", $("wt-home-msg"))) { $("wt-home-in").value = ""; renderHome(); renderWeight(); } };
 $("wt-goal-save").onclick = () => {
@@ -2713,8 +3090,24 @@ function openExDetail(name) {
 $("ed-close").onclick = () => { $("ex-detail").hidden = true; };
 
 // Progress
+let pgDays = 30;
 function renderProgress() {
-  $("st-workouts").textContent = S.h.length;
+  const per = $("pg-per");
+  per.innerHTML = "";
+  [["Месяц", 30], ["3 мес", 90], ["Всё", 0]].forEach(([lab, d]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = pgDays === d ? "on" : "";
+    b.textContent = lab;
+    b.setAttribute("aria-pressed", pgDays === d);
+    b.onclick = () => { pgDays = d; renderProgress(); };
+    per.appendChild(b);
+  });
+  mfDays = pgDays;
+  const pFrom = pgDays ? Date.now() - pgDays * 864e5 : 0;
+  const inP = S.h.filter(h => new Date(h.t).getTime() >= pFrom);
+  $("st-workouts").textContent = inP.length;
+  $("st-workouts-l").textContent = plural(inP.length, "тренировка", "тренировки", "тренировок");
 
   // streak: workouts in a row, pause between sessions up to 5 days
   const ds = [...new Set(S.h.map(h => new Date(h.t).toDateString()))].map(x => new Date(x)).sort((a, b) => b - a);
@@ -2730,15 +3123,20 @@ function renderProgress() {
 
   // volume
   let vol = 0;
-  S.h.forEach(h => h.e.forEach(x => x[1].forEach(t => {
-    if (t[2] && t[0] && t[1]) vol += (+t[0]) * (+t[1]);
+  inP.forEach(h => h.e.forEach(x => x[1].forEach(t => {
+    if (t[2] && +t[0] > 0 && +t[1] > 0) vol += (+t[0]) * (+t[1]);
   })));
-  $("st-volume").textContent = vol > 1000 ? (vol / 1000).toFixed(1) + "k" : Math.round(vol);
-  $("st-hint").hidden = !(S.h.length && vol === 0);
+  $("st-volume").textContent = vol ? fmtT(vol) : "0";
+  $("st-hint").hidden = !(inP.length && vol === 0);
 
-  // PRs
+  // PRs in period, all-time note
   const best = R();
-  $("st-prs").textContent = Object.keys(best).length;
+  const prP = inP.reduce((a, h) => a + prOf(h), 0), prAll = S.h.reduce((a, h) => a + prOf(h), 0);
+  $("st-prs").textContent = prP;
+  $("st-prs-l").textContent = plural(prP, "рекорд", "рекорда", "рекордов");
+  $("st-note").textContent = (pgDays ? "За " + (pgDays === 30 ? "последние 30 дней" : "последние 90 дней") + ". " : "") + "Всего: " + S.h.length + " " + plural(S.h.length, "тренировка", "тренировки", "тренировок") + ", " + prAll + " " + plural(prAll, "рекорд", "рекорда", "рекордов") + ".";
+  renderStrengthList(pFrom);
+  renderRecovery();
   renderMuscleFocus();
   renderStrength();
   renderWeight();
