@@ -1023,6 +1023,30 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 .ph-card.big .ph-row{grid-template-columns:1fr}
 .ph-card.big .ph-row img{aspect-ratio:auto;cursor:zoom-out}
 .ph-src{font-size:11px;color:var(--mute);margin-top:8px}
+/* start ⇄ finish loop: hold, glide, hold, glide back */
+.ph-tip{font-size:12px;font-weight:600;color:var(--mute);margin-left:6px}
+.ph-anim{position:relative;margin-top:8px;border-radius:14px;overflow:hidden;aspect-ratio:3/2;background:var(--line);cursor:pointer}
+.ph-anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph-anim .f0{animation:phZoom 3.6s ease-in-out infinite}
+.ph-anim .f1{opacity:0;animation:phX 3.6s infinite,phZoom 3.6s ease-in-out infinite}
+@keyframes phX{0%,22%{opacity:0;animation-timing-function:cubic-bezier(.65,0,.35,1)}44%,72%{opacity:1;animation-timing-function:cubic-bezier(.65,0,.35,1)}94%,100%{opacity:0}}
+@keyframes phZoom{0%,100%{transform:scale(1.02)}50%{transform:scale(1.06)}}
+.ph-lab{position:absolute;left:10px;bottom:12px;display:flex;gap:6px}
+.ph-lab span{font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.55);padding:3px 9px;border-radius:999px}
+.ph-lab .l0{animation:phL0 3.6s infinite}
+@keyframes phL0{0%,22%{opacity:1}44%,72%{opacity:.35}94%,100%{opacity:1}}
+.ph-lab .l1{animation:phL1 3.6s infinite}
+@keyframes phL1{0%,22%{opacity:.35}44%,72%{opacity:1}94%,100%{opacity:.35}}
+.ph-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.25)}
+.ph-bar i{display:block;height:100%;width:100%;background:var(--acc-fg);transform-origin:left;animation:phBar 3.6s linear infinite}
+@keyframes phBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.ph-pause{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6);opacity:0;transition:opacity .2s;pointer-events:none}
+.ph-anim.paused *{animation-play-state:paused!important}
+.ph-anim.paused .ph-pause{opacity:.9}
+.ph-anim.show0 .f1{animation:none;opacity:0}.ph-anim.show1 .f1{animation:none;opacity:1}
+.ph-anim.show0 .ph-pause,.ph-anim.show1 .ph-pause{opacity:0}
+.ph-thumbs{grid-template-columns:1fr 1fr}
+.ph-thumbs img{aspect-ratio:3/2!important;cursor:pointer!important}
 
 /* telegram: the app scrolls inside its own container, so Telegram never mistakes a scroll for a swipe to close */
 html:has(body.tg){height:100%;overflow:hidden}
@@ -3731,10 +3755,18 @@ function openExDetail(name) {
   if (ph) {
     const pc = document.createElement("div");
     pc.className = "card home-card ph-card";
-    pc.innerHTML = '<div class="hc-title">Как выглядит</div><div class="ph-row">' +
-      [0, 1].map(k => '<figure><img src="img/ex/' + ph + '-' + k + '.jpg" alt="' + homeEsc(name) + ': ' + (k ? "конечное" : "начальное") + ' положение" loading="lazy" decoding="async"><figcaption>' + (k ? "Финиш" : "Старт") + '</figcaption></figure>').join("") +
+    const src = k => "img/ex/" + ph + "-" + k + ".jpg", alt = k => homeEsc(name) + ": " + (k ? "конечное" : "начальное") + " положение";
+    const anim = MOTION_OK();
+    pc.innerHTML = '<div class="hc-title">Как выглядит' + (anim ? ' <span class="ph-tip">нажми — пауза</span>' : '') + '</div>' +
+      (anim ? '<div class="ph-anim" role="img" aria-label="Движение: ' + homeEsc(name) + '"><img class="f0" src="' + src(0) + '" alt="" decoding="async"><img class="f1" src="' + src(1) + '" alt="" decoding="async">' +
+        '<div class="ph-lab"><span class="l0">Старт</span><span class="l1">Финиш</span></div><div class="ph-bar"><i></i></div><div class="ph-pause" aria-hidden="true">❚❚</div></div>' : '') +
+      '<div class="ph-row' + (anim ? ' ph-thumbs' : '') + '">' +
+      [0, 1].map(k => '<figure><img src="' + src(k) + '" alt="' + alt(k) + '" loading="lazy" decoding="async"><figcaption>' + (k ? "Финиш" : "Старт") + '</figcaption></figure>').join("") +
       '</div><div class="ph-src">Фото: free-exercise-db, публичное достояние</div>';
-    pc.querySelectorAll && pc.querySelectorAll("img").forEach(im => { im.onerror = () => { pc.hidden = true; }; im.onclick = () => pc.classList.toggle("big"); });
+    pc.querySelectorAll("img").forEach(im => { im.onerror = () => { pc.hidden = true; }; });
+    pc.querySelectorAll(".ph-row img").forEach((im, k) => { im.onclick = () => { const a = pc.querySelector(".ph-anim"); if (a) { a.classList.add("paused", "show" + k); a.classList.remove("show" + (1 - k)); } else pc.classList.toggle("big"); }; });
+    const pa = pc.querySelector(".ph-anim");
+    if (pa) pa.onclick = () => { pa.classList.remove("show0", "show1"); pa.classList.toggle("paused"); };
     box.appendChild(pc);
   }
   const an = techAnim(name);
