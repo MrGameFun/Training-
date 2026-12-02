@@ -818,6 +818,10 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 .ex-goal b{color:var(--acc-fg)}
 .ex-goal .mute{color:var(--mute);font-size:13px}
 .ex-goal .up{font-style:normal;color:var(--acc-fg);font-weight:800}
+.ex-goal .up.dn{color:#d97706}
+.ex-goal .why{flex-basis:100%;font-size:13px;color:var(--mute);line-height:1.35}
+.ex-goal .why.warn{color:#d97706}
+.ex-goal .why .link{font-size:13px;padding:0;font-weight:700}
 .wu{margin:0 0 12px}
 .wu-lab{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
 .wu-row{display:flex;gap:6px}
@@ -1665,15 +1669,45 @@ const L = (id, nm) => {
   }
   return null;
 };
-const G = (id, nm, pl) => {
-  const ls = L(id, nm);
+// last k sessions of an exercise (newest first), each = its sets
+const LS = (nm, k) => {
+  const out = [];
+  for (let j = S.h.length - 1; j >= 0 && out.length < k; j--) {
+    const x = S.h[j].e.find(y => y[0] === nm);
+    if (x && x[1].some(t => t[2] && +t[0] > 0)) out.push(x[1]);
+  }
+  return out;
+};
+// Weight picker for today (double progression):
+//  up    — every set reached the top of the rep range → add weight
+//  push  — same weight, finish all sets to the top of the range
+//  hold  — last time fell short of the bottom of the range → keep weight
+//  down  — fell short twice in a row on the same weight → drop ~10% and build back
+const Q = (nm, pl) => {
+  const ss = LS(nm, 2), ls = ss[0];
   if (!ls) return null;
   const p = P(pl), mx = Math.max(...ls.map(t => +t[0] || 0));
   if (!mx) return null;
-  const ok = p.hi && ls.length >= p.n && ls.every(t => t[2] && +t[1] >= p.hi);
-  const inc = /Присед|Становая|Румынская/.test(nm) ? 5 : 2.5;
-  return { w: ok ? mx + inc : mx, up: ok };
+  const inc = /Присед|Становая|Румынская|Жим ногами|Гакк/.test(nm) ? 5 : 2.5;
+  const done = ls.filter(t => t[2] && +t[0] > 0), work = done.filter(t => +t[0] === mx);
+  if (!p.hi) return { w: mx, r: Math.max(...work.map(t => +t[1] || 0)) || p.lo, kind: "push", why: "" };
+  const reps = work.map(t => +t[1] || 0), was = reps.join(", ");
+  if (ls.length >= p.n && ls.every(t => t[2] && +t[1] >= p.hi))
+    return { w: mx + inc, r: p.lo, kind: "up", why: "В прошлый раз все подходы по " + p.hi + "+ — добавляем " + fmtKg(inc) + " кг" };
+  const fails = n => n.filter(r => r < p.lo).length * 2 >= n.length && n.some(r => r < p.lo);
+  if (fails(reps)) {
+    const pv = ss[1], pmx = pv ? Math.max(...pv.map(t => +t[0] || 0)) : 0;
+    const prevFail = pv && pmx === mx && fails(pv.filter(t => t[2] && +t[0] === mx).map(t => +t[1] || 0));
+    if (prevFail) {
+      const dw = Math.min(mx - inc, r25(mx * 0.9));
+      if (dw > 0) return { w: dw, r: p.lo, kind: "down", why: "Два раза подряд не вышло " + p.lo + " повторов на " + fmtKg(mx) + " кг — сбросим вес и наберём заново" };
+    }
+    return { w: mx, r: p.lo, kind: "hold", why: "В прошлый раз вышло " + was + " — держим " + fmtKg(mx) + " кг, цель " + p.lo + "+ в каждом подходе" };
+  }
+  if (Math.min(...reps) >= p.hi) return { w: mx, r: p.hi, kind: "push", why: "Повторы есть, теперь сделай все " + p.n + " " + plural(p.n, "подход", "подхода", "подходов") + " по " + p.hi + " — и вес вырастет" };
+  return { w: mx, r: Math.min(p.hi, Math.max(p.lo, Math.min(...reps) + 1)), kind: "push", why: "Было " + was + ". Добей все подходы до " + p.hi + " — и вес вырастет" };
 };
+const G = (id, nm, pl) => { const q = Q(nm, pl); return q ? { w: q.w, up: q.kind === "up", down: q.kind === "down" } : null; };
 const R = () => {
   const b = {};
   S.h.forEach(h => h.e.forEach(x => x[1].forEach(t => {
@@ -2095,21 +2129,24 @@ function calName(date) {
 const SHOW_READY_LINE = false; // readiness lives in Progress now
 // Coach: tips computed from history, weight and goal
 const r25 = v => Math.round(v / 2.5) * 2.5;
+// stalled lift: no 1RM growth over the last 3 sessions → its working weight, else 0
+function stallOf(nm, pts, now) {
+  if (!pts || pts.length < 4 || (S.adj && S.adj[nm])) return 0;
+  const last3 = pts.slice(-3), ref = pts[pts.length - 4];
+  if (now - last3[2].d.getTime() > 21 * 864e5) return 0;
+  if (Math.max(...last3.map(p => p.e)) > ref.e + 0.5) return 0;
+  let mw = 0;
+  for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x) { x[1].forEach(t => { if (t[2] && +t[0] > mw) mw = +t[0]; }); if (mw) break; } }
+  return mw >= 10 ? mw : 0;
+}
 function coachTips() {
   const tips = [], now = Date.now();
   const m = strengthSeries();
   // 1. stalled lifts: no growth over the last 3 sessions
   const stalls = [];
   Object.keys(m).forEach(nm => {
-    const pts = m[nm];
-    if (pts.length < 4 || (S.adj && S.adj[nm])) return;
-    const last3 = pts.slice(-3), ref = pts[pts.length - 4];
-    if (now - last3[2].d.getTime() > 21 * 864e5) return;
-    if (Math.max(...last3.map(p => p.e)) > ref.e + 0.5) return;
-    let mw = 0;
-    for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x) { x[1].forEach(t => { if (t[2] && +t[0] > mw) mw = +t[0]; }); if (mw) break; } }
-    if (mw < 10) return;
-    stalls.push({ nm, mw, basic: LIBMAP[nm] && LIBMAP[nm].k === "b" ? 1 : 0 });
+    const mw = stallOf(nm, m[nm], now);
+    if (mw) stalls.push({ nm, mw, basic: LIBMAP[nm] && LIBMAP[nm].k === "b" ? 1 : 0 });
   });
   stalls.sort((a, b) => b.basic - a.basic || b.mw - a.mw);
   if (stalls.length) {
@@ -2404,14 +2441,20 @@ function renderActive() {
   const altKey = w.id + ":" + curEx;
   const nm = S.alt[altKey] || original;
   const p = P(ex[1]);
-  const g = G(w.id, nm, ex[1]);
+  const q = Q(nm, ex[1]), g = q ? { w: q.w, up: q.kind === "up" } : null;
   const ls = L(w.id, nm);
   const prevBest = ls ? ls.filter(t => t[2] && +t[0] > 0).sort((a, b) => (+b[0]) - (+a[0]) || (+b[1]) - (+a[1]))[0] : null;
   const adj = S.adj && S.adj[nm];
   const tw = adj ? adj.w : g ? g.w : prevBest ? +prevBest[0] : 0;
-  const tr = adj ? adj.r : g && g.up ? p.lo : prevBest ? Math.min(p.hi || 99, Math.max(p.lo, +prevBest[1] + (+prevBest[1] < (p.hi || 0) ? 1 : 0))) : p.lo;
-  const sugW = j => adj ? adj.w : g && g.up ? g.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
-  const sugR = j => adj ? adj.r : g && g.up ? p.lo : (ls && ls[j] && +ls[j][1] ? ls[j][1] : (p.lo || ""));
+  const tr = adj ? adj.r : q ? q.r : p.lo;
+  // in-session autoregulation: a clearly failed set (2+ reps short of the range) → lighten the next ones
+  let light = 0;
+  if (!adj && p.lo) for (let j = p.n - 1; j >= 0; j--) {
+    const t = S.s[w.id + ":" + curEx + ":" + j];
+    if (t && t.d) { const tw0 = +t.w || tw, tr0 = +t.r || 0; if (tw0 > 0 && tr0 && tr0 <= p.lo - 2) light = Math.max(2.5, r25(tw0 * 0.93)); if (light >= tw0) light = 0; break; }
+  }
+  const sugW = j => light ? light : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
+  const sugR = j => adj ? adj.r : q && q.kind !== "push" ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (p.lo || ""));
 
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
@@ -2452,16 +2495,21 @@ function renderActive() {
   const eg = $("ex-goal");
   if (tw) {
     eg.hidden = false;
-    eg.innerHTML = '<span>' + (adj ? "Разгрузка" : "Цель") + ': <b>' + fmtKg(tw) + ' кг × ' + tr + '</b>' + (!adj && g && g.up ? ' <i class="up">↑</i>' : '') + '</span>' +
+    const stall = !adj && q && q.kind !== "up" ? stallOf(nm, strengthSeries()[nm], Date.now()) : 0;
+    eg.innerHTML = '<span>' + (adj ? "Разгрузка" : "Цель") + ': <b>' + fmtKg(tw) + ' кг × ' + (p.hi && !adj && q && q.kind !== "down" && q.kind !== "up" && tr < p.hi ? tr + "–" + p.hi : tr + (p.hi > tr && !adj ? "+" : "")) + '</b>' + (!adj && q && q.kind === "up" ? ' <i class="up">↑</i>' : !adj && q && q.kind === "down" ? ' <i class="up dn">↓</i>' : '') + '</span>' +
       (adj ? '<span class="mute">ещё ' + adj.n + ' ' + plural(adj.n, "тренировка", "тренировки", "тренировок") + ', потом прежний вес</span>' : '') +
-      (!adj && prevBest ? '<span class="mute">прошлый раз ' + fmtKg(+prevBest[0]) + ' × ' + prevBest[1] + '</span>' : '');
+      (!adj && prevBest ? '<span class="mute">прошлый раз ' + fmtKg(+prevBest[0]) + ' × ' + prevBest[1] + '</span>' : '') +
+      (!adj && q && q.why ? '<span class="why">' + homeEsc(q.why) + '</span>' : '') +
+      (light ? '<span class="why warn">Подход вышел тяжёлым — следующий можно облегчить до ' + fmtKg(light) + ' кг</span>' : '') +
+      (stall ? '<span class="why warn">Вес стоит на месте 3 тренировки. <button class="link" id="eg-deload" type="button">Сделать разгрузку</button></span>' : '');
+    if (stall) $("eg-deload").onclick = () => { S.adj = S.adj || {}; S.adj[nm] = { w: Math.max(2.5, r25(stall * 0.9)), r: 6, n: 2 }; save(); renderActive(); };
   } else {
     eg.hidden = false;
     eg.innerHTML = '<span class="mute">Первый раз: подбери рабочий вес, приложение запомнит его.</span>';
   }
 
   // warm-up sets for heavy barbell lifts (bar 20 kg)
-  const wu = $("wu-block"), r25 = v => Math.round(v / 2.5) * 2.5;
+  const wu = $("wu-block");
   let wsets = [];
   if (tw >= 40 && (/штанг|^Становая|^Румынская/i.test(nm)) && !/гантел/i.test(nm)) {
     [[20, 10], [r25(tw * 0.5), 5], [r25(tw * 0.7), 3]].forEach(x => { if (x[0] >= 20 && x[0] < tw && !wsets.some(y => y[0] === x[0])) wsets.push(x); });
