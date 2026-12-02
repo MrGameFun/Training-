@@ -983,6 +983,42 @@ body.tg .header{padding-top:4px}
 .rc-v{font-weight:700;color:var(--acc-fg);font-variant-numeric:tabular-nums}
 .rc-d{font-size:12px;color:var(--mute);min-width:46px;text-align:right}
 .rc-more{display:block;margin:10px auto 0;font-size:14px}
+
+/* schedule + onboarding */
+.sched-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.sched-row b{font-size:15px;line-height:1.3}
+.invite{width:100%;margin:4px 0 20px}
+#onb{position:fixed;inset:0;z-index:400;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));max-width:480px;margin:0 auto}
+.onb-top{display:flex;justify-content:space-between;align-items:center;min-height:36px}
+.onb-dots{display:flex;gap:6px}
+.onb-dots i{width:22px;height:6px;border-radius:3px;background:var(--line)}
+.onb-dots i.on{background:var(--acc-fg)}
+.onb-dots i.done{background:var(--acc)}
+.onb-body{flex:1;overflow-y:auto;padding:18px 2px}
+.onb-hero{display:flex;justify-content:center;margin:24px 0 18px}
+.onb-hero .brand-plate{width:72px;height:72px}
+.onb-hero .brand-w b{font-size:36px}
+.onb-hero.big{font-size:44px;font-weight:900;color:var(--acc-fg)}
+.onb-h{font-size:24px;font-weight:800;line-height:1.2;margin:0 0 12px}
+.onb-p{font-size:15px;line-height:1.5;color:var(--mute);margin:0 0 12px}
+.onb-seg{width:100%;margin:0 0 16px}
+.onb-seg button{flex:1;height:40px}
+.chips7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.chips7 button{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.chips7 button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.onb-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 14px;margin-bottom:14px}
+.stp2{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:15px}
+.stp2+.stp2{border-top:1px solid var(--line)}
+.stp2 div{display:flex;align-items:center;gap:12px}
+.stp2 button{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:20px;font-weight:700}
+.stp2 b{min-width:24px;text-align:center;font-size:18px}
+.onb-l{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute);margin-bottom:14px}
+.onb-l input{height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;color:var(--ink)}
+.onb-prev{font-size:14px;color:var(--mute);line-height:1.5;background:var(--card);border-radius:12px;padding:10px 12px}
+.onb-prev b{color:var(--ink)}
+.onb-foot{display:flex;gap:10px}
+.onb-foot .btn.pri{flex:2}
+.cs-c.work{font-size:12px}
 </style>
 </head>
 <body>
@@ -1278,14 +1314,13 @@ body.tg .header{padding-top:4px}
       <div class="result" id="maxResult"></div>
     </div>
 
-    <div class="section-title">Календарь 3/3</div>
+    <div class="section-title">Мой график</div>
     <div class="card">
-      <p class="hint">Укажи первый день трёхдневного отдыха. Тренировки в 1-й и 3-й дни.</p>
-      <div class="fields">
-        <label>Дата первого выходного<input type="date" id="firstOff"></label>
-      </div>
+      <div class="sched-row"><b id="sched-sum">График не задан</b><button class="btn-sm" id="sched-edit" type="button">Изменить</button></div>
       <div class="result" id="calendarResult"></div>
     </div>
+
+    <button class="btn pri invite" id="invite-btn" type="button">Пригласить друга</button>
 
     <div class="section-title">Резервная копия</div>
     <div class="card">
@@ -1331,6 +1366,11 @@ body.tg .header{padding-top:4px}
 </nav>
 
 <datalist id="lib-names"></datalist>
+<div id="onb" hidden role="dialog" aria-modal="true" aria-label="Настройка IronLog">
+  <div class="onb-top"><div class="onb-dots" id="onb-dots"></div><button class="link" id="onb-skip" type="button">Пропустить</button></div>
+  <div class="onb-body" id="onb-body"></div>
+  <div class="onb-foot"><button class="btn" id="onb-back" type="button">Назад</button><button class="btn pri" id="onb-next" type="button">Дальше</button></div>
+</div>
 <div id="ex-detail" hidden>
   <div class="lib-head"><b id="ed-title"></b><button class="btn-sm" id="ed-close" type="button">Закрыть</button></div>
   <div id="ed-body"></div>
@@ -1651,22 +1691,13 @@ function legacyNext() {
 }
 
 function nextTrainLabel() {
-  const v = S.firstOff;
-  if (!v) return "Следующая тренировка";
-  const a = v.split("-").map(Number), s = new Date(a[0], a[1] - 1, a[2]);
-  if (isNaN(s.getTime())) return "Следующая тренировка";
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const gone = Math.round((today - s) / 864e5);
-  if (gone > 6) s.setDate(s.getDate() + Math.floor(gone / 6) * 6 - 6);
+  if (!sched()) return "Следующая тренировка";
+  const today = dayOnly(new Date());
   const doneToday = S.h.some(h => new Date(h.t).toDateString() === today.toDateString());
-  for (let d = 0; d < 90; d++) {
-    const off = d % 6; if (off !== 0 && off !== 2) continue;
-    const date = new Date(s); date.setDate(s.getDate() + d);
-    if (date < today || (doneToday && +date === +today)) continue;
-    const diff = Math.round((date - today) / 864e5);
-    return diff === 0 ? "Сегодня" : diff === 1 ? "Завтра" : "Ближайшая · " + date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
-  }
-  return "Следующая тренировка";
+  const list = nextGymDates(3, today).filter(d => !(doneToday && +d === +today));
+  if (!list.length) return "Следующая тренировка";
+  const diff = Math.round((list[0] - today) / 864e5);
+  return diff === 0 ? "Сегодня" : diff === 1 ? "Завтра" : "Ближайшая · " + list[0].toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
 }
 
 const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return (x === 1 && y !== 11) ? a : (x >= 2 && x <= 4 && (y < 12 || y > 14)) ? b : c; };
@@ -1692,26 +1723,24 @@ function prMap() {
 }
 const prOf = h => prMap().get(h) || 0;
 function cycleData() {
-  const s = parseOff();
-  if (!s) return null;
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const g = Math.round((t0 - s) / 864e5);
-  if (g < 0) return null;
-  const k = Math.floor(g / 6), start = new Date(s); start.setDate(s.getDate() + k * 6);
-  const end = new Date(start); end.setDate(start.getDate() + 6);
+  const di = dayInfo(new Date());
+  if (!di) return null;
+  const sc = di.sc, need = Math.max(1, sc.gym.length), an = schedAnchor(sc);
+  const start = di.start, end = new Date(start); end.setDate(start.getDate() + di.len);
   let w = 0, sets = 0;
   S.h.forEach(h => { const x = new Date(h.t); if (x >= start && x < end) { w++; h.e.forEach(e => e[1].forEach(t => { if (t[2]) sets++; })); } });
   const rot = ROT.map(id => W.find(x => x.id === id)).filter(Boolean), pool = rot.length ? rot : W.slice(0, 2);
   const total = pool.reduce((a, x) => a + x.e.reduce((b, e) => b + P(e[1]).n, 0), 0);
-  const target = Math.max(1, Math.round(total / Math.max(1, pool.length)) * 2);
+  const target = Math.max(1, Math.round(total / Math.max(1, pool.length)) * need);
   const counts = {};
-  S.h.forEach(h => { const d = new Date(h.t); d.setHours(0, 0, 0, 0); const kk = Math.floor(Math.round((d - s) / 864e5) / 6); counts[kk] = (counts[kk] || 0) + 1; });
-  let chain = (counts[k] || 0) >= 2 ? 1 : 0;
-  for (let j = k - 1; (counts[j] || 0) >= 2; j--) chain++;
+  S.h.forEach(h => { const kk = Math.floor(Math.round((dayOnly(new Date(h.t)) - an) / 864e5) / di.len); counts[kk] = (counts[kk] || 0) + 1; });
+  const k = di.k;
+  let chain = (counts[k] || 0) >= need ? 1 : 0;
+  for (let j = k - 1; (counts[j] || 0) >= need; j--) chain++;
   let best = 0, run = 0;
   const keys = Object.keys(counts).map(Number).sort((a, b) => a - b);
-  if (keys.length) for (let j = keys[0]; j <= Math.max(k, keys[keys.length - 1]); j++) { if ((counts[j] || 0) >= 2) { run++; best = Math.max(best, run); } else if (j < k) run = 0; }
-  return { w, sets, target, day: g - k * 6 + 1, chain, best };
+  if (keys.length) for (let j = keys[0]; j <= Math.max(k, keys[keys.length - 1]); j++) { if ((counts[j] || 0) >= need) { run++; best = Math.max(best, run); } else if (j < k) run = 0; }
+  return { w, sets, target, day: di.pos + 1, len: di.len, need, chain, best, start };
 }
 function ringsSVG(c) {
   const ring = (r, frac, color, sw) => {
@@ -1719,27 +1748,27 @@ function ringsSVG(c) {
     return '<circle cx="60" cy="60" r="' + r + '" fill="none" stroke-width="' + sw + '" style="stroke:var(--line)"/>' +
       '<circle class="ring" cx="60" cy="60" r="' + r + '" fill="none" stroke-width="' + sw + '" stroke-linecap="round" stroke-dasharray="' + len + '" transform="rotate(-90 60 60)" style="stroke:' + color + ';stroke-dashoffset:' + (L * (1 - f)).toFixed(1) + ';--full:' + len + '"/>';
   };
-  return '<svg viewBox="0 0 120 120" role="img" aria-label="Кольца цикла">' + ring(52, c.day / 6, "var(--mute)", 6) + ring(40, c.w / 2, "var(--acc-fg)", 8) + ring(27, c.sets / c.target, "#F59E0B", 8) +
-    '<text x="60" y="65" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">' + c.w + '/2</text></svg>';
+  return '<svg viewBox="0 0 120 120" role="img" aria-label="Кольца цикла">' + ring(52, c.day / c.len, "var(--mute)", 6) + ring(40, c.w / c.need, "var(--acc-fg)", 8) + ring(27, c.sets / c.target, "#F59E0B", 8) +
+    '<text x="60" y="65" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">' + c.w + '/' + c.need + '</text></svg>';
 }
 function cycleHTML() {
-  const s = parseOff(), c = cycleData();
-  if (!s || !c) return "";
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const start = new Date(t0); start.setDate(t0.getDate() - (c.day - 1));
+  const c = cycleData();
+  if (!c) return "";
+  const t0 = dayOnly(new Date());
   const done = new Set(S.h.map(h => new Date(h.t).toDateString()));
+  const WD = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
   let cells = "";
-  for (let i = 0; i < 6; i++) {
-    const d = new Date(start); d.setDate(start.getDate() + i);
-    const gym = i === 0 || i === 2, isDone = done.has(d.toDateString()), isToday = +d === +t0;
-    const lab = gym ? "Зал" : i === 1 ? "Отдых" : "Работа";
-    let cls = "cs-c " + (gym ? "gym" : i === 1 ? "rest" : "work");
+  for (let i = 0; i < c.len; i++) {
+    const d = new Date(c.start); d.setDate(c.start.getDate() + i);
+    const di = dayInfo(d), gym = di.kind === "gym", isDone = done.has(d.toDateString()), isToday = +d === +t0;
+    const lab = c.len === 7 ? WD[d.getDay()] : gym ? "Зал" : di.kind === "rest" ? "Отдых" : "Работа";
+    let cls = "cs-c " + di.kind;
     if (isDone) cls += " done"; else if (gym && d < t0) cls += " miss";
     if (isToday) cls += " now";
-    cells += '<div class="cs-d" title="' + d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }) + '"><div class="' + cls + '">' + (isDone ? "✓" : d.getDate()) + '</div><span>' + (isToday ? "Сегодня" : lab) + '</span></div>';
+    cells += '<div class="cs-d" title="' + d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }) + '"><div class="' + cls + '">' + (isDone ? "✓" : d.getDate()) + '</div><span>' + (isToday ? "Сег." : lab) + '</span></div>';
   }
-  const foot = c.w >= 2 ? '<b class="ok">План цикла выполнен ✓</b>' : c.w + " из 2 тренировок";
-  return '<div class="cs-head"><div class="hc-title">Цикл 3/3</div><span>день ' + c.day + ' из 6</span></div><div class="cs">' + cells + '</div>' +
+  const foot = c.w >= c.need ? '<b class="ok">План выполнен ✓</b>' : c.w + " из " + c.need + " " + plural(c.need, "тренировки", "тренировок", "тренировок");
+  return '<div class="cs-head"><div class="hc-title">' + schedTitle() + '</div><span>день ' + c.day + ' из ' + c.len + '</span></div><div class="cs" style="grid-template-columns:repeat(' + c.len + ',minmax(0,1fr))">' + cells + '</div>' +
     '<div class="cs-foot">' + foot + (c.chain ? ' · ' + ICON.flame + ' ' + c.chain + " " + plural(c.chain, "цикл", "цикла", "циклов") + " подряд" : "") + '</div>';
 }
 function renderCycle() {
@@ -1751,9 +1780,9 @@ function renderCycleRings() {
   const c = cycleData(), box = $("cyc");
   box.hidden = !c;
   if (!c) return;
-  box.innerHTML = '<div class="cy"><div class="cy-rings">' + ringsSVG(c) + '</div><div class="cy-info"><div class="hc-title">Цикл 3/3</div>' +
-    '<div class="cy-row"><i style="background:var(--mute)"></i>День цикла<span>' + c.day + ' из 6</span></div>' +
-    '<div class="cy-row"><i style="background:var(--acc-fg)"></i>Тренировки<span>' + c.w + ' из 2</span></div>' +
+  box.innerHTML = '<div class="cy"><div class="cy-rings">' + ringsSVG(c) + '</div><div class="cy-info"><div class="hc-title">' + schedTitle() + '</div>' +
+    '<div class="cy-row"><i style="background:var(--mute)"></i>' + (c.len === 7 && sched().mode === "week" ? "День недели" : "День цикла") + '<span>' + c.day + ' из ' + c.len + '</span></div>' +
+    '<div class="cy-row"><i style="background:var(--acc-fg)"></i>Тренировки<span>' + c.w + ' из ' + c.need + '</span></div>' +
     '<div class="cy-row"><i style="background:#F59E0B"></i>Подходы<span>' + c.sets + ' из ' + c.target + '</span></div>' +
     '<div class="cy-chain">' + ICON.flame + (c.chain ? c.chain + " " + plural(c.chain, "цикл", "цикла", "циклов") + " подряд" : "Цепочка начнётся с первого полного цикла") + (c.best > c.chain ? " · рекорд " + c.best : "") + '</div></div></div>';
 }
@@ -1829,29 +1858,62 @@ function renderBalance(cnt, total) {
   box.innerHTML = s + notes + '<div class="bal-note">Период тот же, что в блоке «Мышечный фокус» выше. Чем ровнее фигура, тем равномернее нагрузка.</div>';
 }
 const homeEsc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-function parseOff() {
-  if (!S.firstOff) return null;
-  const a = S.firstOff.split("-").map(Number), s = new Date(a[0], a[1] - 1, a[2]);
-  return isNaN(s.getTime()) ? null : s;
+// Schedule. S.sched = { mode: "shift", work, off, gym: [offsets of off days], start: "YYYY-MM-DD" (first off day) }
+//                  or { mode: "week", gym: [0..6, Monday = 0] }. Older data had only S.firstOff (3/3, gym on 1st and 3rd off day).
+function sched() {
+  const sc = S.sched;
+  if (sc && sc.mode === "week" && Array.isArray(sc.gym) && sc.gym.length) return sc;
+  if (sc && sc.mode === "shift" && sc.work >= 1 && sc.off >= 1 && Array.isArray(sc.gym) && sc.gym.length && sc.start) return sc;
+  if (S.firstOff) return { mode: "shift", work: 3, off: 3, gym: [0, 2], start: S.firstOff };
+  return null;
 }
+const dayOnly = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const WEEK_ANCHOR = new Date(2024, 0, 1); // a Monday
+function schedAnchor(sc) {
+  if (sc.mode === "week") return WEEK_ANCHOR;
+  const a = String(sc.start).split("-").map(Number), d = new Date(a[0], a[1] - 1, a[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+const schedLen = sc => sc.mode === "week" ? 7 : sc.work + sc.off;
+// where a date sits in the schedule
+function dayInfo(date) {
+  const sc = sched(); if (!sc) return null;
+  const an = schedAnchor(sc); if (!an) return null;
+  const len = schedLen(sc), g = Math.round((dayOnly(date) - an) / 864e5);
+  const k = Math.floor(g / len), pos = g - k * len;
+  const start = new Date(an); start.setDate(an.getDate() + k * len);
+  let kind;
+  if (sc.mode === "week") kind = sc.gym.includes(pos) ? "gym" : "rest";
+  else kind = pos < sc.off ? (sc.gym.includes(pos) ? "gym" : "rest") : "work";
+  return { kind, pos, len, k, start, sc };
+}
+function parseOff() { const sc = sched(); return sc ? schedAnchor(sc) : null; }
 function planFor(date) {
-  const s = parseOff();
-  if (!s) return null;
-  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const g = Math.round((d - s) / 864e5);
-  if (g < 0) return null;
-  const off = g - Math.floor(g / 6) * 6;
-  return off === 0 ? "A" : off === 2 ? "B" : null;
+  const di = dayInfo(date);
+  if (!di || di.kind !== "gym") return null;
+  return di.sc.gym.slice().sort((a, b) => a - b).indexOf(di.pos) % 2 === 0 ? "A" : "B";
+}
+function schedTitle() {
+  const sc = sched(); if (!sc) return "Цикл";
+  return sc.mode === "week" ? "Неделя" : "Цикл " + sc.work + "/" + sc.off;
+}
+function schedSummary(sc) {
+  sc = sc || sched();
+  if (!sc) return "График не задан";
+  const WD = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
+  if (sc.mode === "week") return "Обычная неделя · зал: " + sc.gym.slice().sort((a, b) => a - b).map(i => WD[i]).join(", ");
+  const ord = sc.gym.slice().sort((a, b) => a - b).map(i => (i + 1) + "-й").join(" и ");
+  return "Смены " + sc.work + "/" + sc.off + " · зал в " + ord + " " + plural(sc.gym.length, "выходной", "выходные", "выходные");
+}
+function nextGymDates(n, from) {
+  const out = [], d = dayOnly(from || new Date());
+  for (let i = 0; i < 120 && out.length < n; i++) { const x = new Date(d); x.setDate(d.getDate() + i); const di = dayInfo(x); if (di && di.kind === "gym") out.push(x); }
+  return out;
 }
 function cycleInfo() {
-  const s = parseOff();
-  if (!s) return null;
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const g = Math.round((t0 - s) / 864e5);
-  if (g < 0) return null;
-  const start = new Date(s); start.setDate(s.getDate() + Math.floor(g / 6) * 6);
-  const end = new Date(start); end.setDate(start.getDate() + 6);
-  return { done: S.h.filter(h => { const x = new Date(h.t); return x >= start && x < end; }).length };
+  const di = dayInfo(new Date()); if (!di) return null;
+  const end = new Date(di.start); end.setDate(di.start.getDate() + di.len);
+  return { done: S.h.filter(h => { const x = new Date(h.t); return x >= di.start && x < end; }).length };
 }
 function resumeInfo() {
   const by = {};
@@ -2058,7 +2120,8 @@ function renderHome() {
     if (names.length) return label + ": сделано, " + names.join(", ");
     const pl = planFor(d);
     if (pl) { const w = plannedWorkout(d); return label + ": по плану " + (w ? w.n : "тренировка"); }
-    return S.firstOff ? label + ": день отдыха" : label;
+    const di = dayInfo(d);
+    return di ? label + (di.kind === "work" ? ": рабочий день" : ": день отдыха") : label;
   };
   for (let i = 0; i < 7; i++) {
     const d = new Date(today0); d.setDate(today0.getDate() - dayIdx + i);
@@ -2075,7 +2138,7 @@ function renderHome() {
     week.appendChild(el);
   }
   $("week-right").textContent = weekDone + " " + plural(weekDone, "тренировка", "тренировки", "тренировок");
-  info.textContent = S.firstOff ? infoFor(today0) : "Укажите дату первого выходного в профиле, чтобы видеть план недели.";
+  info.textContent = sched() ? infoFor(today0) : "Настройте свой график в профиле, чтобы видеть план недели.";
   renderCycleRings();
 
   // backup reminder
@@ -3493,52 +3556,29 @@ $("calcMax").onclick = () => {
 };
 
 function drawCalendar(silent) {
-  const input = $("firstOff"), out = $("calendarResult");
-  if (!input) return null;
-  if (!input.value) {
-    if (!silent) out.textContent = "Выбери дату первого выходного.";
-    return null;
-  }
-  const start = (() => {
-    const a = input.value.split("-").map(Number);
-    return new Date(a[0], a[1] - 1, a[2]);
-  })();
-  if (isNaN(start.getTime())) { if (!silent) out.textContent = "Проверь дату."; return null; }
-
-  const today = new Date(); today.setHours(0,0,0,0);
-  let s = new Date(start);
-  const gone = Math.round((today - s) / 864e5);
-  if (gone > 6) s.setDate(s.getDate() + Math.floor(gone / 6) * 6 - 6);
-
-  const cut = new Date(today); cut.setDate(cut.getDate() - 6);
+  const out = $("calendarResult"), sm = $("sched-sum");
+  if (sm) sm.textContent = schedSummary();
+  if (!sched()) { if (!silent && out) out.textContent = "Задай график, и здесь появятся ближайшие дни зала."; return null; }
+  const today = dayOnly(new Date()), from = new Date(today); from.setDate(today.getDate() - 6);
   const done = new Set(S.h.map(h => new Date(h.t).toDateString()));
-  const days = ["вс","пн","вт","ср","чт","пт","сб"];
-  const list = [];
-  for (let d = 0; d < 90 && list.length < 10; d++) {
-    const off = d % 6;
-    if (off !== 0 && off !== 2) continue;
-    const date = new Date(s); date.setDate(s.getDate() + d);
-    if (date < cut) continue;
-    list.push({ date, type: (Math.floor(d / 6) * 2 + (off ? 1 : 0)) % 2 === 0 ? "A" : "B" });
-  }
-  const nxt = list.find(x => x.date >= today);
-  if (!silent) {
+  const days = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+  const list = nextGymDates(10, from);
+  const nxt = list.find(x => x >= today);
+  if (!silent && out) {
     out.innerHTML = list.map(x => {
-      const ok = done.has(x.date.toDateString());
-      const past = x.date < today;
+      const ok = done.has(x.toDateString()), past = x < today;
       return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;${past && !ok ? "opacity:.55" : ""}">
-        <span>${x.date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })} · ${days[x.date.getDay()]}${ok ? " ✓" : ""}</span>
-        <b style="text-align:right">${homeEsc(calName(x.date))}</b>
+        <span>${x.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })} · ${days[x.getDay()]}${ok ? " ✓" : ""}</span>
+        <b style="text-align:right">${homeEsc(calName(x))}</b>
       </div>`;
     }).join("");
   }
-  return nxt ? nxt.type : null;
+  return nxt ? planFor(nxt) : null;
 }
+$("sched-edit").onclick = () => openSchedEditor(false);
+$("invite-btn").onclick = invite;
 
-$("firstOff").value = S.firstOff || "";
-$("firstOff").onchange = () => { S.firstOff = $("firstOff").value; save(); drawCalendar(); };
-
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -3557,7 +3597,8 @@ $("im").onclick = () => {
     if (Array.isArray(o.plan) && o.plan.length) { S.plan = o.plan; W = S.plan; }
     else if (o.plan === null) { S.plan = null; W = DEF; }
     if (o.alts) S.alts = o.alts;
-    if (o.firstOff) { S.firstOff = o.firstOff; $("firstOff").value = o.firstOff; }
+    if (o.firstOff) S.firstOff = o.firstOff;
+    if (o.sched) S.sched = o.sched;
     if (Array.isArray(o.wt)) S.wt = o.wt.filter(x => x && typeof x.d === "string" && isFinite(+x.kg));
     if (o.goal !== undefined) S.goal = (o.goal && isFinite(+o.goal.kg)) ? o.goal : null;
     if (o.accent) S.accent = o.accent;
@@ -3619,18 +3660,20 @@ function tgInit() {
   try { TG.cloud = !!(a.CloudStorage && a.isVersionAtLeast && a.isVersionAtLeast("6.9")); } catch (e) { TG.cloud = false; }
   if (TG.cloud) cloudPull();
   tgSyncNote();
+  if (!$("onb").hidden && ONB.steps[ONB.step] === "hello") onbRender();
 }
 let _tgBackShown = null, _tgConfirm = null;
 function tgBack() {
   const a = TG.app; if (!a) return;
-  const over = !$("ex-detail").hidden || !$("lib-panel").hidden;
+  const over = !$("ex-detail").hidden || !$("lib-panel").hidden || (!$("onb").hidden && ONB.only);
   const show = over || currentView !== "home";
   try { if (show !== _tgBackShown) { show ? a.BackButton.show() : a.BackButton.hide(); _tgBackShown = show; } } catch (e) {}
   const conf = currentView === "active";
   try { if (conf !== _tgConfirm) { conf ? a.enableClosingConfirmation() : a.disableClosingConfirmation(); _tgConfirm = conf; } } catch (e) {}
 }
 function tgBackPress() {
-  if (!$("ex-detail").hidden) $("ex-detail").hidden = true;
+  if (!$("onb").hidden && ONB.only) onbClose();
+  else if (!$("ex-detail").hidden) $("ex-detail").hidden = true;
   else if (!$("lib-panel").hidden) closeLib();
   else showView("home");
   tgBack();
@@ -3712,8 +3755,112 @@ function tgSyncNote() {
   el.textContent = TG.last ? "История хранится в облаке Telegram, последнее сохранение в " + new Date(TG.last).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + "." : "История хранится в облаке Telegram и доступна с любого телефона.";
 }
 
+// Onboarding for new users and the schedule editor (shared)
+const BOT_LINK = "https://t.me/IronGymLog_bot/app";
+function invite() {
+  const text = "Записываю тренировки в IronLog: веса с прошлого раза, рекорды и прогресс прямо в Telegram. Попробуй:";
+  try {
+    if (TG && TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(BOT_LINK) + "&text=" + encodeURIComponent(text)); return; }
+    if (navigator.share) { navigator.share({ title: "IronLog", text, url: BOT_LINK }).catch(() => {}); return; }
+    navigator.clipboard.writeText(text + " " + BOT_LINK).then(() => alert("Ссылка скопирована, отправь её другу."));
+  } catch (e) {}
+}
+const ONB = { step: 0, steps: [], draft: null, only: false };
+function tgName() { try { return (TG && TG.app && TG.app.initDataUnsafe && TG.app.initDataUnsafe.user && TG.app.initDataUnsafe.user.first_name) || ""; } catch (e) { return ""; } }
+function draftFrom(sc) {
+  sc = sc || sched();
+  if (sc && sc.mode === "week") return { mode: "week", gym: sc.gym.slice(), work: 3, off: 3, sgym: [0, 2], start: isoDay(new Date()) };
+  if (sc) return { mode: "shift", work: sc.work, off: sc.off, sgym: sc.gym.slice(), gym: [0, 2, 4], start: sc.start };
+  return { mode: "shift", work: 3, off: 3, sgym: [0, 2], gym: [0, 2, 4], start: isoDay(new Date()) };
+}
+function draftSched(d) { return d.mode === "week" ? { mode: "week", gym: d.gym.slice().sort((a, b) => a - b) } : { mode: "shift", work: d.work, off: d.off, gym: d.sgym.filter(i => i < d.off).sort((a, b) => a - b), start: d.start }; }
+function defaultShiftGym(off) { const g = []; for (let i = 0; i < off; i += 2) g.push(i); return g.slice(0, 3); }
+function onbOpen(only) {
+  ONB.only = !!only;
+  ONB.draft = draftFrom();
+  ONB.steps = only ? ["sched"] : ["hello", "sched", "body", "ready"];
+  ONB.step = 0;
+  $("onb").hidden = false;
+  onbRender();
+}
+function openSchedEditor() { onbOpen(true); }
+function onbClose() { $("onb").hidden = true; }
+function onbFinish() {
+  S.onb = 1;
+  save();
+  onbClose();
+  drawCalendar();
+  showView("home");
+}
+function onbRender() {
+  const st = ONB.steps[ONB.step], d = ONB.draft, body = $("onb-body");
+  $("onb-dots").innerHTML = ONB.steps.length > 1 ? ONB.steps.map((_, i) => '<i class="' + (i === ONB.step ? "on" : i < ONB.step ? "done" : "") + '"></i>').join("") : "";
+  $("onb-skip").hidden = ONB.only || st === "ready";
+  $("onb-back").textContent = ONB.step === 0 ? (ONB.only ? "Отмена" : "Назад") : "Назад";
+  $("onb-back").style.visibility = ONB.step === 0 && !ONB.only ? "hidden" : "visible";
+  $("onb-next").textContent = st === "ready" ? "Поехали" : ONB.only ? "Сохранить" : st === "hello" ? "Начать" : "Дальше";
+  if (st === "hello") {
+    const nm = tgName();
+    body.innerHTML = '<div class="onb-hero">' + $("view-home").querySelector(".brand").outerHTML + '</div>' +
+      '<h2 class="onb-h">' + (nm ? "Привет, " + homeEsc(nm) + "!" : "Привет!") + '</h2>' +
+      '<p class="onb-p">IronLog — дневник тренировок для зала. Подставляет веса с прошлого раза, считает рекорды и подсказывает, когда пора прибавить.</p>' +
+      '<p class="onb-p">Настроим под тебя за минуту: график, вес и цель.</p>';
+  } else if (st === "sched") {
+    const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+    let h = '<h2 class="onb-h">Когда ты ходишь в зал?</h2><div class="seg onb-seg"><button type="button" data-m="week" class="' + (d.mode === "week" ? "on" : "") + '">Обычная неделя</button><button type="button" data-m="shift" class="' + (d.mode === "shift" ? "on" : "") + '">Сменный график</button></div>';
+    if (d.mode === "week") {
+      h += '<p class="onb-p">Отметь дни, в которые тренируешься.</p><div class="chips7">' + WD.map((w, i) => '<button type="button" data-wd="' + i + '" class="' + (d.gym.includes(i) ? "on" : "") + '" aria-pressed="' + d.gym.includes(i) + '">' + w + '</button>').join("") + '</div>';
+    } else {
+      const st2 = (lab, key, v) => '<div class="stp2"><span>' + lab + '</span><div><button type="button" data-k="' + key + '" data-d="-1" aria-label="Меньше">−</button><b>' + v + '</b><button type="button" data-k="' + key + '" data-d="1" aria-label="Больше">+</button></div></div>';
+      h += '<div class="onb-card">' + st2("Рабочих дней подряд", "work", d.work) + st2("Выходных подряд", "off", d.off) + '</div>';
+      h += '<label class="onb-l">Первый день ближайших выходных<input type="date" id="onb-start" value="' + d.start + '"></label>';
+      h += '<p class="onb-p">В какие выходные идёшь в зал?</p><div class="chips7">' + Array.from({ length: d.off }, (_, i) => '<button type="button" data-og="' + i + '" class="' + (d.sgym.includes(i) ? "on" : "") + '" aria-pressed="' + d.sgym.includes(i) + '">' + (i + 1) + '-й</button>').join("") + '</div>';
+    }
+    const sc = draftSched(d), ok = sc.gym.length > 0, old = S.sched, oldF = S.firstOff;
+    let prev = "";
+    if (ok) { S.sched = sc; prev = nextGymDates(4).map(x => x.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "short" })).join(" · "); S.sched = old; S.firstOff = oldF; }
+    h += '<div class="onb-prev">' + (ok ? "Ближайшие тренировки: <b>" + prev + "</b>" : "Отметь хотя бы один день") + '</div>';
+    body.innerHTML = h;
+    body.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { d.mode = b.dataset.m; onbRender(); });
+    body.querySelectorAll("[data-wd]").forEach(b => b.onclick = () => { const i = +b.dataset.wd; d.gym = d.gym.includes(i) ? d.gym.filter(x => x !== i) : d.gym.concat(i); onbRender(); });
+    body.querySelectorAll("[data-og]").forEach(b => b.onclick = () => { const i = +b.dataset.og; d.sgym = d.sgym.includes(i) ? d.sgym.filter(x => x !== i) : d.sgym.concat(i); onbRender(); });
+    body.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k, v = Math.max(1, Math.min(14, d[k] + (+b.dataset.d))); d[k] = v; if (k === "off") d.sgym = defaultShiftGym(v); onbRender(); });
+    const si = $("onb-start"); if (si) si.onchange = () => { if (si.value) { d.start = si.value; onbRender(); } };
+    $("onb-next").disabled = !ok;
+    return;
+  } else if (st === "body") {
+    const last = S.wt.length ? S.wt[S.wt.length - 1].kg : "";
+    body.innerHTML = '<h2 class="onb-h">Вес и цель</h2><p class="onb-p">Можно пропустить. По весу приложение строит тренд и подсказывает, не уходит ли сила вместе с ним.</p>' +
+      '<label class="onb-l">Вес сейчас, кг<input type="number" inputmode="decimal" step="0.1" id="onb-w" value="' + last + '" placeholder="Например, 82"></label>' +
+      '<label class="onb-l">Цель, кг<input type="number" inputmode="decimal" step="0.1" id="onb-g" value="' + (S.goal ? S.goal.kg : "") + '" placeholder="Необязательно"></label><p class="hint" id="onb-msg"></p>';
+  } else if (st === "ready") {
+    const nx = getNextWorkout(), lb = nextTrainLabel();
+    body.innerHTML = '<div class="onb-hero big">✓</div><h2 class="onb-h">Готово!</h2>' +
+      '<div class="onb-card"><div class="hc-sub">' + homeEsc(lb) + '</div><div class="hc-title" style="margin-top:2px">' + homeEsc(nx.n) + '</div><div class="hc-sub" style="margin-top:4px">' + nx.e.length + ' ' + plural(nx.e.length, "упражнение", "упражнения", "упражнений") + '</div></div>' +
+      '<p class="onb-p">График можно поменять в Профиле → «Мой график».</p>' +
+      '<button class="btn invite" id="onb-invite" type="button">Пригласить друга</button>';
+    $("onb-invite").onclick = invite;
+  }
+  $("onb-next").disabled = false;
+}
+$("onb-next").onclick = () => {
+  const st = ONB.steps[ONB.step], d = ONB.draft;
+  if (st === "sched") { const sc = draftSched(d); if (!sc.gym.length) return; S.sched = sc; save(); if (ONB.only) { onbClose(); drawCalendar(); renderHome(); return; } }
+  if (st === "body") {
+    const w = $("onb-w").value, g = $("onb-g").value;
+    if (w && !addWeight(w, "", $("onb-msg"))) return;
+    if (g) { const gk = parseFloat(String(g).replace(",", ".")); if (isFinite(gk) && gk >= 30 && gk <= 300) { const cur = S.wt.length ? +S.wt[S.wt.length - 1].kg : gk; S.goal = { kg: gk, date: "", start: cur }; save(); } }
+  }
+  if (st === "ready") { onbFinish(); return; }
+  ONB.step++;
+  onbRender();
+};
+$("onb-back").onclick = () => { if (ONB.step === 0) { if (ONB.only) onbClose(); return; } ONB.step--; onbRender(); };
+$("onb-skip").onclick = () => onbFinish();
+
 // Init
 BOOTED = true;
+if (!S.onb && !sched()) onbOpen(false);
 tgLoad();
 drawCalendar();
 renderHome();
