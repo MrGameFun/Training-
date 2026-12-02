@@ -684,6 +684,105 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .rec-r b { display: block; font-size: 15px; font-weight: 700; }
 .rec-r span { color: var(--acc-fg); font-size: 12px; font-weight: 600; }
 .hc-row { align-items: center; }
+/* accents */
+:root[data-accent="blue"] { --acc: #1d4ed8; --acc-fg: #1d4ed8; --acc-soft: #e8eefc; }
+:root[data-accent="purple"] { --acc: #6d28d9; --acc-fg: #6d28d9; --acc-soft: #efe9fb; }
+:root[data-accent="orange"] { --acc: #c2410c; --acc-fg: #c2410c; --acc-soft: #fbece4; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="blue"] { --acc: #2563eb; --acc-fg: #60a5fa; --acc-soft: #14213d; }
+  :root:not([data-theme="light"])[data-accent="purple"] { --acc: #7c3aed; --acc-fg: #a78bfa; --acc-soft: #221a3d; }
+  :root:not([data-theme="light"])[data-accent="orange"] { --acc: #ea580c; --acc-fg: #fb923c; --acc-soft: #33200f; }
+  :root[data-oled="1"]:not([data-theme="light"]) { --bg: #000000; --card: #0b0d10; --line: #1c2127; }
+}
+:root[data-theme="dark"][data-accent="blue"] { --acc: #2563eb; --acc-fg: #60a5fa; --acc-soft: #14213d; }
+:root[data-theme="dark"][data-accent="purple"] { --acc: #7c3aed; --acc-fg: #a78bfa; --acc-soft: #221a3d; }
+:root[data-theme="dark"][data-accent="orange"] { --acc: #ea580c; --acc-fg: #fb923c; --acc-soft: #33200f; }
+:root[data-theme="dark"][data-oled="1"] { --bg: #000000; --card: #0b0d10; --line: #1c2127; }
+.swatches { display: flex; gap: 14px; margin-top: 12px; }
+.swatch { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px var(--line); }
+.swatch.on { border-color: var(--bg); box-shadow: 0 0 0 3px var(--ink); }
+/* cycle rings, recovery map, radar */
+.cy { display: flex; align-items: center; gap: 16px; }
+.cy-rings { flex: none; }
+.cy-rings svg { width: 112px; height: 112px; color: var(--ink); display: block; }
+.cy-info { flex: 1; min-width: 0; }
+.cy-row { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 6px; }
+.cy-row i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.cy-row span { margin-left: auto; color: var(--mute); font-size: 13px; }
+.cy-chain { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--acc-fg); display: flex; align-items: center; gap: 6px; }
+@keyframes ringfill { from { stroke-dashoffset: var(--full); } }
+.ring { animation: ringfill .9s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+.rm { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.rm-info { flex: 1; min-width: 0; font-size: 14px; }
+.rm-line { margin-bottom: 10px; }
+.rm-line b { display: block; font-size: 12px; color: var(--mute); font-weight: 600; margin-bottom: 2px; }
+.rm-leg { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--mute); margin-top: 10px; }
+.rm-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.bal-note { font-size: 13px; color: var(--mute); margin-top: 6px; line-height: 1.45; }
+/* home v3 */
+.h-text { min-width: 0; }
+.h-actions { display: flex; gap: 6px; flex: none; }
+.h-actions .icon-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+.h-actions .icon-btn svg { width: 20px; height: 20px; }
+.stat3 { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.s3 { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; min-width: 0; }
+.s3 svg { width: 24px; height: 24px; flex: none; }
+.s3 b { display: block; font-size: 19px; line-height: 1.1; font-weight: 800; }
+.s3 span { display: block; font-size: 11px; color: var(--mute); line-height: 1.25; margin-top: 2px; }
+.s3.a svg { color: var(--acc-fg); }
+.s3.b svg { color: #F97316; }
+.s3.c svg { color: #F59E0B; }
+.today2 { position: relative; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--acc-fg); border-radius: 20px; padding: 16px; margin-bottom: 20px; overflow: hidden; }
+.today2::before { content: ""; position: absolute; right: -40px; top: -50px; width: 210px; height: 210px; border-radius: 50%; background: var(--acc-soft); }
+.today2 > * { position: relative; }
+.td-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.td-main { min-width: 0; flex: 1; }
+.td-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--acc-soft); color: var(--acc-fg); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
+.td-chip svg { width: 16px; height: 16px; }
+.td-name { font-size: 22px; font-weight: 800; line-height: 1.2; margin: 10px 0 6px; }
+.td-meta { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 0; color: var(--mute); font: 600 13px inherit; font-family: inherit; padding: 4px 0; cursor: pointer; }
+.td-meta svg { width: 16px; height: 16px; flex: none; }
+.td-meta svg:last-child { transition: transform .2s; }
+.td-meta.open svg:last-child { transform: rotate(180deg); }
+.td-body { flex: none; }
+.today2 .pv { margin: 10px 0 0; font-size: 13px; }
+.today2 .pv div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.today2 .pv span:last-child { color: var(--mute); text-align: right; }
+.td-start { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--acc); color: #fff; border: 0; border-radius: 999px; padding: 6px 6px 6px 18px; font: 700 16px inherit; font-family: inherit; cursor: pointer; min-height: 52px; }
+.td-start > svg { width: 20px; height: 20px; flex: none; }
+.td-start span { flex: 1; text-align: left; }
+.td-arrow { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; flex: none; }
+.td-arrow svg { width: 20px; height: 20px; }
+.td-other { width: 100%; background: transparent; border: 0; color: var(--mute); font: 600 13px inherit; font-family: inherit; padding: 12px 0 0; cursor: pointer; text-align: center; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 12px; }
+.sec-title { font-size: 19px; font-weight: 800; }
+.sec-right { font-size: 14px; color: var(--mute); font-weight: 600; }
+.link { background: transparent; border: 0; color: var(--acc-fg); font: 700 14px inherit; font-family: inherit; cursor: pointer; padding: 6px 0; }
+.week-dot { width: 40px; height: 40px; }
+.week-dot.done { background: var(--acc); border-color: var(--acc); color: #fff; }
+.wt2-row { display: flex; align-items: center; gap: 12px; }
+.wt2-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--acc-soft); color: var(--acc-fg); display: flex; align-items: center; justify-content: center; }
+.wt2-ic svg { width: 24px; height: 24px; }
+.wt2-main { flex: none; min-width: 0; }
+.wt2-main .wt-big { font-size: 26px; line-height: 1.1; }
+.wt2-delta { font-size: 13px; font-weight: 600; color: var(--acc-fg); margin-top: 2px; }
+.wt2-delta.up { color: #F59E0B; }
+.wt2-spark { flex: 1; min-width: 0; display: flex; justify-content: center; }
+.wt2-spark svg { width: 100%; max-width: 130px; height: 44px; }
+.wt2-go { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.wt2-go svg { width: 18px; height: 18px; }
+.res-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.res-row:first-child { padding-top: 0; }
+.res-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.res-ic { flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--acc-soft); color: var(--acc-fg); display: flex; align-items: center; justify-content: center; }
+.res-ic > svg:not([viewBox="0 0 100 200"]) { width: 24px; height: 24px; }
+.res-main { flex: 1; min-width: 0; }
+.res-main b { display: block; font-weight: 700; font-size: 15px; }
+.res-main span { color: var(--mute); font-size: 13px; }
+.res-badge { flex: none; background: var(--acc-soft); color: var(--acc-fg); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.nav-item { position: relative; }
+.nav-item.active::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 28px; height: 3px; margin-left: -14px; border-radius: 2px; background: var(--acc-fg); }
 </style>
 </head>
 <body>
@@ -692,11 +791,21 @@ textarea.ed { font-weight: 400; min-height: 70px; }
   <!-- HOME -->
   <div class="view active" id="view-home">
     <div class="header">
-      <div>
+      <div class="h-text">
         <h1>Тренировки</h1>
         <div class="sub" id="home-sub">Готов к работе</div>
       </div>
-      <button class="icon-btn" id="btn-theme" title="Тема">◐</button>
+      <div class="h-actions">
+        <button class="icon-btn" id="qa-timer" type="button" aria-label="Таймер отдыха" title="Таймер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg></button>
+        <button class="icon-btn" id="qa-1rm" type="button" aria-label="Калькулятор 1ПМ" title="1ПМ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></button>
+        <button class="icon-btn" id="btn-theme" type="button" aria-label="Тема" title="Тема">◐</button>
+      </div>
+    </div>
+
+    <div class="stat3">
+      <div class="s3 a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><div><b id="s3-w">0</b><span id="s3-wl">тренировок за месяц</span></div></div>
+      <div class="s3 b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 0-6 5.5-6 11a6 6 0 0012 0c0-4-3.5-6.5-6-11z"/><path d="M12 19a2.5 2.5 0 01-2.5-2.5c0-1.8 2.5-3.5 2.5-3.5s2.5 1.7 2.5 3.5A2.5 2.5 0 0112 19z"/></svg><div><b id="s3-t">0</b><span id="s3-tl">Тоннаж, кг</span></div></div>
+      <div class="s3 c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg><div><b id="s3-r">0</b><span id="s3-rl">рекордов</span></div></div>
     </div>
 
     <div class="card home-card" id="resume-block" hidden>
@@ -705,32 +814,33 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <button class="btn pri" id="btn-resume" style="width:100%;margin-top:10px">Продолжить →</button>
     </div>
 
-    <div class="today" id="today-block">
-      <div class="today-top">
-        <div class="today-main">
-          <div class="label" id="today-label">Сегодня</div>
-          <div class="name" id="today-name">Тренировка A</div>
-          <div class="today-meta" id="today-meta"></div>
+    <div class="today2" id="today-block">
+      <div class="td-top">
+        <div class="td-main">
+          <div class="td-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="today-label">Сегодня</span></div>
+          <div class="td-name" id="today-name">Тренировка A</div>
+          <button class="td-meta" id="today-meta-btn" type="button" aria-label="Показать состав тренировки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span id="today-meta"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
-        <div class="today-body" id="today-body"></div>
+        <div class="td-body" id="today-body"></div>
       </div>
-      <div class="pv" id="today-pv"></div>
-      <button class="btn-start" id="btn-start-today">Начать →</button>
+      <div class="pv" id="today-pv" hidden></div>
+      <button class="td-start" id="btn-start-today" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor"/></svg><span>Начать тренировку</span><i class="td-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></i></button>
+      <button class="td-other" id="qa-other" type="button">Выбрать другую тренировку</button>
     </div>
 
-    <div class="qa">
-      <button class="qa-btn" id="qa-timer"><b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg></b>Таймер</button>
-      <button class="qa-btn" id="qa-1rm"><b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></b>1ПМ</button>
-      <button class="qa-btn" id="qa-other"><b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"/></svg></b>Другая</button>
-    </div>
-
+    <div class="sec-head"><h2 class="sec-title">Неделя</h2><span class="sec-right" id="week-right"></span></div>
     <div class="week" id="week-progress"></div>
     <div class="week-info" id="week-info"></div>
-    <div class="cyc" id="cyc"></div>
+    <div class="card home-card cyc-card" id="cyc" hidden></div>
 
-    <div class="card home-card" id="wt-home">
-      <div class="wt-top"><div class="hc-title">Вес</div><div class="wt-big" id="wt-home-big"></div></div>
-      <div class="hc-sub" id="wt-home-sub"></div>
+    <div class="card home-card wt2" id="wt-home">
+      <div class="wt2-row">
+        <div class="wt2-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9.5a4 4 0 018 0M12 9.5l1.6-1.6"/></svg></div>
+        <div class="wt2-main"><div class="hc-sub">Вес тела</div><div class="wt-big" id="wt-home-big"></div><div class="wt2-delta" id="wt-home-delta"></div></div>
+        <div class="wt2-spark" id="wt-home-spark"></div>
+        <button class="wt2-go" id="wt-home-go" type="button" aria-label="Открыть вес в прогрессе"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="hc-sub" id="wt-home-sub" style="margin-top:10px"></div>
       <div class="wt-bar" id="wt-home-bar" hidden><i id="wt-home-fill"></i></div>
       <div class="wt-row">
         <input id="wt-home-in" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="Вес, кг" aria-label="Вес сегодня, кг">
@@ -739,16 +849,16 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <p class="hint" id="wt-home-msg" style="margin:8px 0 0"></p>
     </div>
 
+    <div class="card home-card" id="rec-map" hidden></div>
+
     <div class="bk-banner" id="bk-block" hidden>
       <div class="bk-text" id="bk-sub"></div>
       <button class="btn-sm" id="btn-bk" type="button">Сделать копию</button>
       <button class="btn-sm" id="btn-bk-later" type="button">Позже</button>
     </div>
 
-    <div class="section-title">Прошлая тренировка</div>
+    <div class="sec-head"><h2 class="sec-title">Последние результаты</h2><button class="link" id="res-all" type="button">Все результаты →</button></div>
     <div class="card home-card" id="last-block" style="cursor:pointer"></div>
-
-    <div class="section-title">Последние рекорды</div>
     <div class="card home-card" id="rec-home"></div>
   </div>
 
@@ -870,6 +980,9 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <div id="mf"></div>
     </div>
 
+    <div class="section-title">Баланс нагрузки</div>
+    <div class="card" id="bal-card"></div>
+
     <div class="section-title">Сила</div>
     <div class="card">
       <select class="pf-sel" id="sg-ex" aria-label="Упражнение"></select>
@@ -897,6 +1010,15 @@ textarea.ed { font-weight: 400; min-height: 70px; }
       <div class="setting-row">
         <label>Тема</label>
         <button class="btn-sm" id="theme-toggle">Системная</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="setting-row"><label>Цвет акцента</label></div>
+      <div class="swatches" id="swatches"></div>
+      <div class="setting-row" style="margin-top:14px">
+        <label>Чёрный фон для OLED <span class="hint" style="display:block;margin:2px 0 0">Работает в тёмной теме</span></label>
+        <button class="btn-sm" id="oled-toggle" type="button">Выкл</button>
       </div>
     </div>
 
@@ -1157,7 +1279,33 @@ function applyTheme() {
   const btn = $("theme-toggle");
   if (btn) btn.textContent = S.theme === "dark" ? "Тёмная" : S.theme === "light" ? "Светлая" : "Системная";
 }
-applyTheme();
+const ACCENTS = [["green", "Зелёный", "#166534"], ["blue", "Синий", "#1d4ed8"], ["purple", "Фиолетовый", "#6d28d9"], ["orange", "Оранжевый", "#c2410c"]];
+function applyLook() {
+  const r = document.documentElement;
+  if (S.accent && S.accent !== "green") r.setAttribute("data-accent", S.accent); else r.removeAttribute("data-accent");
+  if (S.oled) r.setAttribute("data-oled", "1"); else r.removeAttribute("data-oled");
+  const a = ACCENTS.find(x => x[0] === (S.accent || "green")) || ACCENTS[0];
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", a[2]);
+  const sw = $("swatches");
+  if (sw) {
+    sw.innerHTML = "";
+    ACCENTS.forEach(x => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + ((S.accent || "green") === x[0] ? " on" : "");
+      b.style.background = x[2];
+      b.setAttribute("aria-label", x[1]);
+      b.setAttribute("aria-pressed", (S.accent || "green") === x[0]);
+      b.onclick = () => { S.accent = x[0]; save(); applyLook(); };
+      sw.appendChild(b);
+    });
+  }
+  const ob = $("oled-toggle");
+  if (ob) ob.textContent = S.oled ? "Вкл" : "Выкл";
+}
+applyLook();
+$("oled-toggle").onclick = () => { S.oled = !S.oled; save(); applyLook(); };
 
 // Navigation
 function showView(name) {
@@ -1281,6 +1429,118 @@ function prMap() {
   return m;
 }
 const prOf = h => prMap().get(h) || 0;
+function cycleData() {
+  const s = parseOff();
+  if (!s) return null;
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const g = Math.round((t0 - s) / 864e5);
+  if (g < 0) return null;
+  const k = Math.floor(g / 6), start = new Date(s); start.setDate(s.getDate() + k * 6);
+  const end = new Date(start); end.setDate(start.getDate() + 6);
+  let w = 0, sets = 0;
+  S.h.forEach(h => { const x = new Date(h.t); if (x >= start && x < end) { w++; h.e.forEach(e => e[1].forEach(t => { if (t[2]) sets++; })); } });
+  const rot = ROT.map(id => W.find(x => x.id === id)).filter(Boolean), pool = rot.length ? rot : W.slice(0, 2);
+  const total = pool.reduce((a, x) => a + x.e.reduce((b, e) => b + P(e[1]).n, 0), 0);
+  const target = Math.max(1, Math.round(total / Math.max(1, pool.length)) * 2);
+  const counts = {};
+  S.h.forEach(h => { const d = new Date(h.t); d.setHours(0, 0, 0, 0); const kk = Math.floor(Math.round((d - s) / 864e5) / 6); counts[kk] = (counts[kk] || 0) + 1; });
+  let chain = (counts[k] || 0) >= 2 ? 1 : 0;
+  for (let j = k - 1; (counts[j] || 0) >= 2; j--) chain++;
+  let best = 0, run = 0;
+  const keys = Object.keys(counts).map(Number).sort((a, b) => a - b);
+  if (keys.length) for (let j = keys[0]; j <= Math.max(k, keys[keys.length - 1]); j++) { if ((counts[j] || 0) >= 2) { run++; best = Math.max(best, run); } else if (j < k) run = 0; }
+  return { w, sets, target, day: g - k * 6 + 1, chain, best };
+}
+function ringsSVG(c) {
+  const ring = (r, frac, color, sw) => {
+    const L = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac)), len = L.toFixed(1);
+    return '<circle cx="60" cy="60" r="' + r + '" fill="none" stroke-width="' + sw + '" style="stroke:var(--line)"/>' +
+      '<circle class="ring" cx="60" cy="60" r="' + r + '" fill="none" stroke-width="' + sw + '" stroke-linecap="round" stroke-dasharray="' + len + '" transform="rotate(-90 60 60)" style="stroke:' + color + ';stroke-dashoffset:' + (L * (1 - f)).toFixed(1) + ';--full:' + len + '"/>';
+  };
+  return '<svg viewBox="0 0 120 120" role="img" aria-label="Кольца цикла">' + ring(52, c.day / 6, "var(--mute)", 6) + ring(40, c.w / 2, "var(--acc-fg)", 8) + ring(27, c.sets / c.target, "#F59E0B", 8) +
+    '<text x="60" y="65" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">' + c.w + '/2</text></svg>';
+}
+function renderCycle() {
+  const c = cycleData(), box = $("cyc");
+  box.hidden = !c;
+  if (!c) return;
+  box.innerHTML = '<div class="cy"><div class="cy-rings">' + ringsSVG(c) + '</div><div class="cy-info"><div class="hc-title">Цикл 3/3</div>' +
+    '<div class="cy-row"><i style="background:var(--mute)"></i>День цикла<span>' + c.day + ' из 6</span></div>' +
+    '<div class="cy-row"><i style="background:var(--acc-fg)"></i>Тренировки<span>' + c.w + ' из 2</span></div>' +
+    '<div class="cy-row"><i style="background:#F59E0B"></i>Подходы<span>' + c.sets + ' из ' + c.target + '</span></div>' +
+    '<div class="cy-chain">' + ICON.flame + (c.chain ? c.chain + " " + plural(c.chain, "цикл", "цикла", "циклов") + " подряд" : "Цепочка начнётся с первого полного цикла") + (c.best > c.chain ? " · рекорд " + c.best : "") + '</div></div></div>';
+}
+const REC_WIN = { pec: 72, lat: 72, mid: 72, lowback: 72, quad: 72, glute: 72, ham: 72 };
+function recoveryData() {
+  const last = {}, now = Date.now();
+  S.h.forEach(h => {
+    const t = new Date(h.t).getTime();
+    h.e.forEach(x => {
+      if (!x[1].some(s => s[2])) return;
+      const rg = exRegions(x[0]);
+      rg.p.forEach(r => { if (!(last[r] >= t)) last[r] = t; });
+      rg.s.forEach(r => { const tt = t - 18 * 36e5; if (!(last[r] >= tt)) last[r] = tt; });
+    });
+  });
+  const fills = {}, rem = {};
+  Object.keys(Object.assign({}, BODY.f, BODY.b)).forEach(r => {
+    if (last[r] === undefined) return;
+    const hrs = Math.max(0, (now - last[r]) / 36e5), win = REC_WIN[r] || 48;
+    if (hrs > 14 * 24) return;
+    if (hrs < win) { fills[r] = ["#F59E0B", +(0.95 - 0.5 * hrs / win).toFixed(2)]; rem[r] = win - hrs; }
+    else fills[r] = ["var(--acc-fg)", 0.9];
+  });
+  const ready = [], rest = [];
+  Object.keys(GROUP_REGIONS).forEach(g => {
+    const left = Math.max(0, ...GROUP_REGIONS[g].map(r => rem[r] || 0));
+    if (left > 0) rest.push([g, left]); else ready.push(g);
+  });
+  rest.sort((a, b) => b[1] - a[1]);
+  return { fills, ready, rest };
+}
+function renderRecovery() {
+  const box = $("rec-map");
+  box.hidden = !S.h.length;
+  if (!S.h.length) return;
+  const d = recoveryData();
+  const hrs = h => h >= 36 ? "~" + Math.round(h / 24) + " дн" : "~" + Math.max(6, Math.round(h / 6) * 6) + " ч";
+  box.innerHTML = '<div class="hc-title">Готовность мышц</div><div class="hc-sub">Жёлтые мышцы ещё восстанавливаются, зелёные готовы к нагрузке.</div>' +
+    '<div class="rm"><div class="rm-body">' + bodySVG("fb", d.fills, 140, true) + '</div><div class="rm-info">' +
+    '<div class="rm-line"><b>Готовы</b>' + (d.ready.length ? d.ready.join(", ") : "пока нет, всё ещё отдыхает") + '</div>' +
+    (d.rest.length ? '<div class="rm-line"><b>Отдыхают</b>' + d.rest.map(x => x[0] + " " + hrs(x[1])).join(", ") + '</div>' : "") + '</div></div>' +
+    '<div class="rm-leg"><span><i style="background:#F59E0B"></i>отдыхают</span><span><i style="background:var(--acc-fg)"></i>готовы</span><span><i style="background:var(--mute);opacity:.5"></i>давно не работали</span></div>' +
+    '<div class="bal-note">Ориентир 48–72 часа на группу, это не медицинская рекомендация.</div>';
+}
+function renderBalance(cnt, total) {
+  const box = $("bal-card");
+  if (!total) { box.innerHTML = '<p class="hint" style="margin:0">Паутинка появится после тренировок за выбранный период.</p>'; return; }
+  const order = ["Грудь", "Плечи", "Руки", "Ноги", "Пресс", "Спина"];
+  const vals = order.map(g => cnt[g] || 0), mx = Math.max(...vals);
+  const cx = 150, cy = 125, R = 78;
+  const pt = (i, f) => { const a = -Math.PI / 2 + i * Math.PI / 3; return [cx + R * f * Math.cos(a), cy + R * f * Math.sin(a)]; };
+  const str = pts => pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  let s = '<svg viewBox="0 0 300 250" style="width:100%;max-width:340px;height:auto;display:block;margin:0 auto" role="img" aria-label="Баланс нагрузки по группам мышц">';
+  [0.33, 0.66, 1].forEach(f => { s += '<polygon points="' + str(order.map((_, i) => pt(i, f))) + '" fill="none" stroke-width="1" style="stroke:var(--line)"/>'; });
+  order.forEach((_, i) => { const p = pt(i, 1); s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke-width="1" style="stroke:var(--line)"/>'; });
+  const dp = vals.map((v, i) => pt(i, mx ? v / mx : 0));
+  s += '<polygon points="' + str(dp) + '" stroke-width="2.5" stroke-linejoin="round" style="fill:var(--acc-fg);fill-opacity:.25;stroke:var(--acc-fg)"/>';
+  dp.forEach(p => { s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5" style="fill:var(--acc-fg)"/>'; });
+  order.forEach((g, i) => {
+    const p = pt(i, 1.22), anc = p[0] < cx - 6 ? "end" : p[0] > cx + 6 ? "start" : "middle";
+    s += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="' + anc + '" font-size="12" font-weight="600" style="fill:var(--ink)">' + g + ' · ' + vals[i] + '</text>';
+  });
+  s += "</svg>";
+  const from = mfDays ? Date.now() - mfDays * 864e5 : 0, PUSH = ["cp", "cd", "cf", "sp"], PULL = ["bv", "br", "sr", "bt"];
+  let push = 0, pull = 0;
+  S.h.forEach(h => {
+    if (new Date(h.t).getTime() < from) return;
+    h.e.forEach(x => { const e = LIBMAP[x[0]]; if (!e) return; const n = x[1].filter(t => t[2]).length; if (PUSH.includes(e.p)) push += n; else if (PULL.includes(e.p)) pull += n; });
+  });
+  const minI = vals.indexOf(Math.min(...vals));
+  let notes = '<div class="bal-note">Меньше всего нагрузки: ' + order[minI] + ' (' + vals[minI] + ' ' + plural(vals[minI], "подход", "подхода", "подходов") + ').</div>';
+  if (push + pull >= 10) notes += '<div class="bal-note">' + (push > pull * 1.3 ? "Жимов (" + push + ") заметно больше, чем тяг (" + pull + "): добавьте тяги для осанки и плеч." : pull > push * 1.5 ? "Тяг (" + pull + ") заметно больше, чем жимов (" + push + ")." : "Жимы и тяги сбалансированы: " + push + " к " + pull + ".") + "</div>";
+  box.innerHTML = s + notes + '<div class="bal-note">Период тот же, что в блоке «Мышечный фокус» выше. Чем ровнее фигура, тем равномернее нагрузка.</div>';
+}
 const homeEsc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function parseOff() {
   if (!S.firstOff) return null;
@@ -1363,7 +1623,8 @@ function renderHome() {
   $("btn-start-today").onclick = () => startWorkout(next.id);
   const mins = /около (\d+) мин/.exec(next.m || "");
   $("today-meta").textContent = next.e.length + " " + plural(next.e.length, "упражнение", "упражнения", "упражнений") + (mins ? " · около " + mins[1] + " мин" : "");
-  $("today-body").innerHTML = bodySVG("fb", progFills(next), 84, true);
+  $("today-body").innerHTML = bodySVG("fb", progFills(next), 112, true);
+  renderStat3();
   $("today-pv").innerHTML = next.e.slice(0, 3).map(x => {
     const g = G(next.id, x[0], x[1]);
     return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(x[1])}${g ? " · " + g.w + " кг" : ""}</span></div>`;
@@ -1382,6 +1643,7 @@ function renderHome() {
   const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
   const now = new Date(), today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const dayIdx = (now.getDay() + 6) % 7;
+  let weekDone = 0;
   const doneDates = new Set(S.h.map(h => new Date(h.t).toDateString()));
   const infoFor = d => {
     const label = d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
@@ -1395,7 +1657,7 @@ function renderHome() {
     const d = new Date(today0); d.setDate(today0.getDate() - dayIdx + i);
     const done = doneDates.has(d.toDateString()), pl = planFor(d);
     let cls = "week-dot", txt = d.getDate();
-    if (done) { cls += " done"; txt = "✓"; }
+    if (done) { cls += " done"; txt = "✓"; weekDone++; }
     else if (pl) { cls += " plan" + (d < today0 ? " plan-past" : ""); }
     if (i === dayIdx) cls += " today";
     const el = document.createElement("div");
@@ -1405,9 +1667,9 @@ function renderHome() {
     el.onclick = () => { info.textContent = infoFor(d); };
     week.appendChild(el);
   }
+  $("week-right").textContent = weekDone + " " + plural(weekDone, "тренировка", "тренировки", "тренировок");
   info.textContent = S.firstOff ? infoFor(today0) : "Укажите дату первого выходного в профиле, чтобы видеть план недели.";
-  const c = cycleInfo();
-  $("cyc").innerHTML = c ? `<div>${c.done > 2 ? "Цикл 3/3: план выполнен, " + c.done + " " + plural(c.done, "тренировка", "тренировки", "тренировок") + " за цикл" : "Цикл 3/3: " + c.done + " из 2 тренировок"}</div><div class="cb"><i style="width:${Math.min(c.done, 2) * 50}%"></i></div>` : "";
+  renderCycle();
 
   // backup reminder
   const ago = S.lastExport ? Math.floor((Date.now() - S.lastExport) / 864e5) : null;
@@ -1440,10 +1702,11 @@ function renderHome() {
   // recent records
   const rr = recentRecords(3), rc = $("rec-home");
   rc.innerHTML = rr.length
-    ? rr.map(x => `<div class="hc-row"><div class="rec-name">${homeEsc(x.n)}<span class="hc-sub">${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}</span></div><div class="rec-r"><b>${x.w} кг × ${x.r}</b><span>+${Math.round(x.d)} кг к 1ПМ</span></div></div>`).join("")
+    ? rr.map(x => { const gname = muscleOf(x.n); return `<div class="res-row"><div class="res-ic">${gname ? bodySVG(gname === "Спина" ? "b" : "f", groupFills(gname), 40, true) : DUMBBELL}</div><div class="res-main"><b>${homeEsc(x.n)}</b><span>${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${x.w} кг × ${x.r}</span></div><div class="res-badge">+${Math.round(x.d)} кг</div></div>`; }).join("")
     : '<p class="hint" style="margin:0">Рекорды появятся, когда вы побьёте свой результат.</p>';
 
   renderWeightHome();
+  renderRecovery();
 
   // subtitle: strength trend
   let sub = S.h.length ? `Всего тренировок: ${S.h.length}` : "Начни первую тренировку";
@@ -1461,6 +1724,9 @@ function renderHome() {
   } catch (e) {}
   $("home-sub").textContent = sub;
 }
+$("today-meta-btn").onclick = () => { const pv = $("today-pv"); pv.hidden = !pv.hidden; $("today-meta-btn").classList.toggle("open", !pv.hidden); };
+$("res-all").onclick = () => showView("progress");
+$("wt-home-go").onclick = () => { showView("progress"); setTimeout(() => { const e = $("wt-card"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); };
 $("qa-timer").onclick = () => rest(90);
 $("qa-1rm").onclick = () => goProfile("maxWeight");
 $("qa-other").onclick = () => showView("workouts");
@@ -1881,6 +2147,7 @@ function renderMuscleFocus() {
     });
   });
   const total = MG.reduce((a, g) => a + (cnt[g[0]] || 0), 0);
+  renderBalance(cnt, total);
   const box = $("mf");
   if (!total) { box.innerHTML = '<p class="hint">Нет выполненных подходов за выбранный период.</p>'; return; }
   let off = 0, circles = "", leg = "";
@@ -2090,16 +2357,53 @@ function renderWeight() {
     list.appendChild(row);
   });
 }
+function sparkSVG(vals) {
+  const w = 120, h = 44, pd = 4, lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const X = i => pd + i * (w - 2 * pd) / (vals.length - 1), Y = v => pd + (hi - v) / span * (h - 2 * pd);
+  const pts = vals.map((v, i) => X(i).toFixed(1) + "," + Y(v).toFixed(1));
+  const area = "M" + pts[0] + " L" + pts.slice(1).join(" L") + " L" + X(vals.length - 1).toFixed(1) + "," + h + " L" + X(0).toFixed(1) + "," + h + " Z";
+  return '<svg viewBox="0 0 120 44" aria-hidden="true"><path d="' + area + '" style="fill:var(--acc-fg);fill-opacity:.12"/><polyline points="' + pts.join(" ") + '" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--acc-fg)"/>' +
+    vals.map((v, i) => '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="2.8" style="fill:var(--acc-fg)"/>').join("") + "</svg>";
+}
+function renderStat3() {
+  const from = Date.now() - 30 * 864e5;
+  let wk = 0, vol = 0, prs = 0;
+  S.h.forEach(h => {
+    if (new Date(h.t).getTime() < from) return;
+    wk++;
+    prs += prOf(h);
+    h.e.forEach(x => x[1].forEach(t => { if (t[2] && +t[0] > 0 && +t[1] > 0) vol += (+t[0]) * (+t[1]); }));
+  });
+  $("s3-w").textContent = wk;
+  $("s3-wl").textContent = plural(wk, "тренировка", "тренировки", "тренировок") + " за месяц";
+  $("s3-t").textContent = vol >= 1000 ? (vol / 1000).toFixed(1).replace(".", ",") : Math.round(vol);
+  $("s3-tl").textContent = vol >= 1000 ? "Тоннаж, т" : "Тоннаж, кг";
+  $("s3-r").textContent = prs;
+  $("s3-rl").textContent = plural(prs, "рекорд", "рекорда", "рекордов");
+}
+const DUMBBELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
 function renderWeightHome() {
-  const ser = wtSeries(), gi = goalInfo(ser), sub = $("wt-home-sub");
+  const ser = wtSeries(), gi = goalInfo(ser), de = $("wt-home-delta");
   const td = S.wt.find(x => x.d === isoDay(new Date()));
   $("wt-home-in").placeholder = td ? "Сегодня: " + fmtKg(+td.kg) : "Вес, кг";
-  if (!ser.length) { $("wt-home-big").textContent = ""; sub.textContent = "Запишите вес, чтобы увидеть тренд."; $("wt-home-bar").hidden = true; return; }
-  const rate = wtRate(ser), parts = [];
+  if (!ser.length) {
+    $("wt-home-big").textContent = "—";
+    de.textContent = ""; de.className = "wt2-delta";
+    $("wt-home-spark").innerHTML = "";
+    $("wt-home-sub").textContent = "Запишите вес, чтобы увидеть тренд.";
+    $("wt-home-bar").hidden = true;
+    return;
+  }
+  const rate = wtRate(ser);
   $("wt-home-big").textContent = fmtKg(ser[ser.length - 1].tr) + " кг";
-  if (rate !== null) parts.push(signed(rate) + " кг в неделю");
-  if (gi) parts.push(gi.reached ? "цель достигнута" : "до цели " + fmtKg(gi.target) + " кг осталось " + fmtKg(Math.abs(gi.toGo)) + " кг");
-  sub.textContent = parts.length ? parts.join(" · ") : "тренд веса";
+  if (rate === null) { de.textContent = "тренд появится после 2 недель записей"; de.className = "wt2-delta"; }
+  else {
+    de.textContent = (rate < -0.05 ? "↓ " : rate > 0.05 ? "↑ " : "→ ") + signed(rate) + " кг за неделю";
+    de.className = "wt2-delta" + (gi && gi.dir * rate < -0.05 ? " up" : "");
+  }
+  const pts = ser.slice(-8).map(p => p.tr);
+  $("wt-home-spark").innerHTML = pts.length >= 2 ? sparkSVG(pts) : "";
+  $("wt-home-sub").textContent = gi ? (gi.reached ? "Цель " + fmtKg(gi.target) + " кг достигнута" : "До цели " + fmtKg(gi.target) + " кг осталось " + fmtKg(Math.abs(gi.toGo)) + " кг") : "";
   $("wt-home-bar").hidden = !gi;
   if (gi) $("wt-home-fill").style.width = gi.pct + "%";
 }
@@ -2243,7 +2547,7 @@ const TECH = {};
 
 // Body diagram
 const BODY = {"base":["57.5,13.0 57.2,15.5 56.5,17.8 55.3,19.7 53.8,21.2 51.9,22.2 50.0,22.5 48.1,22.2 46.2,21.2 44.7,19.7 43.5,17.8 42.8,15.5 42.5,13.0 42.8,10.5 43.5,8.3 44.7,6.3 46.2,4.8 48.1,3.8 50.0,3.5 51.9,3.8 53.8,4.8 55.3,6.3 56.5,8.2 57.2,10.5","45.0,24.0 44.0,25.4 43.8,27.3 43.0,29.0 40.7,30.1 37.7,31.0 35.0,32.0 32.6,33.1 30.5,34.3 29.0,36.0 28.3,38.4 28.2,41.2 28.5,44.0 29.1,46.5 30.1,49.0 31.0,52.0 31.7,55.6 32.4,59.7 33.0,64.0 33.7,68.5 34.5,73.3 35.0,78.0 35.2,82.8 35.2,87.6 35.0,92.0 34.3,95.7 33.4,99.0 33.0,102.0 33.5,104.7 34.5,107.1 36.0,109.0 38.0,110.4 40.5,111.3 43.0,112.0 45.6,112.5 48.2,112.8 50.0,113.0 50.3,113.1 49.7,113.1 50.0,113.0 51.8,112.8 54.4,112.5 57.0,112.0 59.5,111.3 62.0,110.4 64.0,109.0 65.5,107.1 66.5,104.7 67.0,102.0 66.6,99.0 65.7,95.7 65.0,92.0 64.8,87.6 64.8,82.8 65.0,78.0 65.5,73.3 66.3,68.5 67.0,64.0 67.6,59.7 68.3,55.6 69.0,52.0 69.9,49.0 70.9,46.5 71.5,44.0 71.8,41.2 71.7,38.4 71.0,36.0 69.5,34.3 67.4,33.1 65.0,32.0 62.3,31.0 59.3,30.1 57.0,29.0 56.2,27.3 56.0,25.4 55.0,24.0 52.0,23.4 48.0,23.4","28.0,36.0 26.4,35.5 24.7,36.3 23.0,38.0 21.5,40.6 20.1,44.1 19.0,48.0 18.2,52.3 17.6,57.0 17.0,62.0 16.5,67.3 16.1,72.7 15.5,78.0 14.8,82.9 13.9,87.5 13.0,92.0 12.0,96.5 11.0,100.9 10.0,105.0 8.8,109.0 7.6,112.9 7.0,116.0 7.2,118.4 8.0,120.1 9.0,121.0 10.2,121.1 11.6,120.4 13.0,119.0 14.4,116.6 15.7,113.5 17.0,110.0 18.1,106.2 19.0,102.1 20.0,98.0 21.0,94.1 22.0,90.1 23.0,86.0 24.0,81.5 25.0,76.7 26.0,72.0 27.0,67.3 28.1,62.5 29.0,58.0 29.9,53.8 30.7,49.8 31.0,46.0 30.4,42.1 29.3,38.4","70.7,38.4 69.6,42.1 69.0,46.0 69.3,49.8 70.1,53.8 71.0,58.0 71.9,62.5 73.0,67.3 74.0,72.0 75.0,76.7 76.0,81.5 77.0,86.0 78.0,90.1 79.0,94.1 80.0,98.0 81.0,102.1 81.9,106.2 83.0,110.0 84.3,113.5 85.6,116.6 87.0,119.0 88.4,120.4 89.8,121.1 91.0,121.0 92.0,120.1 92.8,118.4 93.0,116.0 92.4,112.9 91.2,109.0 90.0,105.0 89.0,100.9 88.0,96.5 87.0,92.0 86.1,87.5 85.2,82.9 84.5,78.0 83.9,72.7 83.5,67.3 83.0,62.0 82.4,57.0 81.8,52.3 81.0,48.0 79.9,44.1 78.5,40.6 77.0,38.0 75.3,36.3 73.6,35.5 72.0,36.0","34.0,110.0 32.5,113.7 32.6,119.2 33.0,125.0 33.1,130.7 33.5,136.6 34.0,142.0 34.8,146.2 35.8,149.9 36.5,154.0 36.5,159.0 36.2,164.5 36.0,170.0 36.3,175.6 36.8,181.3 37.0,186.0 36.6,189.4 35.9,191.9 35.5,194.0 35.2,196.1 35.1,197.8 36.0,199.0 38.7,199.6 42.3,199.7 45.0,199.0 45.9,197.5 46.0,195.3 46.0,192.0 46.2,187.3 46.4,181.7 46.5,176.0 46.6,170.5 46.8,165.0 47.0,160.0 47.4,155.9 48.0,152.3 48.5,148.0 48.9,142.4 49.3,136.2 49.5,130.0 50.1,123.4 50.7,116.8 49.5,112.0 44.9,109.5 38.7,108.8","61.3,108.8 55.1,109.5 50.5,112.0 49.3,116.8 49.9,123.4 50.5,130.0 50.7,136.2 51.1,142.4 51.5,148.0 52.0,152.3 52.6,155.9 53.0,160.0 53.2,165.0 53.4,170.5 53.5,176.0 53.6,181.7 53.8,187.3 54.0,192.0 54.0,195.3 54.1,197.5 55.0,199.0 57.7,199.7 61.3,199.6 64.0,199.0 64.9,197.8 64.8,196.1 64.5,194.0 64.1,191.9 63.4,189.4 63.0,186.0 63.2,181.3 63.7,175.6 64.0,170.0 63.8,164.5 63.5,159.0 63.5,154.0 64.2,149.9 65.2,146.2 66.0,142.0 66.5,136.6 66.9,130.7 67.0,125.0 67.4,119.2 67.5,113.7 66.0,110.0"],"f":{"pec":["32.0,41.0 33.1,40.2 34.7,39.5 36.4,38.9 38.0,38.5 39.5,38.4 41.1,38.4 42.6,38.7 44.0,39.0 45.4,39.4 46.8,39.9 48.1,40.5 49.0,41.5 49.5,42.9 49.7,44.5 49.6,46.3 49.5,48.0 49.3,49.6 49.1,51.2 48.7,52.7 48.0,54.0 47.0,55.2 45.8,56.2 44.4,57.0 43.0,57.5 41.5,57.7 39.9,57.6 38.4,57.2 37.0,56.5 35.8,55.5 34.7,54.1 33.8,52.5 33.0,51.0 32.4,49.5 32.0,47.9 31.7,46.4 31.5,45.0 31.4,43.8 31.3,42.8 31.4,41.8","68.6,41.8 68.7,42.8 68.6,43.8 68.5,45.0 68.3,46.4 68.0,47.9 67.6,49.5 67.0,51.0 66.2,52.5 65.3,54.1 64.2,55.5 63.0,56.5 61.6,57.2 60.1,57.6 58.5,57.7 57.0,57.5 55.6,57.0 54.2,56.2 53.0,55.2 52.0,54.0 51.3,52.7 50.9,51.2 50.7,49.6 50.5,48.0 50.4,46.3 50.3,44.5 50.5,42.9 51.0,41.5 51.9,40.5 53.2,39.9 54.6,39.4 56.0,39.0 57.4,38.7 58.9,38.4 60.5,38.4 62.0,38.5 63.6,38.9 65.3,39.5 66.9,40.2 68.0,41.0"],"delt":["21.0,39.0 22.0,37.6 23.3,36.3 24.7,35.2 26.0,34.5 27.3,34.1 28.7,34.1 30.0,34.4 31.0,35.0 31.8,36.1 32.4,37.5 32.8,39.2 33.0,41.0 33.0,42.9 32.9,45.1 32.5,47.2 32.0,49.0 31.3,50.6 30.3,52.1 29.2,53.2 28.0,54.0 26.6,54.3 24.9,54.2 23.3,53.8 22.0,53.0 21.0,51.7 20.3,49.9 19.8,47.9 19.5,46.0 19.5,44.2 19.8,42.3 20.3,40.6","79.7,40.6 80.2,42.3 80.5,44.2 80.5,46.0 80.2,47.9 79.7,49.9 79.0,51.7 78.0,53.0 76.7,53.8 75.1,54.2 73.4,54.3 72.0,54.0 70.8,53.2 69.7,52.1 68.7,50.6 68.0,49.0 67.5,47.2 67.1,45.1 67.0,42.9 67.0,41.0 67.2,39.2 67.6,37.5 68.2,36.1 69.0,35.0 70.0,34.4 71.3,34.1 72.7,34.1 74.0,34.5 75.3,35.2 76.7,36.3 78.0,37.6 79.0,39.0"],"bicep":["20.0,56.0 21.3,55.2 22.9,54.6 24.6,54.4 26.0,55.0 27.0,56.5 27.7,58.8 28.2,61.4 28.5,64.0 28.5,66.6 28.2,69.4 27.7,72.0 27.0,74.0 26.0,75.5 24.6,76.6 23.2,77.1 22.0,77.0 20.9,76.0 19.9,74.2 19.1,72.1 18.5,70.0 18.2,68.0 18.2,65.9 18.3,63.9 18.5,62.0 18.7,60.2 18.9,58.6 19.3,57.1","80.7,57.1 81.1,58.6 81.3,60.2 81.5,62.0 81.7,63.9 81.8,65.9 81.8,68.0 81.5,70.0 80.9,72.1 80.1,74.2 79.1,76.0 78.0,77.0 76.8,77.1 75.4,76.6 74.0,75.5 73.0,74.0 72.3,72.0 71.8,69.4 71.5,66.6 71.5,64.0 71.8,61.4 72.3,58.8 73.0,56.5 74.0,55.0 75.4,54.4 77.1,54.6 78.7,55.2 80.0,56.0"],"forearm":["14.0,81.0 15.3,79.4 17.0,78.6 18.7,78.4 20.0,79.0 20.9,80.4 21.6,82.5 21.9,85.1 22.0,88.0 21.7,91.4 21.0,95.3 20.1,99.1 19.0,102.0 17.6,104.1 15.9,105.6 14.3,106.3 13.0,106.0 12.2,104.4 11.7,101.6 11.5,98.3 11.5,95.0 11.8,91.4 12.3,87.4 13.0,83.7","87.0,83.7 87.7,87.4 88.2,91.4 88.5,95.0 88.5,98.3 88.3,101.6 87.8,104.4 87.0,106.0 85.7,106.3 84.1,105.6 82.4,104.1 81.0,102.0 79.9,99.1 79.0,95.3 78.3,91.4 78.0,88.0 78.1,85.1 78.4,82.5 79.1,80.4 80.0,79.0 81.3,78.4 83.0,78.6 84.7,79.4 86.0,81.0"],"abs":["44.0,61.0 45.1,60.0 46.7,59.8 48.4,59.9 50.0,60.0 51.6,59.9 53.3,59.8 54.9,60.0 56.0,61.0 56.6,63.0 56.9,65.7 57.0,68.8 57.0,72.0 57.0,75.3 57.0,78.9 56.8,82.6 56.5,86.0 56.1,89.4 55.5,92.8 54.8,95.8 54.0,98.0 53.1,99.3 52.1,99.9 51.0,100.0 50.0,100.0 49.0,100.0 47.9,99.9 46.9,99.3 46.0,98.0 45.2,95.8 44.5,92.8 43.9,89.4 43.5,86.0 43.2,82.6 43.0,78.9 43.0,75.3 43.0,72.0 43.0,68.8 43.1,65.7 43.4,63.0"],"oblique":["35.0,62.0 36.3,60.5 38.1,60.0 39.8,60.5 41.0,62.0 41.4,64.9 41.4,68.9 41.1,73.6 41.0,78.0 41.1,82.6 41.3,87.7 41.4,92.1 41.0,95.0 40.0,95.9 38.6,95.4 37.2,94.0 36.0,92.0 35.2,89.3 34.6,85.8 34.2,81.9 34.0,78.0 33.9,73.8 34.0,69.1 34.3,64.9","65.7,64.9 66.0,69.1 66.1,73.8 66.0,78.0 65.8,81.9 65.4,85.8 64.8,89.3 64.0,92.0 62.8,94.0 61.4,95.4 60.0,95.9 59.0,95.0 58.6,92.1 58.7,87.7 58.9,82.6 59.0,78.0 58.9,73.6 58.6,68.9 58.6,64.9 59.0,62.0 60.2,60.5 61.9,60.0 63.7,60.5 65.0,62.0"],"quad":["35.0,114.0 36.3,112.7 38.2,112.1 40.1,112.0 42.0,112.0 43.8,111.9 45.7,112.0 47.3,112.6 48.5,114.0 49.1,116.7 49.2,120.2 49.1,124.2 49.0,128.0 48.9,131.6 48.8,135.2 48.5,138.8 48.0,142.0 47.3,145.0 46.3,147.9 45.2,150.4 44.0,152.0 42.6,152.8 41.0,152.8 39.4,152.2 38.0,151.0 36.9,149.0 35.9,146.3 35.1,143.2 34.5,140.0 34.1,136.7 34.0,133.1 33.9,129.4 34.0,126.0 34.0,122.6 34.0,119.2 34.3,116.2","65.7,116.2 66.0,119.2 66.0,122.6 66.0,126.0 66.1,129.4 66.0,133.1 65.9,136.7 65.5,140.0 64.9,143.2 64.1,146.3 63.1,149.0 62.0,151.0 60.6,152.2 59.0,152.8 57.4,152.8 56.0,152.0 54.8,150.4 53.7,147.9 52.7,145.0 52.0,142.0 51.5,138.8 51.2,135.2 51.1,131.6 51.0,128.0 50.9,124.2 50.8,120.2 50.9,116.7 51.5,114.0 52.7,112.6 54.3,112.0 56.2,111.9 58.0,112.0 59.9,112.0 61.8,112.1 63.7,112.7 65.0,114.0"],"calf":["36.5,160.0 37.6,158.5 39.1,157.9 40.6,157.8 42.0,158.0 43.1,158.3 44.1,159.0 45.0,160.2 45.5,162.0 45.7,164.8 45.7,168.5 45.4,172.4 45.0,176.0 44.4,179.4 43.7,182.9 42.8,186.0 42.0,188.0 41.1,188.9 40.2,189.1 39.3,188.4 38.5,187.0 37.7,184.6 37.0,181.3 36.4,177.6 36.0,174.0 35.8,170.3 35.8,166.3 36.0,162.7","64.0,162.7 64.2,166.3 64.2,170.3 64.0,174.0 63.6,177.6 63.0,181.3 62.3,184.6 61.5,187.0 60.7,188.4 59.8,189.1 58.9,188.9 58.0,188.0 57.2,186.0 56.3,182.9 55.6,179.4 55.0,176.0 54.6,172.4 54.3,168.5 54.3,164.8 54.5,162.0 55.0,160.2 55.9,159.0 56.9,158.3 58.0,158.0 59.4,157.8 60.9,157.9 62.4,158.5 63.5,160.0"]},"b":{"trap":["50.0,26.0 48.2,26.3 46.4,26.9 44.7,27.9 43.0,29.0 41.2,30.2 39.3,31.7 37.8,33.3 37.0,35.0 37.2,36.9 38.1,38.9 39.4,41.0 41.0,43.0 42.9,45.1 45.2,47.4 47.6,49.3 50.0,50.0 52.4,49.3 54.8,47.4 57.1,45.1 59.0,43.0 60.6,41.0 61.9,38.9 62.8,36.9 63.0,35.0 62.2,33.3 60.7,31.7 58.8,30.2 57.0,29.0 55.3,27.9 53.6,26.9 51.8,26.3"],"rdelt":["21.0,39.0 22.0,37.6 23.3,36.3 24.7,35.2 26.0,34.5 27.3,34.1 28.7,34.1 30.0,34.4 31.0,35.0 31.8,36.1 32.4,37.5 32.8,39.2 33.0,41.0 33.0,42.9 32.9,45.1 32.5,47.2 32.0,49.0 31.3,50.6 30.3,52.1 29.2,53.2 28.0,54.0 26.6,54.3 24.9,54.2 23.3,53.8 22.0,53.0 21.0,51.7 20.3,49.9 19.8,47.9 19.5,46.0 19.5,44.2 19.8,42.3 20.3,40.6","79.7,40.6 80.2,42.3 80.5,44.2 80.5,46.0 80.2,47.9 79.7,49.9 79.0,51.7 78.0,53.0 76.7,53.8 75.1,54.2 73.4,54.3 72.0,54.0 70.8,53.2 69.7,52.1 68.7,50.6 68.0,49.0 67.5,47.2 67.1,45.1 67.0,42.9 67.0,41.0 67.2,39.2 67.6,37.5 68.2,36.1 69.0,35.0 70.0,34.4 71.3,34.1 72.7,34.1 74.0,34.5 75.3,35.2 76.7,36.3 78.0,37.6 79.0,39.0"],"lat":["33.0,50.0 34.4,49.0 36.2,48.6 38.2,48.9 40.0,50.0 41.7,52.1 43.4,55.1 44.9,58.6 46.0,62.0 46.5,65.4 46.6,69.0 46.4,72.6 46.0,76.0 45.3,79.5 44.3,83.1 43.2,86.2 42.0,88.0 40.8,88.3 39.4,87.5 38.1,85.9 37.0,84.0 36.1,81.6 35.3,78.5 34.6,75.2 34.0,72.0 33.4,69.0 32.8,65.9 32.3,62.9 32.0,60.0 31.9,57.1 31.9,54.2 32.3,51.8","67.7,51.8 68.1,54.2 68.1,57.1 68.0,60.0 67.7,62.9 67.2,65.9 66.6,69.0 66.0,72.0 65.4,75.2 64.7,78.5 63.9,81.6 63.0,84.0 61.9,85.9 60.6,87.5 59.2,88.3 58.0,88.0 56.8,86.2 55.7,83.1 54.7,79.5 54.0,76.0 53.6,72.6 53.4,69.0 53.5,65.4 54.0,62.0 55.1,58.6 56.6,55.1 58.3,52.1 60.0,50.0 61.8,48.9 63.8,48.6 65.6,49.0 67.0,50.0"],"mid":["44.0,47.0 46.5,45.8 50.0,45.4 53.5,45.8 56.0,47.0 57.2,49.5 57.7,53.1 57.6,56.9 57.0,60.0 55.8,62.3 54.0,64.2 51.9,65.5 50.0,66.0 48.1,65.5 46.0,64.2 44.2,62.3 43.0,60.0 42.4,56.9 42.3,53.1 42.8,49.5"],"lowback":["43.0,74.0 45.9,72.3 50.0,71.8 54.1,72.3 57.0,74.0 58.4,77.5 58.9,82.6 58.7,87.9 58.0,92.0 56.6,94.6 54.6,96.5 52.2,97.6 50.0,98.0 47.8,97.6 45.4,96.5 43.4,94.6 42.0,92.0 41.3,87.9 41.1,82.6 41.6,77.5"],"tricep":["20.0,54.0 21.3,53.2 22.9,52.6 24.6,52.4 26.0,53.0 27.1,54.5 28.0,56.7 28.7,59.3 29.0,62.0 28.9,65.0 28.5,68.4 27.8,71.6 27.0,74.0 25.9,75.6 24.6,76.8 23.2,77.2 22.0,77.0 20.9,75.8 19.9,73.8 19.1,71.3 18.5,69.0 18.2,66.8 18.2,64.4 18.3,62.1 18.5,60.0 18.7,58.2 18.9,56.5 19.3,55.1","80.7,55.1 81.1,56.5 81.3,58.2 81.5,60.0 81.7,62.1 81.8,64.4 81.8,66.8 81.5,69.0 80.9,71.3 80.1,73.8 79.1,75.8 78.0,77.0 76.8,77.2 75.4,76.8 74.1,75.6 73.0,74.0 72.2,71.6 71.5,68.4 71.1,65.0 71.0,62.0 71.3,59.3 72.0,56.7 72.9,54.5 74.0,53.0 75.4,52.4 77.1,52.6 78.7,53.2 80.0,54.0"],"forearm":["14.0,81.0 15.3,79.4 17.0,78.6 18.7,78.4 20.0,79.0 20.9,80.4 21.6,82.5 21.9,85.1 22.0,88.0 21.7,91.4 21.0,95.3 20.1,99.1 19.0,102.0 17.6,104.1 15.9,105.6 14.3,106.3 13.0,106.0 12.2,104.4 11.7,101.6 11.5,98.3 11.5,95.0 11.8,91.4 12.3,87.4 13.0,83.7","87.0,83.7 87.7,87.4 88.2,91.4 88.5,95.0 88.5,98.3 88.3,101.6 87.8,104.4 87.0,106.0 85.7,106.3 84.1,105.6 82.4,104.1 81.0,102.0 79.9,99.1 79.0,95.3 78.3,91.4 78.0,88.0 78.1,85.1 78.4,82.5 79.1,80.4 80.0,79.0 81.3,78.4 83.0,78.6 84.7,79.4 86.0,81.0"],"glute":["35.0,98.0 37.9,96.9 42.1,96.1 46.2,96.0 49.0,97.0 50.2,99.8 50.5,104.0 50.1,108.4 49.5,112.0 48.6,114.6 47.3,116.7 45.7,118.2 44.0,119.0 42.0,118.9 39.8,118.0 37.7,116.6 36.0,115.0 34.9,113.1 34.2,110.8 33.7,108.3 33.5,106.0 33.3,103.8 33.2,101.5 33.7,99.5","66.3,99.5 66.8,101.5 66.7,103.8 66.5,106.0 66.3,108.3 65.8,110.8 65.1,113.1 64.0,115.0 62.3,116.6 60.2,118.0 58.0,118.9 56.0,119.0 54.3,118.2 52.7,116.7 51.4,114.6 50.5,112.0 49.9,108.4 49.5,104.0 49.8,99.8 51.0,97.0 53.8,96.0 57.9,96.1 62.1,96.9 65.0,98.0"],"ham":["35.0,122.0 36.3,121.3 38.2,121.0 40.1,120.9 42.0,121.0 43.8,121.0 45.7,121.0 47.3,121.5 48.5,123.0 49.0,125.9 49.1,129.9 48.9,134.2 48.5,138.0 48.0,141.5 47.2,144.9 46.2,147.9 45.0,150.0 43.4,151.1 41.5,151.5 39.6,151.1 38.0,150.0 36.8,147.8 35.8,144.6 35.1,141.1 34.5,138.0 34.1,135.3 34.0,132.6 33.9,130.2 34.0,128.0 34.0,126.1 34.0,124.4 34.3,123.1","65.7,123.1 66.0,124.4 66.0,126.1 66.0,128.0 66.1,130.2 66.0,132.6 65.9,135.3 65.5,138.0 64.9,141.1 64.2,144.6 63.2,147.8 62.0,150.0 60.4,151.1 58.5,151.5 56.6,151.1 55.0,150.0 53.8,147.9 52.8,144.9 52.0,141.5 51.5,138.0 51.1,134.2 50.9,129.9 51.0,125.9 51.5,123.0 52.7,121.5 54.3,121.0 56.2,121.0 58.0,121.0 59.9,120.9 61.8,121.0 63.7,121.3 65.0,122.0"],"calf":["36.5,160.0 37.6,158.5 39.1,157.9 40.6,157.8 42.0,158.0 43.1,158.3 44.1,159.0 45.0,160.2 45.5,162.0 45.7,164.8 45.7,168.5 45.4,172.4 45.0,176.0 44.4,179.4 43.7,182.9 42.8,186.0 42.0,188.0 41.1,188.9 40.2,189.1 39.3,188.4 38.5,187.0 37.7,184.6 37.0,181.3 36.4,177.6 36.0,174.0 35.8,170.3 35.8,166.3 36.0,162.7","64.0,162.7 64.2,166.3 64.2,170.3 64.0,174.0 63.6,177.6 63.0,181.3 62.3,184.6 61.5,187.0 60.7,188.4 59.8,189.1 58.9,188.9 58.0,188.0 57.2,186.0 56.3,182.9 55.6,179.4 55.0,176.0 54.6,172.4 54.3,168.5 54.3,164.8 54.5,162.0 55.0,160.2 55.9,159.0 56.9,158.3 58.0,158.0 59.4,157.8 60.9,157.9 62.4,158.5 63.5,160.0"]}};
-const ICON = { trophy: '<svg class="ico-tr" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg>' };
+const ICON = { flame: '<svg class="ico-tr" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 0-6 5.5-6 11a6 6 0 0012 0c0-4-3.5-6.5-6-11z"/><path d="M12 19a2.5 2.5 0 01-2.5-2.5c0-1.8 2.5-3.5 2.5-3.5s2.5 1.7 2.5 3.5A2.5 2.5 0 0112 19z"/></svg>', trophy: '<svg class="ico-tr" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg>' };
 const GROUP_REGIONS = { "Грудь": ["pec"], "Спина": ["trap", "lat", "mid", "lowback"], "Ноги": ["quad", "glute", "ham", "calf"], "Плечи": ["delt", "rdelt"], "Руки": ["bicep", "tricep", "forearm"], "Пресс": ["abs", "oblique"] };
 const MUSCLE_RULES = [[/груд/, ["pec"]], [/трицепс/, ["tricep"]], [/бицепс/, ["bicep"]], [/предплечь|плечелуч/, ["forearm"]], [/передн.*дельт/, ["delt"]], [/задн.*дельт/, ["rdelt"]], [/средн.*дельт|^плеч|дельт/, ["delt", "rdelt"]], [/широчайш/, ["lat"]], [/середина спины/, ["mid"]], [/верх спины/, ["mid", "trap"]], [/поясниц|разгибатели спины/, ["lowback"]], [/^спина/, ["lat", "mid"]], [/трапец/, ["trap"]], [/ягодиц/, ["glute"]], [/бёдра сзади/, ["ham"]], [/квадрицепс|сгибатели бедра/, ["quad"]], [/икр/, ["calf"]], [/пресс|живот/, ["abs"]], [/косые/, ["oblique"]], [/^кор/, ["abs", "oblique"]]];
 // fills: { region: [color, opacity] }; view: "f" | "b" | "fb"; h: height in px
@@ -2539,7 +2843,7 @@ function drawCalendar(silent) {
 $("firstOff").value = S.firstOff || "";
 $("firstOff").onchange = () => { S.firstOff = $("firstOff").value; save(); drawCalendar(); };
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, wt: S.wt, goal: S.goal });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -2561,7 +2865,10 @@ $("im").onclick = () => {
     if (o.firstOff) { S.firstOff = o.firstOff; $("firstOff").value = o.firstOff; }
     if (Array.isArray(o.wt)) S.wt = o.wt.filter(x => x && typeof x.d === "string" && isFinite(+x.kg));
     if (o.goal !== undefined) S.goal = (o.goal && isFinite(+o.goal.kg)) ? o.goal : null;
+    if (o.accent) S.accent = o.accent;
+    if (o.oled !== undefined) S.oled = !!o.oled;
     save();
+    applyLook();
     renderWeight();
     $("bn").textContent = "Загружено: " + o.h.length + " тренировок";
     renderProgress();
