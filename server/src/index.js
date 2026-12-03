@@ -613,7 +613,14 @@ async function onUpdate(env, upd, origin) {
       try { const j = await join(db, me, code[1].toUpperCase()); await send(env, chatId, "✅ Ты в команде «" + esc(j.name) + "». Открой IronLog — твои тренировки попадут в таблицу месяца."); return; }
       catch (e) { if (e instanceof HttpError) { await send(env, chatId, ({ group_full: "В команде уже 30 человек.", too_many_groups: "Можно состоять максимум в 5 командах." })[e.message] || "Команда с таким кодом не найдена."); return; } throw e; }
     }
-    await send(env, chatId, (cmd === "start" ? "💪 <b>IronLog</b> — дневник тренировок с соревнованием между друзьями.\n\n" : "") + HELP);
+    const teams = await myGroups(db, me.id);
+    if (cmd === "start" && !teams.length) {
+      await send(env, chatId, "💪 <b>IronLog</b> — дневник тренировок для зала, где можно соревноваться с друзьями.\n\n" +
+        "• подставляет веса с прошлого раза и подсказывает, когда прибавить\n• 87 упражнений с техникой, фото и анимацией\n• таблица месяца, сезоны с рангами и рекорды друзей — прямо здесь, в чате\n\n" +
+        "Нажми «Открыть IronLog» 👇 Настройка займёт минуту.");
+      return;
+    }
+    await send(env, chatId, (cmd === "start" ? "💪 <b>IronLog</b> — с возвращением!\n\n" : "") + HELP);
     return;
   }
 

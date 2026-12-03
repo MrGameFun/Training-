@@ -61,6 +61,10 @@ jobs:
           GRP='[{"command":"top","description":"Таблица месяца"},{"command":"records","description":"Последние рекорды"},{"command":"me","description":"Моя статистика"},{"command":"season","description":"Сезон и ранги"},{"command":"link","description":"Привязать чат к команде: /link КОД"}]'
           curl -sf "$API/setMyCommands" -H 'Content-Type: application/json' -d "{\"commands\":$PRIV,\"scope\":{\"type\":\"all_private_chats\"}}" > /dev/null
           curl -sf "$API/setMyCommands" -H 'Content-Type: application/json' -d "{\"commands\":$GRP,\"scope\":{\"type\":\"all_group_chats\"}}" > /dev/null
+          DESC=$(printf '%s\n\n%s\n%s\n%s\n%s\n\n%s' 'IronLog — дневник тренировок для зала прямо в Telegram.' '• Веса с прошлого раза и подсказки, когда прибавить' '• 18 программ и 87 упражнений с техникой и анимацией' '• Соревнование с друзьями: таблица месяца, сезоны с рангами, рекорды и реакции' '• Совместные тренировки и карточки для сторис' 'Бесплатно, без регистрации. Нажми «Старт», затем «Открыть».')
+          SHORT='Дневник тренировок с соревнованием между друзьями: таблица месяца, сезоны и рекорды в Telegram.'
+          jq -n --arg d "$DESC" '{description:$d}' | curl -sf "$API/setMyDescription" -H 'Content-Type: application/json' -d @- > /dev/null
+          jq -n --arg d "$SHORT" '{short_description:$d}' | curl -sf "$API/setMyShortDescription" -H 'Content-Type: application/json' -d @- > /dev/null
           curl -sf "$API/getWebhookInfo" | jq '{url: .result.url, pending: .result.pending_update_count, error: .result.last_error_message}'
       - name: Save API address for the app
         if: steps.check.outputs.ok == 'true'

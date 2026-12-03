@@ -1036,6 +1036,19 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 }
 @media (prefers-reduced-motion: reduce){.skel{height:54px;border-radius:14px;margin:8px 0;background:var(--line)}}
 
+/* first visit: only today's workout + how it works */
+body.fresh .nf{display:none!important}
+body:not(.fresh) .only-fresh{display:none!important}
+.howto-l{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4;color:var(--mute)}
+.howto-l b{color:var(--ink);display:inline}
+.onb-opts{display:flex;flex-direction:column;gap:8px;margin:6px 0 14px}
+.onb-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit}
+.onb-opt b{font-size:15px}.onb-opt span{font-size:13px;color:var(--mute)}
+.onb-opt.on{border-color:var(--acc-fg);background:var(--acc-soft)}
+.onb-fr{margin-top:14px;padding:14px;border-radius:16px;background:var(--acc-soft);border:1.5px solid color-mix(in srgb,var(--acc-fg) 35%,transparent)}
+.onb-fr b{display:block;font-size:15px;margin-bottom:4px}
+.onb-fr p{margin:0 0 10px;font-size:13px;color:var(--mute);line-height:1.4}
+
 /* exercise photos */
 .ph-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ph-row figure{margin:0;position:relative}
@@ -1237,13 +1250,13 @@ body.tg .fr-back{display:none}
       <div class="h-actions">
         <button class="icon-btn" id="qa-timer" type="button" aria-label="Таймер отдыха" title="Таймер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg></button>
         <button class="icon-btn" id="qa-1rm" type="button" aria-label="Калькулятор 1ПМ" title="1ПМ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></button>
-        <button class="icon-btn" id="btn-theme" type="button" aria-label="Тема" title="Тема">◐</button>
+        <button class="icon-btn" id="btn-theme" type="button" aria-label="Тема" title="Тема" hidden>◐</button>
       </div>
     </div>
 
-    <div class="stat3">
+    <div class="stat3 nf">
       <div class="s3 a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><div><b id="s3-w">0</b><span id="s3-wl">тренировок за месяц</span></div></div>
-      <div class="s3 b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 0-6 5.5-6 11a6 6 0 0012 0c0-4-3.5-6.5-6-11z"/><path d="M12 19a2.5 2.5 0 01-2.5-2.5c0-1.8 2.5-3.5 2.5-3.5s2.5 1.7 2.5 3.5A2.5 2.5 0 0112 19z"/></svg><div><b id="s3-t">0</b><span id="s3-tl">Тоннаж, кг</span></div></div>
+      <div class="s3 b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 0-6 5.5-6 11a6 6 0 0012 0c0-4-3.5-6.5-6-11z"/><path d="M12 19a2.5 2.5 0 01-2.5-2.5c0-1.8 2.5-3.5 2.5-3.5s2.5 1.7 2.5 3.5A2.5 2.5 0 0112 19z"/></svg><div><b id="s3-t">0</b><span id="s3-tl">Поднято, кг</span></div></div>
       <div class="s3 c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg><div><b id="s3-r">0</b><span id="s3-rl">рекордов</span></div></div>
     </div>
 
@@ -1277,12 +1290,22 @@ body.tg .fr-back{display:none}
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--mute)"><path d="M9 6l6 6-6 6"/></svg>
     </div>
 
-    <div class="sec-head"><h2 class="sec-title">Неделя</h2><span class="sec-right" id="week-right"></span></div>
-    <div class="week" id="week-progress"></div>
-    <div class="week-info" id="week-info"></div>
-    <div class="card home-card cyc-card" id="cyc" hidden></div>
+    <div class="card home-card howto only-fresh" id="howto">
+      <div class="hc-title">Как это работает</div>
+      <ol class="howto-l">
+        <li><b>Начни тренировку</b> и отмечай подходы: вес и повторы. Таймер отдыха запустится сам.</li>
+        <li><b>В следующий раз</b> приложение подставит прошлые веса и подскажет, когда прибавить.</li>
+        <li><b>Позови друзей</b> — таблица месяца, сезоны с рангами и ваши рекорды прямо в Telegram.</li>
+      </ol>
+      <button class="btn" id="howto-fr" type="button" style="width:100%;margin-top:10px">Позвать друзей</button>
+    </div>
 
-    <div class="card home-card wt2" id="wt-home">
+    <div class="sec-head nf"><h2 class="sec-title">Неделя</h2><span class="sec-right" id="week-right"></span></div>
+    <div class="week nf" id="week-progress"></div>
+    <div class="week-info nf" id="week-info"></div>
+    <div class="card home-card cyc-card nf" id="cyc" hidden></div>
+
+    <div class="card home-card wt2 nf" id="wt-home">
       <div class="wt2-row">
         <div class="wt2-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9.5a4 4 0 018 0M12 9.5l1.6-1.6"/></svg></div>
         <div class="wt2-main"><div class="hc-sub">Вес тела</div><div class="wt-big" id="wt-home-big"></div><div class="wt2-delta" id="wt-home-delta"></div></div>
@@ -1306,9 +1329,9 @@ body.tg .fr-back{display:none}
       <button class="btn-sm" id="btn-bk-later" type="button">Позже</button>
     </div></div>
 
-    <div class="sec-head"><h2 class="sec-title">Последние результаты</h2><button class="link" id="res-all" type="button">Все результаты →</button></div>
-    <div class="card home-card" id="last-block" style="cursor:pointer"></div>
-    <div class="card home-card" id="rec-home"></div>
+    <div class="sec-head nf"><h2 class="sec-title">Последние результаты</h2><button class="link" id="res-all" type="button">Все результаты →</button></div>
+    <div class="card home-card nf" id="last-block" style="cursor:pointer"></div>
+    <div class="card home-card nf" id="rec-home"></div>
   </div>
 
   <!-- WORKOUTS -->
@@ -1517,40 +1540,13 @@ body.tg .fr-back{display:none}
       </div>
     </div>
 
-    <div class="card">
-      <div class="setting-row">
-        <label>Тема</label>
-        <button class="btn-sm" id="theme-toggle">Системная</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="setting-row"><label>Цвет акцента</label></div>
-      <div class="swatches" id="swatches"></div>
-      <div class="setting-row" style="margin-top:14px">
-        <label>Чёрный фон для OLED <span class="hint" style="display:block;margin:2px 0 0">Работает в тёмной теме</span></label>
-        <button class="btn-sm" id="oled-toggle" type="button">Выкл</button>
-      </div>
-    </div>
-
-    <div class="section-title">Калькулятор 1ПМ</div>
-    <div class="card">
-      <p class="hint">Формула Эпли. Ориентировочный максимум.</p>
-      <div class="fields">
-        <label>Вес, кг<input type="number" id="maxWeight" min="0" step="0.5" placeholder="60"></label>
-        <label>Повторения<input type="number" id="maxReps" min="1" max="30" placeholder="8"></label>
-      </div>
-      <button class="btn pri" id="calcMax" style="width:100%">Рассчитать</button>
-      <div class="result" id="maxResult"></div>
-    </div>
-
     <div class="section-title">Мой график</div>
     <div class="card">
       <div class="sched-row"><b id="sched-sum">График не задан</b><button class="btn-sm" id="sched-edit" type="button">Изменить</button></div>
       <div class="result" id="calendarResult"></div>
     </div>
 
-    <button class="btn pri invite" id="invite-btn" type="button">Пригласить друга</button>
+    <button class="btn pri invite" id="invite-btn" type="button">Друзья и соревнование</button>
 
     <div class="section-title">Резервная копия</div>
     <div class="card">
@@ -1571,6 +1567,34 @@ body.tg .fr-back{display:none}
       <p class="hint tg-sync" id="tg-sync" hidden></p>
     </div>
 
+    <div class="section-title">Максимум на 1 раз (1ПМ)</div>
+    <div class="card">
+      <p class="hint">Какой вес ты поднял бы на 1 повтор, если сделал, например, 60 кг × 8. Формула Эпли, ориентир.</p>
+      <div class="fields">
+        <label>Вес, кг<input type="number" id="maxWeight" min="0" step="0.5" placeholder="60"></label>
+        <label>Повторения<input type="number" id="maxReps" min="1" max="30" placeholder="8"></label>
+      </div>
+      <button class="btn pri" id="calcMax" style="width:100%">Рассчитать</button>
+      <div class="result" id="maxResult"></div>
+    </div>
+
+    <div class="section-title">Оформление</div>
+    <div class="card">
+      <div class="setting-row">
+        <label>Тема</label>
+        <button class="btn-sm" id="theme-toggle">Системная</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="setting-row"><label>Цвет акцента</label></div>
+      <div class="swatches" id="swatches"></div>
+      <div class="setting-row" style="margin-top:14px">
+        <label>Чёрный фон для OLED <span class="hint" style="display:block;margin:2px 0 0">Работает в тёмной теме</span></label>
+        <button class="btn-sm" id="oled-toggle" type="button">Выкл</button>
+      </div>
+    </div>
+
     <p class="footer-note">IronLog</p>
   </div>
 
@@ -1588,7 +1612,7 @@ body.tg .fr-back{display:none}
     </button>
     <button class="nav-item" data-view="workouts">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6.5 6.5h11v11h-11zM3 10h3M18 10h3M3 14h3M18 14h3M10 3v3M14 3v3M10 18v3M14 18v3"/></svg>
-      Тренировки
+      Программы
     </button>
     <button class="nav-item" data-view="library">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>
@@ -2380,6 +2404,7 @@ function renderCoach() {
   });
 }
 function renderHome() {
+  document.body.classList.toggle("fresh", !S.h.length);
   const next = getNextWorkout();
   $("today-name").textContent = next.n;
   $("today-label").textContent = nextTrainLabel();
@@ -2520,6 +2545,7 @@ $("res-all").onclick = () => showView("progress");
 $("wt-home-go").onclick = () => { showView("progress"); setTimeout(() => { const e = $("wt-card"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); };
 $("qa-timer").onclick = () => rest(90);
 $("qa-1rm").onclick = () => goProfile("maxWeight");
+$("howto-fr").onclick = () => { if (typeof frOn === "function" && frOn() && FR.ready) showView("friends"); else invite(); };
 $("qa-other").onclick = () => showView("workouts");
 
 // Workouts list
@@ -3421,7 +3447,7 @@ function renderStat3() {
   $("s3-w").textContent = wk;
   $("s3-wl").textContent = plural(wk, "тренировка", "тренировки", "тренировок") + " за месяц";
   $("s3-t").textContent = vol >= 1000 ? (vol / 1000).toFixed(1).replace(".", ",") : Math.round(vol);
-  $("s3-tl").textContent = vol >= 1000 ? "Тоннаж, т" : "Тоннаж, кг";
+  $("s3-tl").textContent = vol >= 1000 ? "Поднято, т" : "Поднято, кг";
   $("s3-r").textContent = prs;
   $("s3-rl").textContent = plural(prs, "рекорд", "рекорда", "рекордов");
 }
@@ -4238,7 +4264,7 @@ function drawCalendar(silent) {
   return nxt ? planFor(nxt) : null;
 }
 $("sched-edit").onclick = () => openSchedEditor(false);
-$("invite-btn").onclick = invite;
+$("invite-btn").onclick = () => { if (typeof frOn === "function" && frOn() && FR.ready) showView("friends"); else invite(); };
 
 const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
@@ -4446,13 +4472,32 @@ function defaultShiftGym(off) { const g = []; for (let i = 0; i < off; i += 2) g
 function onbOpen(only) {
   ONB.only = !!only;
   ONB.draft = draftFrom();
-  ONB.steps = only ? ["sched"] : ["hello", "sched", "body", "ready"];
+  ONB.steps = only ? ["sched"] : ["hello", "level", "sched", "body", "ready"];
   ONB.step = 0;
   $("onb").hidden = false;
   onbRender();
 }
 function openSchedEditor() { onbOpen(true); }
 function onbClose() { $("onb").hidden = true; }
+// Plan for the chosen experience and time: the 5 full-body days, shortened and with easier rep schemes for beginners
+function levelScheme(sc) {
+  const m = /^(\d+)×(\d+)(?:–(\d+))?$/.exec(sc);
+  if (!m) return sc;
+  const sets = Math.min(3, +m[1]), hi = +(m[3] || m[2]);
+  if (hi >= 15 || +m[2] >= 30) return sets + "×" + m[2] + (m[3] ? "–" + m[3] : "");
+  return +m[2] < 8 ? sets + "×8–10" : sets + "×" + m[2] + (m[3] ? "–" + m[3] : "");
+}
+function applyLevel(lvl, dur) {
+  const k = dur <= 45 ? 5 : dur <= 60 ? 6 : 99;
+  if (lvl === "exp" && k === 99) { if (S.plan && S.plan.every(w => /^f[1-5]$/.test(w.id))) { S.plan = null; W = DEF; } return; }
+  ensurePlan();
+  W.length = 0;
+  DEF.forEach(w => {
+    const e = w.e.slice(0, k).map(x => [x[0], lvl === "new" ? levelScheme(x[1]) : x[1]]);
+    const mins = dur <= 45 ? 45 : dur <= 60 ? 60 : /около (\d+) мин/.test(w.m) ? +/около (\d+) мин/.exec(w.m)[1] : 85;
+    W.push({ id: w.id, n: w.n, m: (lvl === "new" ? "Для старта: 3 подхода, спокойный вес" : w.m.replace(/ · около \d+ мин/, "")) + " · около " + mins + " мин", e });
+  });
+}
 function onbFinish() {
   S.onb = 1;
   save();
@@ -4472,7 +4517,17 @@ function onbRender() {
     body.innerHTML = '<div class="onb-hero">' + $("view-home").querySelector(".brand").outerHTML + '</div>' +
       '<h2 class="onb-h">' + (nm ? "Привет, " + homeEsc(nm) + "!" : "Привет!") + '</h2>' +
       '<p class="onb-p">IronLog — дневник тренировок для зала. Подставляет веса с прошлого раза, считает рекорды и подсказывает, когда пора прибавить.</p>' +
-      '<p class="onb-p">Настроим под тебя за минуту: график, вес и цель.</p>';
+      '<p class="onb-p">А ещё можно соревноваться с друзьями: таблица месяца, сезоны и рекорды прямо в Telegram.</p>' +
+      '<p class="onb-p">Настроим под тебя за минуту: опыт, график и вес.</p>';
+  } else if (st === "level") {
+    d.lvl = d.lvl || "new"; d.dur = d.dur || 60;
+    const opt = (k, v, t, sub) => '<button type="button" class="onb-opt' + (d[k] === v ? " on" : "") + '" data-' + k + '="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>';
+    body.innerHTML = '<h2 class="onb-h">Опыт и время</h2><p class="onb-p">Подберём объём программы. Поменять можно в любой момент.</p>' +
+      '<div class="onb-opts">' + opt("lvl", "new", "Только начинаю", "До полугода в зале: 3 подхода по 8–10, проще освоить технику") + opt("lvl", "exp", "Есть опыт", "Тренируюсь давно: силовые схемы 5×5 и 4×6–8") + '</div>' +
+      '<p class="onb-p" style="margin-bottom:6px">Сколько времени на тренировку?</p>' +
+      '<div class="seg onb-seg">' + [45, 60, 90].map(m => '<button type="button" data-dur="' + m + '" class="' + (d.dur === m ? "on" : "") + '">' + (m === 90 ? "90+" : m) + ' мин</button>').join("") + '</div>';
+    body.querySelectorAll("[data-lvl]").forEach(b => b.onclick = () => { d.lvl = b.dataset.lvl; onbRender(); });
+    body.querySelectorAll("[data-dur]").forEach(b => b.onclick = () => { d.dur = +b.dataset.dur; onbRender(); });
   } else if (st === "sched") {
     const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
     let h = '<h2 class="onb-h">Когда ты ходишь в зал?</h2><div class="seg onb-seg"><button type="button" data-m="week" class="' + (d.mode === "week" ? "on" : "") + '">Обычная неделя</button><button type="button" data-m="shift" class="' + (d.mode === "shift" ? "on" : "") + '">Сменный график</button></div>';
@@ -4506,8 +4561,9 @@ function onbRender() {
     body.innerHTML = '<div class="onb-hero big">✓</div><h2 class="onb-h">Готово!</h2>' +
       '<div class="onb-card"><div class="hc-sub">' + homeEsc(lb) + '</div><div class="hc-title" style="margin-top:2px">' + homeEsc(nx.n) + '</div><div class="hc-sub" style="margin-top:4px">' + nx.e.length + ' ' + plural(nx.e.length, "упражнение", "упражнения", "упражнений") + '</div></div>' +
       '<p class="onb-p">График можно поменять в Профиле → «Мой график».</p>' +
-      '<button class="btn invite" id="onb-invite" type="button">Пригласить друга</button>';
-    $("onb-invite").onclick = invite;
+      '<div class="onb-fr"><b>🏆 Тренируйся с друзьями</b><p>Общая таблица месяца, сезоны с рангами, рекорды друзей и реакции на них приходят прямо в Telegram.</p>' +
+      '<button class="btn" id="onb-invite" type="button" style="width:100%">Позвать друзей</button></div>';
+    $("onb-invite").onclick = () => { if (typeof frOn === "function" && frOn() && FR.ready) { onbFinish(); showView("friends"); } else invite(); };
   }
   $("onb-next").disabled = false;
 }
@@ -4519,6 +4575,7 @@ $("onb-next").onclick = () => {
     if (w && !addWeight(w, "", $("onb-msg"))) return;
     if (g) { const gk = parseFloat(String(g).replace(",", ".")); if (isFinite(gk) && gk >= 30 && gk <= 300) { const cur = S.wt.length ? +S.wt[S.wt.length - 1].kg : gk; S.goal = { kg: gk, date: "", start: cur }; save(); } }
   }
+  if (st === "level") { S.lvl = d.lvl; S.dur = d.dur; applyLevel(d.lvl, d.dur); save(); }
   if (st === "ready") { onbFinish(); return; }
   ONB.step++;
   onbRender();
