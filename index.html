@@ -799,12 +799,12 @@ body.in-wo .nav{display:none}
 body.in-wo .app{padding-bottom:calc(var(--safe-b) + 12px)}
 body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 #view-active{padding-bottom:96px}
-.active-header{gap:10px}
+.active-header{gap:10px;position:relative;z-index:50}
 .ah-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
 .ah-btn svg{width:22px;height:22px}
 .active-header .ap{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
 .am-wrap{position:relative;flex:none}
-.am-menu{position:absolute;right:0;top:50px;z-index:120;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:210px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.am-menu{position:absolute;right:0;top:50px;z-index:300;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:210px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
 .am-menu button{text-align:left;padding:12px 12px;border-radius:10px;font-size:15px;font-weight:600}
 .am-menu button:hover{background:var(--bg)}
 .am-menu #btn-finish{color:var(--acc-fg)}
@@ -982,14 +982,14 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
   .view{animation:viewIn .42s var(--ease-out)}
   @keyframes viewIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
   /* first blocks of a screen come in one after another */
-  .view.active>*{animation:rise2 .5s var(--ease-out) both}
+  .view.active>*{animation:rise2 .5s var(--ease-out) backwards}
   .view.active>*:nth-child(2){animation-delay:.04s}.view.active>*:nth-child(3){animation-delay:.08s}
   .view.active>*:nth-child(4){animation-delay:.12s}.view.active>*:nth-child(5){animation-delay:.16s}
   .view.active>*:nth-child(6){animation-delay:.2s}.view.active>*:nth-child(n+7){animation-delay:.24s}
   #view-active.active>*{animation-duration:.35s}
   @keyframes rise2{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   /* lists: workout cards and the friends list cascade in */
-  #workouts-list>.w-card,.stagger>*{animation:rise2 .45s var(--ease-out) both}
+  #workouts-list>.w-card,.stagger>*{animation:rise2 .45s var(--ease-out) backwards}
   #workouts-list>.w-card:nth-child(2),.stagger>*:nth-child(2){animation-delay:.03s}
   #workouts-list>.w-card:nth-child(3),.stagger>*:nth-child(3){animation-delay:.06s}
   #workouts-list>.w-card:nth-child(4),.stagger>*:nth-child(4){animation-delay:.09s}
@@ -1027,8 +1027,8 @@ body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
   .fr-seg button{transition:background-color .25s var(--ease-out),color .25s,box-shadow .25s}
   .fr-seg button.on{box-shadow:0 1px 4px rgba(0,0,0,.12)}
   .sx-toast{transition:transform .5s var(--spring)}
-  .ex-goal{animation:rise2 .4s var(--ease-out) both}
-  .dn-card-pv:not([hidden]){animation:cardIn .7s var(--spring) .15s both}
+  .ex-goal{animation:rise2 .4s var(--ease-out) backwards}
+  .dn-card-pv:not([hidden]){animation:cardIn .7s var(--spring) .15s backwards}
   @keyframes cardIn{from{opacity:0;transform:translateY(24px) rotate(-3deg) scale(.92)}to{opacity:1;transform:none}}
   /* loading skeleton */
   .skel{height:54px;border-radius:14px;margin:8px 0;background:linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--line) 40%,transparent) 50%,var(--line) 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
@@ -1869,10 +1869,10 @@ const Q = (nm, pl) => {
   const p = P(pl), mx = Math.max(...ls.map(t => +t[0] || 0));
   if (!mx) return null;
   const inc = /Присед|Становая|Румынская|Жим ногами|Гакк/.test(nm) ? 5 : 2.5;
-  const done = ls.filter(t => t[2] && +t[0] > 0), work = done.filter(t => +t[0] === mx);
+  const done = ls.filter(t => t[2] && +t[0] > 0), work = done.filter(t => +t[0] === mx), heavy = ls.filter(t => +t[0] >= mx * 0.7);
   if (!p.hi) return { w: mx, r: Math.max(...work.map(t => +t[1] || 0)) || p.lo, kind: "push", why: "" };
   const reps = work.map(t => +t[1] || 0), was = reps.join(", ");
-  if (ls.length >= p.n && ls.every(t => t[2] && +t[1] >= p.hi))
+  if (heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi))
     return { w: mx + inc, r: p.lo, kind: "up", why: "В прошлый раз все подходы по " + p.hi + "+ — добавляем " + fmtKg(inc) + " кг" };
   const fails = n => n.filter(r => r < p.lo).length * 2 >= n.length && n.some(r => r < p.lo);
   if (fails(reps)) {
@@ -2667,7 +2667,7 @@ function renderActive() {
   const nm = S.alt[altKey] || original;
   const p = P(ex[1]);
   const q = Q(nm, ex[1]), g = q ? { w: q.w, up: q.kind === "up" } : null;
-  const ls = L(w.id, nm);
+  const ls = (ls0 => { if (!ls0) return ls0; const m0 = Math.max(...ls0.map(t => +t[0] || 0)); const wk0 = ls0.filter(t => !m0 || +t[0] >= m0 * 0.7); return wk0.length ? wk0 : ls0; })(L(w.id, nm));
   const prevBest = ls ? ls.filter(t => t[2] && +t[0] > 0).sort((a, b) => (+b[0]) - (+a[0]) || (+b[1]) - (+a[1]))[0] : null;
   const adj = S.adj && S.adj[nm];
   const tw = adj ? adj.w : g ? g.w : prevBest ? +prevBest[0] : 0;
@@ -2781,7 +2781,7 @@ function renderActive() {
     const iw = document.createElement("input");
     iw.type = "number";
     iw.inputMode = "decimal";
-    iw.placeholder = sugW(j) || "кг";
+    iw.placeholder = sugW(j) && isFinite(+sugW(j)) ? fmtKg(+sugW(j)) : (sugW(j) || "кг");
     iw.value = t.w || (j === firstOpen && sugW(j) ? sugW(j) : "");
     iw.setAttribute("aria-label", "Вес, подход " + (j + 1));
     iw.oninput = () => { (S.s[k] = S.s[k] || {}).w = iw.value; save(); };
