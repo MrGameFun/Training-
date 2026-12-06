@@ -1054,6 +1054,8 @@ body:not(.fresh) .only-fresh{display:none!important}
 .away-acts .btn{flex:1;font-size:14px;padding:12px 8px}
 .cs-c.away{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}
 
+.plank-go{grid-column:2 / span 2;margin-top:8px;font-size:14px;padding:11px}
+
 /* exercise photos */
 .ph-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ph-row figure{margin:0;position:relative}
@@ -1874,7 +1876,7 @@ const LS = (nm, k) => {
   const out = [];
   for (let j = S.h.length - 1; j >= 0 && out.length < k; j--) {
     const x = S.h[j].e.find(y => y[0] === nm);
-    if (x && x[1].some(t => t[2] && +t[0] > 0)) out.push(x[1]);
+    if (x && x[1].some(t => t[2] && (+t[0] > 0 || (exKind(nm) !== "w" && +t[1] > 0)))) out.push(x[1]);
   }
   return out;
 };
@@ -1887,7 +1889,13 @@ const Q = (nm, pl) => {
   const ss = LS(nm, 2), ls = ss[0];
   if (!ls) return null;
   const p = P(pl), mx = Math.max(...ls.map(t => +t[0] || 0));
-  if (!mx) return null;
+  if (!mx) {
+    const dn = ls.filter(t => t[2] && +t[1] > 0);
+    if (!dn.length || exKind(nm) === "w") return null;
+    const timed = exKind(nm) === "time", unit = timed ? "сек" : "повт", reps = dn.map(t => +t[1]), lo = Math.min(...reps), hi = p.hi || Math.max(...reps);
+    if (dn.length >= p.n && reps.every(r => r >= hi)) { const r = lo + (timed ? 5 : 2); return { w: 0, r, kind: "up", bw: true, why: "В прошлый раз все подходы по " + hi + "+ " + unit + " — сегодня цель " + r + " " + unit }; }
+    return { w: 0, r: Math.min(hi, Math.max(p.lo || 0, lo + (timed ? 5 : 1))), kind: "push", bw: true, why: "Было " + reps.join(", ") + " " + unit + ". Доведи все подходы до " + hi };
+  }
   const inc = /Присед|Становая|Румынская|Жим ногами|Гакк/.test(nm) ? 5 : 2.5;
   const done = ls.filter(t => t[2] && +t[0] > 0), work = done.filter(t => +t[0] === mx), heavy = ls.filter(t => +t[0] >= mx * 0.7);
   if (!p.hi) return { w: mx, r: Math.max(...work.map(t => +t[1] || 0)) || p.lo, kind: "push", why: "" };
@@ -2245,6 +2253,39 @@ function schedAnchor(sc) {
 }
 const schedLen = sc => sc.mode === "week" ? 7 : sc.work + sc.off;
 // where a date sits in the schedule
+// stopwatch for timed sets: counts up into the seconds field, buzzes at the target, tap again to stop
+let PLANK = null;
+function plankTimer(k, ir, target) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "btn plank-go";
+  const run = PLANK && PLANK.k === k;
+  b.textContent = run ? "■ Стоп" : "▶ Засечь время";
+  b.onclick = () => {
+    if (PLANK && PLANK.k === k) { clearInterval(PLANK.iv); const sec = Math.round((Date.now() - PLANK.t0) / 1000); PLANK = null; (S.s[k] = S.s[k] || {}).r = String(sec); save(); renderActive(); return; }
+    if (PLANK) clearInterval(PLANK.iv);
+    PLANK = { k, t0: Date.now(), hit: false };
+    PLANK.iv = setInterval(() => {
+      const sec = Math.round((Date.now() - PLANK.t0) / 1000);
+      const inp = document.querySelector('[data-k="' + k + '"]') || ir; inp.value = String(sec);
+      if (!PLANK.hit && sec >= target) { PLANK.hit = true; buzz("rest"); }
+    }, 250);
+    renderActive();
+  };
+  return b;
+}
+// how an exercise is logged: "w" weight × reps, "bw" body weight (extra weight optional) × reps, "time" seconds
+function exKind(nm) {
+  if (/^(Планка|Боковая планка)/.test(nm)) return "time";
+  if (/^(Подъём ног в висе|Подъём коленей в упоре|Скручивания на полу|Обратные скручивания|Русские скручивания|Альпинист|Супермен|Отжимания от пола|Приседания без веса|Выпады без веса|Ягодичный мостик на полу|Обратные отжимания от скамьи|Мёртвый жук|Подтягивания)/.test(nm)) return "bw";
+  return "w";
+}
+// one set as text: "80×8", "15 повт", "+10×8", "45 сек"
+function setStr(nm, w, r) {
+  const k = exKind(nm), wk = +String(w || "").replace(",", ".") || 0;
+  if (k === "time") return (wk ? fmtKg(wk) + " кг · " : "") + (r || "?") + " сек";
+  if (k === "bw") return wk ? "+" + fmtKg(wk) + "×" + (r || "?") : (r || "?") + " повт";
+  return (w || "?") + "×" + (r || "?");
+}
 // one-sided exercises: weight of one dumbbell, reps for ONE arm/leg (the other side does the same)
 function uniOf(nm) {
   if (/одной рукой|Концентрированные/.test(nm)) return "руку";
@@ -2730,7 +2771,8 @@ function renderActive() {
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
   $("set-head").hidden = false;
-  $("set-head").children[2].textContent = uniOf(nm) ? "Повторы на " + uniOf(nm) : "Повторы";
+  $("set-head").children[1].textContent = exKind(nm) === "w" ? "Вес, кг" : "Доп. вес, кг";
+  $("set-head").children[2].textContent = exKind(nm) === "time" ? "Секунды" : uniOf(nm) ? "Повторы на " + uniOf(nm) : "Повторы";
   $("btn-tech").hidden = !TECH[nm];
   $("btn-tech").onclick = () => openExDetail(nm);
   $("active-progress").textContent = (curEx + 1) + " / " + w.e.length;
@@ -2766,7 +2808,13 @@ function renderActive() {
 
   // goal for today
   const eg = $("ex-goal");
-  if (tw) {
+  const kind = exKind(nm), unitR = kind === "time" ? " сек" : kind === "bw" && !tw ? " повт" : "";
+  if (!tw && q && q.bw) {
+    eg.hidden = false;
+    const pb = ls ? ls.filter(t => t[2] && +t[1] > 0).sort((a, b) => (+b[1]) - (+a[1]))[0] : null;
+    eg.innerHTML = '<span>Цель: <b>' + q.r + unitR + '</b>' + (q.kind === "up" ? ' <i class="up">↑</i>' : '') + '</span>' +
+      (pb ? '<span class="mute">лучший в прошлый раз ' + setStr(nm, pb[0], pb[1]) + '</span>' : '') + (q.why ? '<span class="why">' + homeEsc(q.why) + '</span>' : '');
+  } else if (tw) {
     eg.hidden = false;
     const stall = !adj && q && q.kind !== "up" ? stallOf(nm, strengthSeries()[nm], Date.now()) : 0;
     eg.innerHTML = '<span>' + (adj ? "Разгрузка" : "Цель") + ': <b>' + fmtKg(tw) + ' кг × ' + (p.hi && !adj && q && q.kind !== "down" && q.kind !== "up" && tr < p.hi ? tr + "–" + p.hi : tr + (p.hi > tr && !adj ? "+" : "")) + '</b>' + (!adj && q && q.kind === "up" ? ' <i class="up">↑</i>' : !adj && q && q.kind === "down" ? ' <i class="up dn">↓</i>' : '') + '</span>' +
@@ -2829,17 +2877,19 @@ function renderActive() {
     const iw = document.createElement("input");
     iw.type = "number";
     iw.inputMode = "decimal";
-    iw.placeholder = sugW(j) && isFinite(+sugW(j)) ? fmtKg(+sugW(j)) : (sugW(j) || "кг");
-    iw.value = t.w || (j === firstOpen && sugW(j) ? sugW(j) : "");
+    const bwEx = exKind(nm) !== "w", timedEx = exKind(nm) === "time";
+    iw.placeholder = sugW(j) && isFinite(+sugW(j)) && +sugW(j) > 0 ? fmtKg(+sugW(j)) : bwEx ? "свой вес" : (sugW(j) || "кг");
+    iw.value = t.w || (j === firstOpen && sugW(j) && +sugW(j) > 0 ? sugW(j) : "");
     iw.setAttribute("aria-label", "Вес, подход " + (j + 1));
     iw.oninput = () => { (S.s[k] = S.s[k] || {}).w = iw.value; save(); };
 
     const ir = document.createElement("input");
     ir.type = "number";
     ir.inputMode = "numeric";
-    ir.placeholder = sugR(j) || "повт";
+    ir.placeholder = sugR(j) || (timedEx ? "сек" : "повт");
     ir.value = t.r || (j === firstOpen && sugR(j) ? sugR(j) : "");
     ir.setAttribute("aria-label", "Повторы, подход " + (j + 1));
+    ir.dataset.k = k;
     ir.oninput = () => { (S.s[k] = S.s[k] || {}).r = ir.value; save(); };
 
     const chk = document.createElement("button");
@@ -2853,11 +2903,11 @@ function renderActive() {
       POP = o.d ? k : "";
       if (o.d) buzz("set");
       if (o.d) {
-        if (!o.w) o.w = iw.value || (iw.placeholder !== "кг" ? iw.placeholder : "");
-        if (!o.r) o.r = ir.value || (ir.placeholder !== "повт" ? ir.placeholder : "");
+        if (!o.w) o.w = iw.value || (isFinite(parseFloat(String(iw.placeholder).replace(",", "."))) ? String(parseFloat(String(iw.placeholder).replace(",", "."))) : "");
+        if (!o.r) o.r = ir.value || (/^\d+$/.test(ir.placeholder) ? ir.placeholder : "");
         if (!S.ws) S.ws = {};
         if (!S.ws[w.id]) S.ws[w.id] = Date.now();
-        const restSec = p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60;
+        const restSec = timedEx ? 60 : p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60;
         rest(restSec);
       }
       save();
@@ -2887,11 +2937,12 @@ function renderActive() {
         });
         return box;
       };
-      row.append(mkStep(iw, "w", 2.5, 0, "sw"), mkStep(ir, "r", 1, p.lo || 0, "sr"));
-      if (ls && ls[j] && +ls[j][0]) {
+      row.append(mkStep(iw, "w", 2.5, 0, "sw"), mkStep(ir, "r", timedEx ? 5 : 1, p.lo || 0, "sr"));
+      if (timedEx) row.appendChild(plankTimer(k, ir, +sugR(j) || p.lo || 30));
+      if (ls && ls[j] && (+ls[j][0] || (bwEx && +ls[j][1]))) {
         const pv = document.createElement("div");
         pv.className = "set-prev";
-        pv.textContent = "Прошлый раз: " + fmtKg(+ls[j][0]) + " × " + (ls[j][1] || "?");
+        pv.textContent = "Прошлый раз: " + (bwEx ? setStr(nm, ls[j][0], ls[j][1]) : fmtKg(+ls[j][0]) + " × " + (ls[j][1] || "?"));
         row.appendChild(pv);
       }
     }
@@ -4242,7 +4293,7 @@ function renderProgress() {
       h.e.forEach(x => {
         const p = document.createElement("div");
         p.className = "pl";
-        p.textContent = x[0] + ": " + x[1].map(t => (t[2] ? "" : "– ") + (t[0] || "?") + "×" + (t[1] || "?")).join(", ");
+        p.textContent = x[0] + ": " + x[1].map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1])).join(", ");
         det.appendChild(p);
       });
       const del = document.createElement("button");
