@@ -860,6 +860,7 @@ body.resting #view-active{padding-bottom:96px}
 .cs-foot{margin-top:10px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .cs-foot svg{width:14px;height:14px}
 .cs-foot .ok{color:var(--acc-fg)}
+.cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .dn-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .dn-ic{width:56px;height:56px;flex:none;border-radius:18px;background:var(--acc);color:#fff;display:grid;place-items:center}
@@ -2171,7 +2172,7 @@ function ringsSVG(c) {
       '<circle class="ring" cx="60" cy="60" r="' + r + '" fill="none" stroke-width="' + sw + '" stroke-linecap="round" stroke-dasharray="' + len + '" transform="rotate(-90 60 60)" style="stroke:' + color + ';stroke-dashoffset:' + (L * (1 - f)).toFixed(1) + ';--full:' + len + '"/>';
   };
   return '<svg viewBox="0 0 120 120" role="img" aria-label="Кольца цикла">' + ring(52, c.day / c.len, "var(--mute)", 6) + ring(40, c.w / c.need, "var(--acc-fg)", 8) + ring(27, c.sets / c.target, "#F59E0B", 8) +
-    '<text x="60" y="65" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">' + c.w + '/' + c.need + '</text></svg>';
+    '<text x="60" y="65" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">' + (c.w > c.need ? c.need + '/' + c.need + '+' : c.w + '/' + c.need) + '</text></svg>';
 }
 function cycleHTML() {
   const c = cycleData();
@@ -2202,10 +2203,11 @@ function renderCycleRings() {
   const c = cycleData(), box = $("cyc");
   box.hidden = !c;
   if (!c) return;
+  const ov = (a, b) => a > b ? b + ' из ' + b + ' <b class="ok">+' + (a - b) + '</b>' : a + ' из ' + b;
   box.innerHTML = '<div class="cy"><div class="cy-rings">' + ringsSVG(c) + '</div><div class="cy-info"><div class="hc-title">' + schedTitle() + '</div>' +
     '<div class="cy-row"><i style="background:var(--mute)"></i>' + (c.len === 7 && sched().mode === "week" ? "День недели" : "День цикла") + '<span>' + c.day + ' из ' + c.len + '</span></div>' +
-    '<div class="cy-row"><i style="background:var(--acc-fg)"></i>Тренировки<span>' + c.w + ' из ' + c.need + '</span></div>' +
-    '<div class="cy-row"><i style="background:#F59E0B"></i>Подходы<span>' + c.sets + ' из ' + c.target + '</span></div>' +
+    '<div class="cy-row"><i style="background:var(--acc-fg)"></i>Тренировки<span>' + ov(c.w, c.need) + '</span></div>' +
+    '<div class="cy-row"><i style="background:#F59E0B"></i>Подходы<span>' + ov(c.sets, c.target) + '</span></div>' +
     '<div class="cy-chain">' + ICON.flame + (c.chain ? c.chain + " " + plural(c.chain, "цикл", "цикла", "циклов") + " подряд" : "Цепочка начнётся с первого полного цикла") + (c.best > c.chain ? " · рекорд " + c.best : "") + '</div></div></div>';
 }
 const REC_WIN = { pec: 72, lat: 72, mid: 72, lowback: 72, quad: 72, glute: 72, ham: 72 };
