@@ -1796,6 +1796,23 @@ const ALT = {
   "Разгибания гантели из-за головы":["Разгибания на блоке","Французский жим","Разгибание рук с канатом"]
 };
 
+// the same exercise under different spellings → one name, so history, goals and records stay together
+const ALIAS = {"Жим Арнольда":"Жим Арнольда сидя","Обратная бабочка":"Обратная «бабочка»","Разгибание гантели из-за головы":"Разгибания гантели из-за головы","Разведение гантелей в наклоне":"Разведения в наклоне с гантелями","Гоблет-присед":"Гоблет-присед с гантелью","Махи в стороны":"Махи гантелей в стороны","Разгибания на блоке":"Разгибания на верхнем блоке","Разгибание рук на верхнем блоке":"Разгибания на верхнем блоке","Подъёмы на носки":"Подъёмы на носки стоя","Сгибания гантелей":"Сгибания с гантелями"};
+const canon = n => ALIAS[n] || n;
+Object.keys(ALT).forEach(k => {
+  const v = [...new Set(ALT[k].map(canon))].filter(n => n !== canon(k));
+  if (ALIAS[k]) { if (!ALT[canon(k)]) ALT[canon(k)] = v; delete ALT[k]; } else ALT[k] = v;
+});
+function canonAll() {
+  let n = 0;
+  S.h.forEach(h => h.e.forEach(x => { if (ALIAS[x[0]]) { x[0] = ALIAS[x[0]]; n++; } }));
+  [S.alt, S.alts].forEach(o => o && Object.keys(o).forEach(k => {
+    if (typeof o[k] === "string" && ALIAS[o[k]]) { o[k] = ALIAS[o[k]]; n++; }
+    else if (Array.isArray(o[k])) o[k] = o[k].map(canon);
+  }));
+  if (Array.isArray(S.plan)) S.plan.forEach(w => w.e.forEach(x => { if (ALIAS[x[0]]) { x[0] = ALIAS[x[0]]; n++; } }));
+  return n;
+}
 const K = "trk2";
 var BOOTED = false, TG = null; // set at the end of the script
 const $ = id => document.getElementById(id);
@@ -1846,6 +1863,7 @@ if ((S.libV || 0) < 3) {
   try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
 }
 if (W === DEF) S.plan = null;
+if (canonAll()) { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
 
 let cur = W[0].id;
 let curEx = 0;
@@ -4431,6 +4449,7 @@ function applyBackup(o) {
     if (o.accent) S.accent = o.accent;
     if (o.oled !== undefined) S.oled = !!o.oled;
     if (Array.isArray(o.away)) S.away = o.away;
+    canonAll();
     save();
     applyLook();
     renderWeight();
