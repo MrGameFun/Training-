@@ -1909,6 +1909,11 @@ const LS = (nm, k) => {
 //  push  — same weight, finish all sets to the top of the range
 //  hold  — last time fell short of the bottom of the range → keep weight
 //  down  — fell short twice in a row on the same weight → drop ~10% and build back
+// dumbbells in the rack: every kilo up to 20, then 22, 25, 27.5, 30… (2.5 steps)
+const DBL = (() => { const a = []; for (let i = 1; i <= 20; i++) a.push(i); a.push(22); for (let x = 25; x <= 60; x += 2.5) a.push(x); return a; })();
+const isDb = nm => /гантел|^Молотки|^Гоблет|^Концентрир|^Жим Арнольда/i.test(nm) && !/блок|кроссовер/i.test(nm);
+const dbUp = w => DBL.find(x => x > w + 0.01) || w + 2.5;
+const dbDown = w => { const l = DBL.filter(x => x < w - 0.01); return l.length ? l[l.length - 1] : Math.max(1, w - 1); };
 const Q = (nm, pl) => {
   const ss = LS(nm, 2), ls = ss[0];
   if (!ls) return null;
@@ -1933,13 +1938,14 @@ const Q = (nm, pl) => {
     return { w: mx, r: Math.max(r, lo + 1), kind: "push", cap: true, why: (/гантел|Молотки|Гоблет/i.test(nm) ? "Тяжелее гантелей нет" : "Стек на максимуме") + " (" + fmtKg(cap) + " кг) — растём по повторам. Было " + was + ", доведи каждый подход до " + Math.max(r, lo + 1) };
   }
   if (heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi))
-    return { w: mx + inc, r: p.lo, kind: "up", from: mx, why: "В прошлый раз все подходы по " + p.hi + "+ — добавляем " + fmtKg(inc) + " кг" };
+    { const nw = isDb(nm) ? dbUp(mx) : mx + inc;
+      return { w: nw, r: p.lo, kind: "up", from: mx, why: "В прошлый раз все подходы по " + p.hi + "+ — " + (isDb(nm) ? "берём гантели по " + fmtKg(nw) + " кг" : "добавляем " + fmtKg(inc) + " кг") }; }
   const fails = n => n.filter(r => r < p.lo).length * 2 >= n.length && n.some(r => r < p.lo);
   if (fails(reps)) {
     const pv = ss[1], pmx = pv ? Math.max(...pv.map(t => +t[0] || 0)) : 0;
     const prevFail = pv && pmx === mx && fails(pv.filter(t => t[2] && +t[0] === mx).map(t => +t[1] || 0));
     if (prevFail) {
-      const dw = Math.min(mx - inc, r25(mx * 0.9));
+      const dw = isDb(nm) ? dbDown(Math.min(mx, mx * 0.9 + 0.99)) : Math.min(mx - inc, r25(mx * 0.9));
       if (dw > 0) return { w: dw, r: p.lo, kind: "down", why: "Два раза подряд не вышло " + p.lo + " повторов на " + fmtKg(mx) + " кг — сбросим вес и наберём заново" };
     }
     return { w: mx, r: p.lo, kind: "hold", why: "В прошлый раз вышло " + was + " — держим " + fmtKg(mx) + " кг, цель " + p.lo + "+ в каждом подходе" };
@@ -2985,6 +2991,10 @@ function renderActive() {
       const mkStep = (inp, field, step, fallback, cls) => {
         const box = document.createElement("div");
         box.className = "stp " + cls;
+        const rack = field === "w" && isDb(nm);
+        const curOf = () => { const c = parseFloat(String((S.s[k] && S.s[k][field]) || inp.value || inp.placeholder).replace(",", ".")); return isFinite(c) ? c : fallback; };
+        // dumbbells: the buttons name the next dumbbell in the rack
+        const relabel = () => { if (!rack) return; const c = curOf(), bs = box.querySelectorAll("button"); if (bs.length === 2 && c > 0) { bs[0].textContent = "↓ " + fmtKg(dbDown(c)); bs[1].textContent = "↑ " + fmtKg(dbUp(c)); } };
         [-step, step].forEach(d => {
           const b = document.createElement("button");
           b.type = "button";
@@ -2993,16 +3003,20 @@ function renderActive() {
           b.onclick = () => {
             const o = S.s[k] = S.s[k] || {};
             const cur = parseFloat(String(o[field] || inp.value || inp.placeholder).replace(",", "."));
-            const nv = Math.max(0, Math.round(((isFinite(cur) ? cur : fallback) + d) * 100) / 100);
+            const base = isFinite(cur) ? cur : fallback;
+            const nv = field === "w" && isDb(nm) && base > 0 ? (d > 0 ? dbUp(base) : dbDown(base)) : Math.max(0, Math.round((base + d) * 100) / 100);
             o[field] = String(nv);
             inp.value = String(nv);
             save();
+            relabel();
           };
           box.appendChild(b);
         });
+        relabel();
+        if (rack) inp.addEventListener("input", relabel);
         return box;
       };
-      row.append(mkStep(iw, "w", 2.5, 0, "sw"), mkStep(ir, "r", timedEx ? 5 : 1, p.lo || 0, "sr"));
+      row.append(mkStep(iw, "w", isDb(nm) ? 1 : 2.5, 0, "sw"), mkStep(ir, "r", timedEx ? 5 : 1, p.lo || 0, "sr"));
       if (timedEx) row.appendChild(plankTimer(k, ir, +sugR(j) || p.lo || 30));
       if (ls && ls[j] && (+ls[j][0] || (bwEx && +ls[j][1]))) {
         const pv = document.createElement("div");
