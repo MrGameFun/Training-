@@ -2287,6 +2287,8 @@ function setStr(nm, w, r) {
   return (w || "?") + "×" + (r || "?");
 }
 // one-sided exercises: weight of one dumbbell, reps for ONE arm/leg (the other side does the same)
+// tonnage of one set: unilateral exercises are logged per side, so both sides count
+function setVol(nm, w, r) { w = +w; r = +r; return w > 0 && r > 0 ? w * r * (uniOf(nm) ? 2 : 1) : 0; }
 function uniOf(nm) {
   if (/одной рукой|Концентрированные|Молотковые сгибания на блоке/.test(nm)) return "руку";
   if (/сплит|Болгар|Выпад|Шаги на платформу|Отведение ноги/i.test(nm)) return "ногу";
@@ -2590,7 +2592,7 @@ function renderHome() {
     lb.innerHTML = '<p class="hint" style="margin:0">Здесь появится ваша последняя тренировка.</p>';
   } else {
     let tot = 0, dn = 0, vol = 0;
-    h.e.forEach(x => x[1].forEach(t => { tot++; if (t[2]) { dn++; if (+t[0] > 0 && +t[1] > 0) vol += (+t[0]) * (+t[1]); } }));
+    h.e.forEach(x => x[1].forEach(t => { tot++; if (t[2]) { dn++; vol += setVol(x[0], t[0], t[1]); } }));
     const pseudo = { e: h.e.map(x => [x[0], Math.max(1, x[1].filter(t => t[2]).length) + "×1"]) };
     const prs = prOf(h);
     lb.innerHTML = '<div class="lw"><div class="lw-main">' +
@@ -3162,7 +3164,7 @@ function finishWorkout() {
   });
   save();
   frSync(true);
-  const vol = h => { let v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2] && +t[0] > 0 && +t[1] > 0) v += (+t[0]) * (+t[1]); })); return v; };
+  const vol = h => { let v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2]) v += setVol(x[0], t[0], t[1]); })); return v; };
   DONE = { entry, recs, vol: vol(entry), prevVol: prevSame ? vol(prevSame) : 0 };
   showView("done");
 }
@@ -3541,7 +3543,7 @@ function renderStat3() {
     if (new Date(h.t).getTime() < from) return;
     wk++;
     prs += prOf(h);
-    h.e.forEach(x => x[1].forEach(t => { if (t[2] && +t[0] > 0 && +t[1] > 0) vol += (+t[0]) * (+t[1]); }));
+    h.e.forEach(x => x[1].forEach(t => { if (t[2]) vol += setVol(x[0], t[0], t[1]); }));
   });
   $("s3-w").textContent = wk;
   $("s3-wl").textContent = plural(wk, "тренировка", "тренировки", "тренировок") + " за месяц";
@@ -4253,7 +4255,7 @@ function renderProgress() {
   // volume
   let vol = 0;
   inP.forEach(h => h.e.forEach(x => x[1].forEach(t => {
-    if (t[2] && +t[0] > 0 && +t[1] > 0) vol += (+t[0]) * (+t[1]);
+    if (t[2]) vol += setVol(x[0], t[0], t[1]);
   })));
   $("st-volume").textContent = vol ? fmtT(vol) : "0";
   $("st-hint").hidden = !(inP.length && vol === 0);
@@ -4811,7 +4813,7 @@ function cardStats(entry) {
   const best = [];
   entry.e.forEach(x => {
     let b = null;
-    x[1].forEach(t => { tot++; if (t[2]) { dn++; const w = +t[0], r = +t[1]; if (w > 0 && r > 0) { vol += w * r; const e = w * (1 + r / 30); if (!b || e > b.e) b = { n: x[0], w, r, e }; } } });
+    x[1].forEach(t => { tot++; if (t[2]) { dn++; const w = +t[0], r = +t[1]; if (w > 0 && r > 0) { vol += setVol(x[0], w, r); const e = w * (1 + r / 30); if (!b || e > b.e) b = { n: x[0], w, r, e }; } } });
     if (b) best.push(b);
   });
   return { tot, dn, vol, best: best.sort((a, b) => b.e - a.e) };
@@ -4937,7 +4939,7 @@ function sxSnapshot() {
     const p = P(x[1]);
     for (let j = 0; j < p.n; j++) {
       st++; const t = S.s[w.id + ":" + i + ":" + j] || {};
-      if (t.d) { sd++; const kgv = +t.w, r = +t.r; if (kgv > 0 && r > 0) { vol += kgv * r; } if (t.r) last = (S.alt[w.id + ":" + i] || x[0]) + " " + (t.w ? fmtKg(+t.w) + "×" : "") + t.r; }
+      if (t.d) { sd++; const kgv = +t.w, r = +t.r; vol += setVol(S.alt[w.id + ":" + i] || x[0], kgv, r); if (t.r) last = (S.alt[w.id + ":" + i] || x[0]) + " " + (t.w ? fmtKg(+t.w) + "×" : "") + t.r; }
     }
   });
   const e = w.e[curEx];
@@ -5120,7 +5122,7 @@ function frPayload() {
     let sets = 0, vol = 0, prs = 0;
     h.e.forEach(x => {
       let best = null;
-      x[1].forEach(s => { const w = +s[0], r = +s[1]; if (s[2]) { sets++; if (w > 0 && r > 0) { vol += w * r; const e = w * (1 + r / 30); if (!best || e > best.e) best = { e, w, r }; } } });
+      x[1].forEach(s => { const w = +s[0], r = +s[1]; if (s[2]) { sets++; if (w > 0 && r > 0) { vol += setVol(x[0], w, r); const e = w * (1 + r / 30); if (!best || e > best.e) best = { e, w, r }; } } });
       if (!best) return;
       const prev = run[x[0]];
       if (prev && best.e > prev + 0.01) { prs++; if (t >= from) records.push({ t, ex: x[0], w: best.w, r: best.r, e: Math.round(best.e * 10) / 10, d: Math.round((best.e - prev) * 10) / 10 }); }
