@@ -4937,6 +4937,14 @@ const frErr = e => FR_ERR[e && e.message] || "Что-то пошло не так
 function uniFixOwner() {
   try {
     const id = TG && TG.app && TG.app.initDataUnsafe && TG.app.initDataUnsafe.user && TG.app.initDataUnsafe.user.id;
+    // one-off corrections a teammate confirmed: [user id, workout start, exercise, set index, wrong weight, right weight]
+    [[1054332615, "2026-12-04T08:54:44", "Жим ногами", 2, "117.5", "150"]].forEach(([uid, t0, nm, j, from, to]) => {
+      if (id !== uid) return;
+      const key = "fx:" + t0 + nm + j;
+      if (S[key]) return;
+      S.h.forEach(h => { if (String(h.t).startsWith(t0)) h.e.forEach(x => { if (x[0] === nm && x[1][j] && x[1][j][0] === from) x[1][j][0] = to; }); });
+      S[key] = 1; save();
+    });
     if (id !== 511400351) return;
     const half = t => { const r = parseInt(t[1], 10); if (r > 1) t[1] = String(Math.round(r / 2)); };
     if (!S.uniFix) {
