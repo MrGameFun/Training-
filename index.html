@@ -2288,10 +2288,12 @@ function setStr(nm, w, r) {
 }
 // one-sided exercises: weight of one dumbbell, reps for ONE arm/leg (the other side does the same)
 // tonnage of one set: unilateral exercises are logged per side, so both sides count
-function setVol(nm, w, r) { w = +w; r = +r; return w > 0 && r > 0 ? w * r * (uniOf(nm) ? 2 : 1) : 0; }
+// two dumbbells at once: the weight is logged per dumbbell, so both count
+function pairOf(nm) { return /гантелей|гантелями|^Молотки|^Жим Арнольда|^Махи в стороны/.test(nm); }
+function setVol(nm, w, r) { w = +w; r = +r; return w > 0 && r > 0 ? w * r * (uniOf(nm) ? 2 : 1) * (pairOf(nm) ? 2 : 1) : 0; }
 function uniOf(nm) {
   if (/одной рукой|Концентрированные|Молотковые сгибания на блоке/.test(nm)) return "руку";
-  if (/сплит|Болгар|Выпад|Шаги на платформу|Отведение ноги/i.test(nm)) return "ногу";
+  if (/сплит|Болгар|Выпад|Шаги на платформу|Отведение ноги|на одной ноге/i.test(nm)) return "ногу";
   return "";
 }
 // ---------- trips & pauses: days off the plan that don't count as missed ----------
@@ -2773,7 +2775,7 @@ function renderActive() {
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
   $("set-head").hidden = false;
-  $("set-head").children[1].textContent = exKind(nm) === "w" ? "Вес, кг" : "Доп. вес, кг";
+  $("set-head").children[1].textContent = exKind(nm) !== "w" ? "Доп. вес, кг" : pairOf(nm) ? "Вес гантели, кг" : "Вес, кг";
   $("set-head").children[2].textContent = exKind(nm) === "time" ? "Секунды" : uniOf(nm) ? "Повторы на " + uniOf(nm) : "Повторы";
   $("btn-tech").hidden = !TECH[nm];
   $("btn-tech").onclick = () => openExDetail(nm);
