@@ -1049,6 +1049,11 @@ body:not(.fresh) .only-fresh{display:none!important}
 .onb-fr b{display:block;font-size:15px;margin-bottom:4px}
 .onb-fr p{margin:0 0 10px;font-size:13px;color:var(--mute);line-height:1.4}
 
+.away-card{border:1.5px solid color-mix(in srgb,var(--acc-fg) 40%,transparent)}
+.away-acts{display:flex;gap:8px;margin-top:12px}
+.away-acts .btn{flex:1;font-size:14px;padding:12px 8px}
+.cs-c.away{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}
+
 /* exercise photos */
 .ph-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ph-row figure{margin:0;position:relative}
@@ -1264,6 +1269,12 @@ body.tg .fr-back{display:none}
       <div class="hc-title">Продолжить тренировку</div>
       <div class="hc-sub" id="resume-sub"></div>
       <button class="btn pri" id="btn-resume" style="width:100%;margin-top:10px">Продолжить →</button>
+    </div>
+
+    <div class="card home-card away-card" id="away-card" hidden>
+      <div class="hc-title" id="away-t">✈️ В отъезде</div>
+      <div class="hc-sub" id="away-s">План на паузе: пропуски не считаются, цепочка циклов не сгорит.</div>
+      <div class="away-acts"><button class="btn pri" id="away-train" type="button">Тренировка без зала</button><button class="btn" id="away-back" type="button">Я вернулся</button></div>
     </div>
 
     <div class="today2" id="today-block">
@@ -1543,6 +1554,8 @@ body.tg .fr-back{display:none}
     <div class="section-title">Мой график</div>
     <div class="card">
       <div class="sched-row"><b id="sched-sum">График не задан</b><button class="btn-sm" id="sched-edit" type="button">Изменить</button></div>
+      <button class="btn" id="away-edit" type="button" style="width:100%;margin:10px 0 4px">✈️ Отъезд или пауза</button>
+      <div class="hint" id="away-sum"></div>
       <div class="result" id="calendarResult"></div>
     </div>
 
@@ -1602,6 +1615,7 @@ body.tg .fr-back{display:none}
 
 <div class="sx-sheet" id="sx-sheet" hidden><div class="sx-card" id="sx-body"></div></div>
 <div class="sx-sheet" id="cat-sheet" hidden><div class="sx-card" id="cat-body"></div></div>
+<div class="sx-sheet" id="away-sheet" hidden><div class="sx-card" id="away-body"></div></div>
 
 <!-- Bottom Navigation -->
 <nav class="nav">
@@ -1665,6 +1679,7 @@ const DEF = [
 ];
 // Каталог: 18 тренировок по группам мышц (фулбади из DEF + остальные)
 const CATALOG = DEF.concat([
+  {id:"tv",n:"В поездке: без зала",c:"Без зала",m:"Всё тело с весом тела · можно в номере или на улице · около 30 мин",e:[["Приседания без веса","4×15–20"],["Отжимания от пола","4×10–20"],["Выпады без веса","3×12"],["Обратные отжимания от скамьи","3×10–15"],["Ягодичный мостик на полу","3×15–20"],["Супермен","3×12–15"],["Планка","3×45"],["Альпинист","3×20"]]},
   {c:"Фулбади",id:"dA",n:"Фулбади A: тяжёлый",m:"Для 2 раз в неделю, чередуй с B · отдых 2–3 мин · около 80 мин",e:[["Присед со штангой","5×5"],["Жим штанги лёжа","5×5"],["Тяга штанги в наклоне","4×6"],["Жим штанги стоя","3×6–8"],["Подтягивания","3×6–8"],["Подъём ног в висе","3×12"]]},
   {c:"Фулбади",id:"dB",n:"Фулбади B: объём и рельеф",m:"Для 2 раз в неделю, чередуй с A · кардио 15–20 мин в конце · около 90 мин",e:[["Становая тяга","3×5"],["Жим гантелей на наклонной скамье","4×8–10"],["Тяга верхнего блока широким хватом","4×8–10"],["Болгарские сплит-приседы","3×8–10"],["Махи гантелей в стороны","4×12–15"],["Face pull","3×15"],["Сгибания со штангой","3×10–12"],["Французский жим","3×10–12"],["Скручивания на блоке","3×15"]]},
   {id:"ct",n:"Грудь + трицепс",c:"Грудь",m:"Жимы под разными углами и трицепс · около 75 мин",e:[["Жим штанги лёжа", "4×6–8"], ["Жим гантелей на наклонной скамье", "3×8–10"], ["Отжимания на брусьях", "3×8–12"], ["Разводка гантелей на наклонной скамье", "3×12"], ["Кроссовер снизу вверх", "3×12–15"], ["Французский жим", "3×10–12"], ["Разгибание рук с канатом", "3×12–15"]]},
@@ -1679,7 +1694,7 @@ const CATALOG = DEF.concat([
   {c:"Руки",id:"ar",n:"Только руки",m:"Суперсеты бицепс + трицепс, отдых 60 сек · около 50 мин",e:[["Жим штанги узким хватом","3×8–10"],["Сгибания со штангой","4×8–10"],["Французский жим","3×10–12"],["Молотки с гантелями","3×10–12"],["Разгибания на верхнем блоке","3×12–15"],["Концентрированные сгибания","3×12"],["Разгибания гантели из-за головы","3×10–12"]]},
   {id:"ab",n:"Пресс и кор",c:"Пресс",m:"Короткий блок · можно добавить в конец любой тренировки · около 25 мин",e:[["Подъём ног в висе", "3×12"], ["Скручивания на блоке", "3×15"], ["Обратные скручивания", "3×15"], ["Русские скручивания", "3×20"], ["Планка", "3×45"], ["Боковая планка", "2×30"], ["Ролик для пресса", "3×10"]]}
 ]);
-const CAT_GROUPS = ["Все", "Фулбади", "Грудь", "Спина", "Ноги", "Плечи", "Руки", "Пресс"];
+const CAT_GROUPS = ["Все", "Фулбади", "Грудь", "Спина", "Ноги", "Плечи", "Руки", "Пресс", "Без зала"];
 
 // Exercise library: name, group, movement pattern, kind (b = base, i = isolation)
 const LIB = [
@@ -1729,7 +1744,12 @@ const LIB = [
   ["Обратные отжимания от скамьи", "Руки", "at", "i"],
   ["Обратные скручивания", "Пресс", "kr", "i"],
   ["Подъём коленей в упоре", "Пресс", "kr", "i"],
-  ["Русские скручивания", "Пресс", "kr", "i"]
+  ["Русские скручивания", "Пресс", "kr", "i"],
+  ["Приседания без веса", "Ноги", "ls", "b"],
+  ["Выпады без веса", "Ноги", "ll", "b"],
+  ["Ягодичный мостик на полу", "Ноги", "lg", "i"],
+  ["Супермен", "Спина", "bx", "i"],
+  ["Альпинист", "Пресс", "kp", "i"]
 ].map(a => ({ n: a[0], g: a[1], p: a[2], k: a[3] }));
 const LIBMAP = {};
 LIB.forEach(e => { LIBMAP[e.n] = e; });
@@ -2066,7 +2086,15 @@ const prOf = h => prMap().get(h) || 0;
 function cycleData() {
   const di = dayInfo(new Date());
   if (!di) return null;
-  const sc = di.sc, need = Math.max(1, sc.gym.length), an = schedAnchor(sc);
+  const sc = di.sc, an = schedAnchor(sc);
+  // gym days in cycle kk, without days away (a cycle spent fully away is neutral: it neither counts nor breaks the chain)
+  const needOf = kk => {
+    if (!S.away || !S.away.length) return sc.gym.length;
+    let n = 0;
+    for (let i = 0; i < di.len; i++) { const d = new Date(an); d.setDate(an.getDate() + kk * di.len + i); const x = dayInfo(d); if (x && x.kind === "gym") n++; }
+    return n;
+  };
+  const needRaw = needOf(di.k), need = Math.max(1, needRaw);
   const start = di.start, end = new Date(start); end.setDate(start.getDate() + di.len);
   let w = 0, sets = 0;
   S.h.forEach(h => { const x = new Date(h.t); if (x >= start && x < end) { w++; h.e.forEach(e => e[1].forEach(t => { if (t[2]) sets++; })); } });
@@ -2076,12 +2104,12 @@ function cycleData() {
   const counts = {};
   S.h.forEach(h => { const kk = Math.floor(Math.round((dayOnly(new Date(h.t)) - an) / 864e5) / di.len); counts[kk] = (counts[kk] || 0) + 1; });
   const k = di.k;
-  let chain = (counts[k] || 0) >= need ? 1 : 0;
-  for (let j = k - 1; (counts[j] || 0) >= need; j--) chain++;
+  let chain = needRaw && (counts[k] || 0) >= needRaw ? 1 : 0;
+  for (let j = k - 1, guard = 0; guard < 300; j--, guard++) { const nj = needOf(j); if (!nj) continue; if ((counts[j] || 0) >= nj) chain++; else break; }
   let best = 0, run = 0;
   const keys = Object.keys(counts).map(Number).sort((a, b) => a - b);
-  if (keys.length) for (let j = keys[0]; j <= Math.max(k, keys[keys.length - 1]); j++) { if ((counts[j] || 0) >= need) { run++; best = Math.max(best, run); } else if (j < k) run = 0; }
-  return { w, sets, target, day: di.pos + 1, len: di.len, need, chain, best, start };
+  if (keys.length) for (let j = keys[0]; j <= Math.max(k, keys[keys.length - 1]); j++) { const nj = needOf(j); if (!nj) continue; if ((counts[j] || 0) >= nj) { run++; best = Math.max(best, run); } else if (j < k) run = 0; }
+  return { w, sets, target, day: di.pos + 1, len: di.len, need, needRaw, chain, best, start };
 }
 function ringsSVG(c) {
   const ring = (r, frac, color, sw) => {
@@ -2102,13 +2130,13 @@ function cycleHTML() {
   for (let i = 0; i < c.len; i++) {
     const d = new Date(c.start); d.setDate(c.start.getDate() + i);
     const di = dayInfo(d), gym = di.kind === "gym", isDone = done.has(d.toDateString()), isToday = +d === +t0;
-    const lab = c.len === 7 ? WD[d.getDay()] : gym ? "Зал" : di.kind === "rest" ? "Отдых" : "Работа";
+    const lab = di.kind === "away" ? "Отъезд" : c.len === 7 ? WD[d.getDay()] : gym ? "Зал" : di.kind === "rest" ? "Отдых" : "Работа";
     let cls = "cs-c " + di.kind;
     if (isDone) cls += " done"; else if (gym && d < t0) cls += " miss";
     if (isToday) cls += " now";
     cells += '<div class="cs-d" title="' + d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }) + '"><div class="' + cls + '">' + (isDone ? "✓" : d.getDate()) + '</div><span>' + (isToday ? "Сег." : lab) + '</span></div>';
   }
-  const foot = c.w >= c.need ? '<b class="ok">План выполнен ✓</b>' : c.w + " из " + c.need + " " + plural(c.need, "тренировки", "тренировок", "тренировок");
+  const foot = !c.needRaw ? '✈️ Отъезд — этот цикл не считается' : c.w >= c.need ? '<b class="ok">План выполнен ✓</b>' : c.w + " из " + c.need + " " + plural(c.need, "тренировки", "тренировок", "тренировок");
   return '<div class="cs-head"><div class="hc-title">' + schedTitle() + '</div><span>день ' + c.day + ' из ' + c.len + '</span></div><div class="cs" style="grid-template-columns:repeat(' + c.len + ',minmax(0,1fr))">' + cells + '</div>' +
     '<div class="cs-foot">' + foot + (c.chain ? ' · ' + ICON.flame + ' ' + c.chain + " " + plural(c.chain, "цикл", "цикла", "циклов") + " подряд" : "") + '</div>';
 }
@@ -2217,6 +2245,10 @@ function schedAnchor(sc) {
 }
 const schedLen = sc => sc.mode === "week" ? 7 : sc.work + sc.off;
 // where a date sits in the schedule
+// ---------- trips & pauses: days off the plan that don't count as missed ----------
+const ymd = d => { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+function awayOf(date) { const k = ymd(date); return (S.away || []).find(a => k >= a.f && k <= a.t) || null; }
+const ruDate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }); };
 function dayInfo(date) {
   const sc = sched(); if (!sc) return null;
   const an = schedAnchor(sc); if (!an) return null;
@@ -2226,6 +2258,7 @@ function dayInfo(date) {
   let kind;
   if (sc.mode === "week") kind = sc.gym.includes(pos) ? "gym" : "rest";
   else kind = pos < sc.off ? (sc.gym.includes(pos) ? "gym" : "rest") : "work";
+  if (S.away && S.away.length && awayOf(date)) kind = "away";
   return { kind, pos, len, k, start, sc };
 }
 function parseOff() { const sc = sched(); return sc ? schedAnchor(sc) : null; }
@@ -2405,6 +2438,13 @@ function renderCoach() {
 }
 function renderHome() {
   document.body.classList.toggle("fresh", !S.h.length);
+  const aw = awayOf(new Date());
+  $("away-card").hidden = !aw;
+  if (aw) {
+    $("away-t").textContent = "✈️ В отъезде до " + ruDate(aw.t);
+    $("away-train").onclick = startTravel;
+    $("away-back").onclick = () => { const y = new Date(); y.setDate(y.getDate() - 1); aw.t = ymd(y); S.away = S.away.filter(a => a.t >= a.f); save(); renderHome(); drawCalendar(); };
+  }
   const next = getNextWorkout();
   $("today-name").textContent = next.n;
   $("today-label").textContent = nextTrainLabel();
@@ -2467,7 +2507,7 @@ function renderHome() {
     const pl = planFor(d);
     if (pl) { const w = plannedWorkout(d); return label + ": по плану " + (w ? w.n : "тренировка"); }
     const di = dayInfo(d);
-    return di ? label + (di.kind === "work" ? ": рабочий день" : ": день отдыха") : label;
+    return di ? label + (di.kind === "away" ? ": отъезд" : di.kind === "work" ? ": рабочий день" : ": день отдыха") : label;
   };
   for (let i = 0; i < 7; i++) {
     const d = new Date(today0); d.setDate(today0.getDate() - dayIdx + i);
@@ -3639,6 +3679,12 @@ const TECH = {};
 ["Обратные скручивания", "пресс", "Лёжа, ноги согнуты и подняты. Подкручивайте таз к груди, отрывая его от пола за счёт пресса, опускайте медленно.", "Рывки ногами, бросание таза вниз."],
 ["Подъём коленей в упоре", "пресс, сгибатели бедра", "В упоре на локтях на брусьях, спина прижата. Поднимайте колени к груди, подкручивая таз, опускайте без раскачки.", "Раскачка, подъём только бёдер без подкручивания таза."],
 ["Русские скручивания", "косые, пресс", "Сидя, корпус отклонён назад, ноги согнуты или на весу. Поворачивайте корпус из стороны в сторону с весом у груди.", "Поворот только руками, сутулая спина, слишком быстрый темп."]
+,
+["Приседания без веса", "квадрицепс, ягодицы", "Стопы на ширине плеч, руки вперёд для баланса. Таз назад и вниз до параллели, колени по линии носков, вставай через всю стопу.", "Отрыв пяток, колени внутрь, округление спины внизу."],
+["Выпады без веса", "квадрицепс, ягодицы", "Шаг вперёд, оба колена сгибаются до 90°, корпус вертикально. Оттолкнись передней ногой и шагни следующей.", "Колено уходит далеко за носок, корпус заваливается вперёд, короткий шаг."],
+["Ягодичный мостик на полу", "ягодицы, бицепс бедра", "Лёжа на спине, стопы у таза. Поднимай таз до прямой линии от плеч до колен, наверху сожми ягодицы на секунду.", "Прогиб в пояснице вместо работы ягодиц, отрыв плеч, быстрый темп."],
+["Супермен", "разгибатели спины, ягодицы", "Лёжа на животе, руки вытянуты вперёд. Одновременно поднимай руки, грудь и ноги, задержись на 1–2 секунды и опустись.", "Запрокидывание головы, рывки, слишком высокий подъём с болью в пояснице."],
+["Альпинист", "пресс, плечи, сердце", "Упор лёжа на прямых руках, тело прямое. Поочерёдно подтягивай колени к груди в быстром темпе, таз не поднимается.", "Таз вверх «домиком», плечи уходят назад от кистей, задержка дыхания."]
 ].forEach(a => { TECH[a[0]] = [a[1], a[2], a[3]]; });
 
 // Body diagram
@@ -3724,7 +3770,7 @@ function renderLibView() {
 $("lv-search").oninput = () => { lvQ = $("lv-search").value; renderLibView(); };
 
 // Photos of start and finish positions (free-exercise-db, public domain), stored in img/ex
-const PHOTO = {"Жим штанги лёжа": "Barbell_Bench_Press_-_Medium_Grip", "Жим гантелей лёжа": "Dumbbell_Bench_Press", "Жим гантелей на наклонной скамье": "Incline_Dumbbell_Press", "Жим штанги на наклонной скамье": "Barbell_Incline_Bench_Press_-_Medium_Grip", "Жим в тренажёре на грудь": "Leverage_Chest_Press", "Отжимания от пола": "Pushups", "Отжимания на брусьях": "Dips_-_Chest_Version", "Разводка в кроссовере": "Cable_Crossover", "Разводка гантелей лёжа": "Dumbbell_Flyes", "Сведение в тренажёре «бабочка»": "Butterfly", "Подтягивания": "Pullups", "Тяга верхнего блока широким хватом": "Wide-Grip_Lat_Pulldown", "Тяга верхнего блока узким обратным хватом": "Underhand_Cable_Pulldowns", "Тяга штанги в наклоне": "Bent_Over_Barbell_Row", "Тяга горизонтального блока": "Seated_Cable_Rows", "Тяга гантели одной рукой": "One-Arm_Dumbbell_Row", "Тяга Т-грифа": "T-Bar_Row_with_Handle", "Тяга в рычажном тренажёре": "Leverage_Iso_Row", "Становая тяга": "Barbell_Deadlift", "Гиперэкстензия": "Hyperextensions_Back_Extensions", "Шраги с гантелями": "Dumbbell_Shrug", "Присед со штангой": "Barbell_Full_Squat", "Фронтальный присед": "Front_Barbell_Squat", "Гоблет-присед с гантелью": "Goblet_Squat", "Жим ногами": "Leg_Press", "Присед в тренажёре Смита": "Smith_Machine_Squat", "Болгарские сплит-приседы": "Split_Squat_with_Dumbbells", "Выпады с гантелями": "Dumbbell_Lunges", "Выпады назад с гантелями": "Dumbbell_Rear_Lunge", "Румынская тяга": "Romanian_Deadlift", "Румынская тяга с гантелями": "Stiff-Legged_Dumbbell_Deadlift", "Ягодичный мостик со штангой": "Barbell_Hip_Thrust", "Сгибания ног лёжа": "Lying_Leg_Curls", "Сгибания ног сидя": "Seated_Leg_Curl", "Разгибания ног в тренажёре": "Leg_Extensions", "Подъёмы на носки стоя": "Standing_Calf_Raises", "Подъёмы на носки сидя": "Seated_Calf_Raise", "Жим штанги стоя": "Standing_Military_Press", "Жим гантелей сидя": "Seated_Dumbbell_Press", "Жим Арнольда сидя": "Arnold_Dumbbell_Press", "Жим в тренажёре на плечи": "Machine_Shoulder_Military_Press", "Махи гантелей в стороны": "Side_Lateral_Raise", "Махи на нижнем блоке одной рукой": "Cable_Seated_Lateral_Raise", "Face pull": "Face_Pull", "Обратная «бабочка»": "Reverse_Machine_Flyes", "Разведения в наклоне с гантелями": "Seated_Bent-Over_Rear_Delt_Raise", "Сгибания со штангой": "Barbell_Curl", "Молотки с гантелями": "Hammer_Curls", "Сгибания на скамье Скотта": "Preacher_Curl", "Концентрированные сгибания": "Concentration_Curls", "Сгибания на нижнем блоке": "Standing_Biceps_Cable_Curl", "Французский жим": "Lying_Triceps_Press", "Разгибания на верхнем блоке": "Triceps_Pushdown", "Жим штанги узким хватом": "Close-Grip_Barbell_Bench_Press", "Разгибания гантели из-за головы": "Dumbbell_One-Arm_Triceps_Extension", "Сгибания запястий": "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench", "Подъём ног в висе": "Hanging_Leg_Raise", "Скручивания на блоке": "Cable_Crunch", "Скручивания на полу": "Crunches", "Ролик для пресса": "Ab_Roller", "Планка": "Plank", "Боковая планка": "Side_Bridge", "Мёртвый жук (пресс)": "Dead_Bug", "Жим штанги на скамье с отрицательным наклоном": "Decline_Barbell_Bench_Press", "Разводка гантелей на наклонной скамье": "Incline_Dumbbell_Flyes", "Кроссовер снизу вверх": "Low_Cable_Crossover", "Пуловер с гантелью": "Straight-Arm_Dumbbell_Pullover", "Тяга в тренажёре с упором грудью": "Lying_T-Bar_Row", "Пуловер на верхнем блоке": "Straight-Arm_Pulldown", "Шраги со штангой": "Barbell_Shrug", "Тяга верхнего блока одной рукой": "One_Arm_Lat_Pulldown", "Гакк-присед": "Hack_Squat", "Сумо-присед с гантелью": "Plie_Dumbbell_Squat", "Шаги на платформу с гантелями": "Dumbbell_Step_Ups", "Отведение ноги в кроссовере": "One-Legged_Cable_Kickback", "Разведение ног в тренажёре": "Thigh_Abductor", "Сведение ног в тренажёре": "Thigh_Adductor", "Тяга штанги к подбородку": "Upright_Barbell_Row", "Подъём гантелей перед собой": "Front_Dumbbell_Raise", "Махи гантелями сидя": "Seated_Side_Lateral_Raise", "Сгибания гантелей с супинацией": "Dumbbell_Alternate_Bicep_Curl", "Сгибания на наклонной скамье": "Incline_Dumbbell_Curl", "Разгибание рук с канатом": "Triceps_Pushdown_-_Rope_Attachment", "Обратные отжимания от скамьи": "Bench_Dips", "Обратные скручивания": "Reverse_Crunch", "Подъём коленей в упоре": "Knee_Hip_Raise_On_Parallel_Bars", "Русские скручивания": "Russian_Twist"};
+const PHOTO = {"Жим штанги лёжа": "Barbell_Bench_Press_-_Medium_Grip", "Жим гантелей лёжа": "Dumbbell_Bench_Press", "Жим гантелей на наклонной скамье": "Incline_Dumbbell_Press", "Жим штанги на наклонной скамье": "Barbell_Incline_Bench_Press_-_Medium_Grip", "Жим в тренажёре на грудь": "Leverage_Chest_Press", "Отжимания от пола": "Pushups", "Отжимания на брусьях": "Dips_-_Chest_Version", "Разводка в кроссовере": "Cable_Crossover", "Разводка гантелей лёжа": "Dumbbell_Flyes", "Сведение в тренажёре «бабочка»": "Butterfly", "Подтягивания": "Pullups", "Тяга верхнего блока широким хватом": "Wide-Grip_Lat_Pulldown", "Тяга верхнего блока узким обратным хватом": "Underhand_Cable_Pulldowns", "Тяга штанги в наклоне": "Bent_Over_Barbell_Row", "Тяга горизонтального блока": "Seated_Cable_Rows", "Тяга гантели одной рукой": "One-Arm_Dumbbell_Row", "Тяга Т-грифа": "T-Bar_Row_with_Handle", "Тяга в рычажном тренажёре": "Leverage_Iso_Row", "Становая тяга": "Barbell_Deadlift", "Гиперэкстензия": "Hyperextensions_Back_Extensions", "Шраги с гантелями": "Dumbbell_Shrug", "Присед со штангой": "Barbell_Full_Squat", "Фронтальный присед": "Front_Barbell_Squat", "Гоблет-присед с гантелью": "Goblet_Squat", "Жим ногами": "Leg_Press", "Присед в тренажёре Смита": "Smith_Machine_Squat", "Болгарские сплит-приседы": "Split_Squat_with_Dumbbells", "Выпады с гантелями": "Dumbbell_Lunges", "Выпады назад с гантелями": "Dumbbell_Rear_Lunge", "Румынская тяга": "Romanian_Deadlift", "Румынская тяга с гантелями": "Stiff-Legged_Dumbbell_Deadlift", "Ягодичный мостик со штангой": "Barbell_Hip_Thrust", "Сгибания ног лёжа": "Lying_Leg_Curls", "Сгибания ног сидя": "Seated_Leg_Curl", "Разгибания ног в тренажёре": "Leg_Extensions", "Подъёмы на носки стоя": "Standing_Calf_Raises", "Подъёмы на носки сидя": "Seated_Calf_Raise", "Жим штанги стоя": "Standing_Military_Press", "Жим гантелей сидя": "Seated_Dumbbell_Press", "Жим Арнольда сидя": "Arnold_Dumbbell_Press", "Жим в тренажёре на плечи": "Machine_Shoulder_Military_Press", "Махи гантелей в стороны": "Side_Lateral_Raise", "Махи на нижнем блоке одной рукой": "Cable_Seated_Lateral_Raise", "Face pull": "Face_Pull", "Обратная «бабочка»": "Reverse_Machine_Flyes", "Разведения в наклоне с гантелями": "Seated_Bent-Over_Rear_Delt_Raise", "Сгибания со штангой": "Barbell_Curl", "Молотки с гантелями": "Hammer_Curls", "Сгибания на скамье Скотта": "Preacher_Curl", "Концентрированные сгибания": "Concentration_Curls", "Сгибания на нижнем блоке": "Standing_Biceps_Cable_Curl", "Французский жим": "Lying_Triceps_Press", "Разгибания на верхнем блоке": "Triceps_Pushdown", "Жим штанги узким хватом": "Close-Grip_Barbell_Bench_Press", "Разгибания гантели из-за головы": "Dumbbell_One-Arm_Triceps_Extension", "Сгибания запястий": "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench", "Подъём ног в висе": "Hanging_Leg_Raise", "Скручивания на блоке": "Cable_Crunch", "Скручивания на полу": "Crunches", "Ролик для пресса": "Ab_Roller", "Планка": "Plank", "Боковая планка": "Side_Bridge", "Мёртвый жук (пресс)": "Dead_Bug", "Жим штанги на скамье с отрицательным наклоном": "Decline_Barbell_Bench_Press", "Разводка гантелей на наклонной скамье": "Incline_Dumbbell_Flyes", "Кроссовер снизу вверх": "Low_Cable_Crossover", "Пуловер с гантелью": "Straight-Arm_Dumbbell_Pullover", "Тяга в тренажёре с упором грудью": "Lying_T-Bar_Row", "Пуловер на верхнем блоке": "Straight-Arm_Pulldown", "Шраги со штангой": "Barbell_Shrug", "Тяга верхнего блока одной рукой": "One_Arm_Lat_Pulldown", "Гакк-присед": "Hack_Squat", "Сумо-присед с гантелью": "Plie_Dumbbell_Squat", "Шаги на платформу с гантелями": "Dumbbell_Step_Ups", "Отведение ноги в кроссовере": "One-Legged_Cable_Kickback", "Разведение ног в тренажёре": "Thigh_Abductor", "Сведение ног в тренажёре": "Thigh_Adductor", "Тяга штанги к подбородку": "Upright_Barbell_Row", "Подъём гантелей перед собой": "Front_Dumbbell_Raise", "Махи гантелями сидя": "Seated_Side_Lateral_Raise", "Сгибания гантелей с супинацией": "Dumbbell_Alternate_Bicep_Curl", "Сгибания на наклонной скамье": "Incline_Dumbbell_Curl", "Разгибание рук с канатом": "Triceps_Pushdown_-_Rope_Attachment", "Обратные отжимания от скамьи": "Bench_Dips", "Обратные скручивания": "Reverse_Crunch", "Подъём коленей в упоре": "Knee_Hip_Raise_On_Parallel_Bars", "Русские скручивания": "Russian_Twist", "Приседания без веса": "Bodyweight_Squat", "Выпады без веса": "Bodyweight_Walking_Lunge", "Ягодичный мостик на полу": "Butt_Lift_Bridge", "Супермен": "Superman", "Альпинист": "Mountain_Climbers"};
 // Schematic movement animations for the main lifts (side view, two poses)
 // ---------- Movement schematics: a side-view mannequin with volume ----------
 // joints: hd head, nk shoulder, hp hip, kn/an near knee/ankle, el/hn near elbow/hand, bar = load;
@@ -3857,7 +3903,7 @@ function techKind(n) {
     [/^(Сгибания со штангой|Сгибания гантелей|Молотки)/, "curl"], [/^Сгибания на нижнем блоке/, "curl_cable"], [/^Сгибания на скамье Скотта/, "preacher"],
     [/^Сгибания на наклонной/, "curl_incline"], [/^Концентрированные/, "concentration"],
     [/Болгар|сплит/i, "bulgarian"], [/^Шаги на платформу/, "stepup"], [/Выпад/, "lunge"],
-    [/^Ягодичный мостик/, "thrust"], [/^Отжимания от пола/, "pushup"]
+    [/^Ягодичный мостик со штангой/, "thrust"], [/^Отжимания от пола/, "pushup"]
   ];
   for (const r of R) if (r[0].test(n)) return r[1];
   return null;
@@ -4245,6 +4291,7 @@ $("calcMax").onclick = () => {
 
 function drawCalendar(silent) {
   const out = $("calendarResult"), sm = $("sched-sum");
+  if (!silent && typeof awaySum === "function") awaySum();
   if (sm) sm.textContent = schedSummary();
   if (!sched()) { if (!silent && out) out.textContent = "Задай график, и здесь появятся ближайшие дни зала."; return null; }
   const today = dayOnly(new Date()), from = new Date(today); from.setDate(today.getDate() - 6);
@@ -4264,9 +4311,40 @@ function drawCalendar(silent) {
   return nxt ? planFor(nxt) : null;
 }
 $("sched-edit").onclick = () => openSchedEditor(false);
+$("away-edit").onclick = awayOpen;
+$("away-sheet").onclick = e => { if (e.target.id === "away-sheet") $("away-sheet").hidden = true; };
+function awaySum() {
+  const t = ymd(new Date()), list = (S.away || []).filter(a => a.t >= t);
+  const el = $("away-sum"); if (el) el.textContent = list.length ? "Запланировано: " + list.map(a => ruDate(a.f) + " — " + ruDate(a.t)).join(", ") : "";
+}
+function awayOpen() {
+  const t = new Date(), e = new Date(); e.setDate(t.getDate() + 3);
+  const list = (S.away || []).filter(a => a.t >= ymd(t)).sort((a, b) => a.f < b.f ? -1 : 1);
+  $("away-body").innerHTML = '<div class="sx-h">Отъезд или пауза</div><p class="hint">Командировка, поездка, болезнь. В эти дни тренировки не считаются пропущенными, цепочка циклов не сгорит, бот не будет напоминать. Порядок тренировок продолжится с того же места.</p>' +
+    '<div class="fields"><label>С<input type="date" id="aw-f" value="' + ymd(t) + '"></label><label>По<input type="date" id="aw-t" value="' + ymd(e) + '"></label></div>' +
+    '<p class="hint" id="aw-msg"></p>' +
+    (list.length ? '<div class="sx-sub">Запланировано</div><div class="sx-list">' + list.map((a, i) => '<div class="sx-m"><b>' + ruDate(a.f) + ' — ' + ruDate(a.t) + '</b><button class="btn-sm" data-del="' + a.f + '|' + a.t + '" type="button">Убрать</button></div>').join("") + '</div>' : '') +
+    '<div class="sx-acts"><button class="btn" id="aw-close" type="button">Закрыть</button><button class="btn pri" id="aw-save" type="button">Сохранить</button></div>';
+  $("away-sheet").hidden = false;
+  $("aw-close").onclick = () => { $("away-sheet").hidden = true; };
+  $("away-body").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const [f, tt] = b.dataset.del.split("|"); S.away = (S.away || []).filter(a => !(a.f === f && a.t === tt)); save(); awaySum(); drawCalendar(); renderHome(); awayOpen(); });
+  $("aw-save").onclick = () => {
+    const f = $("aw-f").value, tt = $("aw-t").value;
+    if (!f || !tt || tt < f) { $("aw-msg").textContent = "Проверь даты: «по» не раньше «с»."; return; }
+    if ((new Date(tt) - new Date(f)) / 864e5 > 92) { $("aw-msg").textContent = "Не больше трёх месяцев за раз."; return; }
+    S.away = (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 120 * 864e5))).concat({ f, t: tt });
+    save(); awaySum(); drawCalendar(); renderHome();
+    if (typeof frSync === "function") frSync(true);
+    $("away-sheet").hidden = true;
+  };
+}
+function startTravel() {
+  if (!W.some(w => w.id === "tv")) { ensurePlan(); const c = CATALOG.find(w => w.id === "tv"); W.push(JSON.parse(JSON.stringify({ id: c.id, n: c.n, m: c.m, e: c.e }))); save(); }
+  startWorkout("tv");
+}
 $("invite-btn").onclick = () => { if (typeof frOn === "function" && frOn() && FR.ready) showView("friends"); else invite(); };
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled, away: S.away || [] });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -4289,6 +4367,7 @@ function applyBackup(o) {
     if (o.goal !== undefined) S.goal = (o.goal && isFinite(+o.goal.kg)) ? o.goal : null;
     if (o.accent) S.accent = o.accent;
     if (o.oled !== undefined) S.oled = !!o.oled;
+    if (Array.isArray(o.away)) S.away = o.away;
     save();
     applyLook();
     renderWeight();
@@ -4970,7 +5049,7 @@ function frPayload() {
     if (t >= from && isFinite(t)) workouts.push({ t, n: h.n || "Тренировка", sets, vol: Math.round(vol), dur: h.dur || null, prs });
   });
   let next = ""; try { next = getNextWorkout().n || ""; } catch (e) {}
-  return { from, workouts: workouts.slice(-300), records: records.slice(-500), sched: sched(), next, tz: -new Date().getTimezoneOffset() };
+  return { from, workouts: workouts.slice(-300), records: records.slice(-500), sched: sched(), next, tz: -new Date().getTimezoneOffset(), away: (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 864e5))).slice(0, 20) };
 }
 let _frSyncing = null;
 async function frSync(force) {

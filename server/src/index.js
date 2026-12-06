@@ -314,7 +314,7 @@ const ROUTES = {
 
     const sc = body.sched && typeof body.sched === "object" ? JSON.stringify(cleanSched(body.sched)) : null;
     const st = [
-      db.prepare("UPDATE users SET sched = COALESCE(?1, sched), next = COALESCE(?2, next), tz = COALESCE(?3, tz) WHERE id = ?4").bind(sc, clean(body.next, 60) || null, body.tz == null ? null : Math.round(num(body.tz, -720, 840)), user.id),
+      db.prepare("UPDATE users SET sched = COALESCE(?1, sched), next = COALESCE(?2, next), tz = COALESCE(?3, tz), away = COALESCE(?5, away) WHERE id = ?4").bind(sc, clean(body.next, 60) || null, body.tz == null ? null : Math.round(num(body.tz, -720, 840)), user.id, cleanAway(body.away)),
       db.prepare("DELETE FROM workouts WHERE user_id = ? AND t >= ?").bind(user.id, from),
       db.prepare("DELETE FROM records WHERE user_id = ? AND t >= ?").bind(user.id, from),
     ];
@@ -478,6 +478,12 @@ async function sessionView(db, sid, meId) {
   return { id: ses.id, code: ses.code, created: ses.created, link: APP_LINK + "?startapp=s_" + ses.code, members, friends: fr.filter(f => !inIds.has(f.id)).map(f => ({ uid: f.id, name: f.name })) };
 }
 
+// trips / pauses: [{f:"YYYY-MM-DD", t:"YYYY-MM-DD"}]
+function cleanAway(a) {
+  if (!Array.isArray(a)) return null;
+  const ok = x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  return JSON.stringify(a.slice(0, 20).filter(x => x && ok(x.f) && ok(x.t) && x.t >= x.f).map(x => ({ f: x.f, t: x.t })));
+}
 function cleanSched(s) {
   const ints = a => Array.isArray(a) ? a.slice(0, 14).map(x => Math.round(num(x, 0, 30))) : [];
   if (s.mode === "week") return { mode: "week", gym: ints(s.gym) };
@@ -707,7 +713,7 @@ async function once(db, key) {
 export async function runCron(env, now) {
   const db = env.DB;
   // 1) напоминания в день зала, в REMIND_HOUR по местному времени
-  const { results: us } = await db.prepare("SELECT id, name, sched, next, tz, reminded FROM users WHERE remind = 1 AND bot = 1 AND sched IS NOT NULL").all();
+  const { results: us } = await db.prepare("SELECT id, name, sched, next, tz, reminded, away FROM users WHERE remind = 1 AND bot = 1 AND sched IS NOT NULL").all();
   for (const u of us) {
     const tz = u.tz != null ? u.tz : DEF_TZ, l = new Date(now + tz * 60000);
     if (l.getUTCHours() !== REMIND_HOUR) continue;
@@ -715,6 +721,8 @@ export async function runCron(env, now) {
     if (u.reminded === day) continue;
     let sc = null; try { sc = JSON.parse(u.sched); } catch (e) {}
     if (!isGymDay(sc, l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate())) continue;
+    let away = []; try { away = JSON.parse(u.away || "[]"); } catch (e) {}
+    if (away.some(a => day >= a.f && day <= a.t)) continue; // в отъезде — не напоминаем
     const done = await db.prepare("SELECT 1 FROM workouts WHERE user_id = ? AND t >= ?").bind(u.id, Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate()) - tz * 60000).first();
     await db.prepare("UPDATE users SET reminded = ? WHERE id = ?").bind(day, u.id).run();
     if (done) continue;

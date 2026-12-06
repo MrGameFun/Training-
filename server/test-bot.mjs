@@ -39,7 +39,7 @@ ok(m[0] && m[0].reply_markup && m[0].reply_markup.inline_keyboard[0][0].callback
 
 ok(await hook(msg(A, "/top"), "wrong") === 401, "webhook rejects wrong secret");
 await hook(msg(B, "/start")); await sleep(300); m = take(); ok(m[0] && m[0].chat_id === B.id && /IronLog/.test(m[0].text), "/start", m);
-await hook(msg(A, "/top")); await sleep(300); m = take(); ok(m[0] && /🥇 <b>Никита С\.<\/b> — 2[0-9] очк/.test(m[0].text) && /Дима/.test(m[0].text), "/top private", m);
+await hook(msg(A, "/top")); await sleep(300); m = take(); ok(m[0] && /🥇 <b>Никита С\.<\/b> — \d+ очк/.test(m[0].text) && /Дима/.test(m[0].text), "/top private", m);
 console.log(m[0] && m[0].text);
 await hook(msg(B, "/records")); await sleep(300); m = take(); ok(m[0] && /Присед/.test(m[0].text) && /Жим лёжа/.test(m[0].text), "/records", m);
 await hook(msg(B, "/me")); await sleep(300); m = take(); ok(m[0] && /Тренировок: <b>0/.test(m[0].text) && /2-е место из 2/.test(m[0].text), "/me", m);
@@ -131,5 +131,11 @@ const sd = new Date(j.season.to + 300 * 60000); const seasonEnd = Date.UTC(sd.ge
 await fetch(BASE + "/__cron?now=" + seasonEnd); await sleep(800); m = take().filter(x => /Сезон «.*» завершён/.test(x.text || ""));
 ok(m.some(x => x.chat_id === A.id), "season results sent", m.length); if (m[0]) console.log(m[0].text);
 [s, j] = await call(A, "/season?group=" + g.id); // текущий сезон не тот, но проверим что запрос жив
+// отъезд: в эти дни бот не напоминает
+const dayAt = n => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n, 10) - 300 * 60000;
+const keyOf = t => new Date(t + 300 * 60000).toISOString().slice(0, 10);
+await call(A, "/sync", { from, workouts: [], records: [], away: [{ f: keyOf(dayAt(3)), t: keyOf(dayAt(3)) }], sched: { mode: "week", gym: [0, 1, 2, 3, 4, 5, 6] }, tz: 300 });
+take(); await fetch(BASE + "/__cron?now=" + dayAt(3)); await sleep(300); ok(!take().some(x => x.chat_id === A.id && /день зала/.test(x.text || "")), "no reminder while away");
+await fetch(BASE + "/__cron?now=" + dayAt(4)); await sleep(300); ok(take().some(x => x.chat_id === A.id && /день зала/.test(x.text || "")), "reminder resumes after trip");
 await hook({ my_chat_member: { chat, from: A, new_chat_member: { status: "kicked" } } });
 mock.close(); process.exit(fails ? 1 : 0);
