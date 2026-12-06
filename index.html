@@ -2813,7 +2813,7 @@ function renderActive() {
   const prevSet = (j, f) => { for (let i = j - 1; i >= 0; i--) { const t = S.s[w.id + ":" + curEx + ":" + i]; if (t && t.d && +t[f] > 0) return t[f]; } return ""; };
   const sugW0 = j => light ? light : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
   const sugW = j => sugW0(j) || prevSet(j, "w");
-  const sugR = j => adj ? adj.r : q && (q.kind !== "push" || q.cap) ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (prevSet(j, "r") || p.lo || ""));
+  const sugR = j => adj ? adj.r : q && (q.kind !== "push" || q.cap || q.bw) ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (prevSet(j, "r") || p.lo || ""));
 
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
