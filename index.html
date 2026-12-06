@@ -1890,6 +1890,7 @@ if ((S.libV || 0) < 3) {
 }
 if (W === DEF) S.plan = null;
 if (canonAll()) { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
+if (!S.bwFix) { bwFixHistory(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
 
 let cur = W[0].id;
 let curEx = 0;
@@ -2349,6 +2350,26 @@ function exKind(nm) {
   if (/^(Планка|Боковая планка)/.test(nm)) return "time";
   if (/^(Подъём ног в висе|Подъём коленей в упоре|Скручивания на полу|Обратные скручивания|Русские скручивания|Альпинист|Супермен|Отжимания от пола|Приседания без веса|Выпады без веса|Ягодичный мостик на полу|Обратные отжимания от скамьи|Мёртвый жук|Подтягивания)/.test(nm)) return "bw";
   return "w";
+}
+// body weight typed into the "extra weight" field of a bodyweight exercise: "80" in leg raises means "my own weight", not +80 kg
+function bodyKgAt(t) {
+  if (!S.wt || !S.wt.length) return 0;
+  const d = new Date(t).toISOString().slice(0, 10);
+  let k = +S.wt[0].kg; S.wt.forEach(x => { if (x.d <= d) k = +x.kg; });
+  return k;
+}
+function ownWeightTyped(nm, w, t) {
+  w = +w; if (!(w > 0) || exKind(nm) === "w") return false;
+  const bk = bodyKgAt(t || Date.now());
+  if (bk && Math.abs(w - bk) <= 8) return true;
+  return w >= 40 && !/^(Подтягивания|Отжимания|Обратные отжимания|Приседания|Выпады|Ягодичный)/.test(nm);
+}
+function bwFixHistory() {
+  if (S.bwFix) return 0;
+  let n = 0;
+  S.h.forEach(h => h.e.forEach(x => x[1].forEach(t => { if (ownWeightTyped(x[0], t[0], h.t)) { t[0] = ""; n++; } })));
+  S.bwFix = 1;
+  return n;
 }
 // one set as text: "80×8", "15 повт", "+10×8", "45 сек"
 function setStr(nm, w, r) {
@@ -2996,6 +3017,10 @@ function renderActive() {
         const pw = parseFloat(String(iw.placeholder).replace(",", "."));
         const needW = !bwEx && !(o.w || iw.value || (isFinite(pw) && pw > 0));
         const needR = !(o.r || ir.value || /^\d+$/.test(ir.placeholder));
+        const wTyped = o.w || iw.value;
+        if (bwEx && wTyped && ownWeightTyped(nm, wTyped)) {
+          if (confirm("В этом упражнении вес — дополнительный (блин, пояс). Свой вес вписывать не нужно. Записать подход без доп. веса?")) { o.w = ""; iw.value = ""; }
+        }
         if (needW || needR) {
           const inp = needW ? iw : ir;
           inp.classList.remove("need"); void inp.offsetWidth; inp.classList.add("need");
