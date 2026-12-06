@@ -247,6 +247,13 @@ button { cursor: pointer; border: none; background: none; }
 .w-card .info { flex: 1; min-width: 0; }
 .w-card .info b { display: block; font-size: 16px; margin-bottom: 2px; }
 .w-card .info span { font-size: 13px; color: var(--mute); }
+.nm-sub{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-top:1px}
+.td-name .nm-sub{font-size:15px;margin-top:4px;font-weight:600;color:var(--mute)}
+.g-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.g-tags i{font-style:normal;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--acc-soft);color:var(--acc-fg)}
+.w-card.pg .icon{width:64px;height:64px}
+.w-card .icon.ph{background:#fff;overflow:hidden}
+.w-card .icon.ph img{width:100%;height:100%;object-fit:cover}
 .w-card .arrow { color: var(--mute); font-size: 18px; }
 
 /* Active workout */
@@ -693,12 +700,12 @@ textarea.ed { font-weight: 400; min-height: 70px; }
   :root:not([data-theme="light"])[data-accent="blue"] { --acc: #2563eb; --acc-fg: #60a5fa; --acc-soft: #14213d; }
   :root:not([data-theme="light"])[data-accent="purple"] { --acc: #7c3aed; --acc-fg: #a78bfa; --acc-soft: #221a3d; }
   :root:not([data-theme="light"])[data-accent="orange"] { --acc: #ea580c; --acc-fg: #fb923c; --acc-soft: #33200f; }
-  :root[data-oled="1"]:not([data-theme="light"]) { --bg: #000000; --card: #0b0d10; --line: #1c2127; }
+  :root[data-oled="1"]:not([data-theme="light"]) { --bg: #000000; --card: #0b0d10; --line: #252b33; }
 }
 :root[data-theme="dark"][data-accent="blue"] { --acc: #2563eb; --acc-fg: #60a5fa; --acc-soft: #14213d; }
 :root[data-theme="dark"][data-accent="purple"] { --acc: #7c3aed; --acc-fg: #a78bfa; --acc-soft: #221a3d; }
 :root[data-theme="dark"][data-accent="orange"] { --acc: #ea580c; --acc-fg: #fb923c; --acc-soft: #33200f; }
-:root[data-theme="dark"][data-oled="1"] { --bg: #000000; --card: #0b0d10; --line: #1c2127; }
+:root[data-theme="dark"][data-oled="1"] { --bg: #000000; --card: #0b0d10; --line: #252b33; }
 .swatches { display: flex; gap: 14px; margin-top: 12px; }
 .swatch { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px var(--line); }
 .swatch.on { border-color: var(--bg); box-shadow: 0 0 0 3px var(--ink); }
@@ -734,6 +741,14 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .s3.a svg { color: var(--acc-fg); }
 .s3.b svg { color: #F97316; }
 .s3.c svg { color: #F59E0B; }
+/* compact strip: one card, three cells */
+.stat3 { grid-template-columns: 1fr 1fr 1fr; gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px 4px; margin-bottom: 14px; }
+.stat3 .s3 { background: none; border: 0; border-radius: 0; padding: 2px 10px; gap: 8px; }
+.stat3 .s3 + .s3 { border-left: 1px solid var(--line); }
+.stat3 .s3 svg { width: 18px; height: 18px; }
+.stat3 .s3 b { font-size: 17px; }
+.stat3::before { content: "За 30 дней"; grid-column: 1 / -1; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; padding: 0 10px 6px; }
+.stat3 .s3 span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0; }
 .today2 { position: relative; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--acc-fg); border-radius: 20px; padding: 16px; margin-bottom: 20px; overflow: hidden; }
 .today2::before { content: ""; position: absolute; right: -40px; top: -50px; width: 210px; height: 210px; border-radius: 50%; background: var(--acc-soft); }
 .today2 > * { position: relative; }
@@ -2276,7 +2291,7 @@ function renderBalance(cnt, total) {
   dp.forEach(p => { s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5" style="fill:var(--acc-fg)"/>'; });
   order.forEach((g, i) => {
     const p = pt(i, 1.22), anc = p[0] < cx - 6 ? "end" : p[0] > cx + 6 ? "start" : "middle";
-    s += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="' + anc + '" font-size="12" font-weight="600" style="fill:var(--ink)">' + g + ' · ' + vals[i] + '</text>';
+    s += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="' + anc + '" font-size="14" font-weight="600" style="fill:var(--ink)">' + g + ' · ' + vals[i] + '</text>';
   });
   s += "</svg>";
   const from = mfDays ? Date.now() - mfDays * 864e5 : 0, PUSH = ["cp", "cd", "cf", "sp"], PULL = ["bv", "br", "sr", "bt"];
@@ -2552,11 +2567,11 @@ function renderHome() {
     $("away-back").onclick = () => { const y = new Date(); y.setDate(y.getDate() - 1); aw.t = ymd(y); S.away = S.away.filter(a => a.t >= a.f); save(); renderHome(); drawCalendar(); };
   }
   const next = getNextWorkout();
-  $("today-name").textContent = next.n;
+  $("today-name").innerHTML = nameHTML(next.n);
   $("today-label").textContent = nextTrainLabel();
   $("btn-start-today").onclick = () => startWorkout(next.id);
   const mins = /около (\d+) мин/.exec(next.m || "");
-  $("today-meta").textContent = next.e.length + " " + plural(next.e.length, "упражнение", "упражнения", "упражнений") + (mins ? " · около " + mins[1] + " мин" : "");
+  $("today-meta").textContent = next.e.length + " " + plural(next.e.length, "упражнение", "упражнения", "упражнений") + (mins ? " · ~" + mins[1] + " мин" : "");
   $("today-body").innerHTML = bodySVG("fb", progFills(next), 112, true);
   renderStat3();
   frHome();
@@ -2686,7 +2701,7 @@ function renderHome() {
       sub = nm + ": 1ПМ " + Math.round(last.e) + " кг (" + (dv > 0 ? "+" : "") + dv + ")";
     }
   } catch (e) {}
-  $("home-sub").textContent = sub;
+  { const d = new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }); $("home-sub").textContent = d.charAt(0).toUpperCase() + d.slice(1); }
 }
 $("today-meta-btn").onclick = () => { const pv = $("today-pv"); pv.hidden = !pv.hidden; $("today-meta-btn").classList.toggle("open", !pv.hidden); };
 $("res-all").onclick = () => showView("progress");
@@ -2696,9 +2711,18 @@ $("qa-1rm").onclick = () => goProfile("maxWeight");
 $("howto-fr").onclick = () => { if (typeof frOn === "function" && frOn() && FR.ready) showView("friends"); else invite(); };
 $("qa-other").onclick = () => showView("workouts");
 
+// "Фулбади 4: объём груди и спины" → title + subtitle
+function nameParts(n) { const i = String(n).indexOf(": "); return i > 0 ? [n.slice(0, i), n.slice(i + 2)] : [n, ""]; }
+function nameHTML(n) { const [a, b] = nameParts(n); return homeEsc(a) + (b ? '<small class="nm-sub">' + homeEsc(b) + '</small>' : ""); }
+const durOf = w => { const m = /около\s*(\d+)\s*мин/.exec(w.m || ""); return m ? "около " + m[1] + " мин" : ""; };
+function groupsOf(w) {
+  const c = {};
+  w.e.forEach(x => { const g = (LIBMAP[x[0]] || {}).g || muscleOf(x[0]); if (g) c[g] = (c[g] || 0) + 1; });
+  return Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 4);
+}
 // Workouts list
 function wIcon(w) {
-  return bodySVG("fb", progFills(w), 44, true);
+  return bodySVG("fb", progFills(w), 58, true);
 }
 function exCount(n) {
   const a = n % 10, b = n % 100;
@@ -2711,12 +2735,13 @@ function renderWorkouts() {
   list.innerHTML = '<div class="section-title">Мой план</div>';
   W.forEach(w => {
     const el = document.createElement("div");
-    el.className = "w-card";
+    el.className = "w-card pg";
     el.innerHTML = `
       <div class="icon">${wIcon(w)}</div>
       <div class="info">
-        <b>${w.n}</b>
-        <span>${exCount(w.e.length)}${w.m ? " · " + w.m : ""}</span>
+        <b>${nameHTML(w.n)}</b>
+        <span>${exCount(w.e.length)}${durOf(w) ? " · " + durOf(w) : ""}</span>
+        <div class="g-tags">${groupsOf(w).map(g => '<i>' + g + '</i>').join("")}</div>
       </div>
       <div class="arrow">›</div>
     `;
@@ -2732,8 +2757,8 @@ function renderWorkouts() {
   list.appendChild(head);
   CATALOG.filter(w => catG === "Все" || w.c === catG).forEach(w => {
     const on = inPlan(w.id), el = document.createElement("div");
-    el.className = "w-card cat-card";
-    el.innerHTML = '<div class="icon">' + wIcon(w) + '</div><div class="info"><b>' + w.n + '</b><span>' + w.c + ' · ' + exCount(w.e.length) + '</span></div>' +
+    el.className = "w-card pg cat-card";
+    el.innerHTML = '<div class="icon">' + wIcon(w) + '</div><div class="info"><b>' + nameHTML(w.n) + '</b><span>' + exCount(w.e.length) + (durOf(w) ? ' · ' + durOf(w) : '') + '</span><div class="g-tags">' + groupsOf(w).map(g => '<i>' + g + '</i>').join('') + '</div></div>' +
       '<button type="button" class="cat-add' + (on ? " on" : "") + '" aria-label="' + (on ? "Убрать из плана" : "Добавить в план") + '">' + (on ? "✓" : "+") + '</button>';
     el.onclick = e => { if (e.target.closest(".cat-add")) catToggle(w); else catOpen(w); };
     list.appendChild(el);
@@ -3475,8 +3500,8 @@ function renderStrength() {
   const dots = pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.e).toFixed(1)}" r="3.5" style="fill:var(--acc-fg)"></circle>`).join("");
   const fmt = d => d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
   const last = pts[pts.length - 1], first = pts[0], prev = pts[pts.length - 2];
-  const grid = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W - Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" style="stroke:var(--line)" stroke-width="1"></line><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--mute)">${Math.round(v)}</text>`).join("");
-  chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Расчётный максимум по упражнению">${grid}<polyline points="${line}" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--acc-fg)"></polyline>${dots}<text x="${L}" y="${H - 6}" font-size="10" style="fill:var(--mute)">${fmt(first.d)}</text><text x="${W - Rr}" y="${H - 6}" text-anchor="end" font-size="10" style="fill:var(--mute)">${fmt(last.d)}</text></svg>`;
+  const grid = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W - Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" style="stroke:var(--line)" stroke-width="1"></line><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="14" style="fill:var(--mute)">${Math.round(v)}</text>`).join("");
+  chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Расчётный максимум по упражнению">${grid}<polyline points="${line}" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--acc-fg)"></polyline>${dots}<text x="${L}" y="${H - 6}" font-size="14" style="fill:var(--mute)">${fmt(first.d)}</text><text x="${W - Rr}" y="${H - 6}" text-anchor="end" font-size="14" style="fill:var(--mute)">${fmt(last.d)}</text></svg>`;
   const dv = Math.round((last.e - prev.e) * 2) / 2, dt = Math.round((last.e - first.e) * 2) / 2;
   const sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtKg(Math.abs(v));
   note.textContent = "Расчётный максимум (1ПМ): " + fmtKg(Math.round(last.e * 2) / 2) + " кг. К прошлой тренировке " + sg(dv) + " кг, с первой записи " + sg(dt) + " кг.";
@@ -3576,12 +3601,12 @@ function wtChart(ser) {
   const t0 = pts[0].date.getTime(), t1 = pts[pts.length - 1].date.getTime();
   const X = d => L + (d.getTime() - t0) / (t1 - t0) * (cw - L - R);
   const Y = v => T + (hi - v) / (hi - lo) * (ch - T - B);
-  const grid = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${cw - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" style="stroke:var(--line)" stroke-width="1"></line><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--mute)">${Math.round(v)}</text>`).join("");
+  const grid = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${cw - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" style="stroke:var(--line)" stroke-width="1"></line><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="14" style="fill:var(--mute)">${Math.round(v)}</text>`).join("");
   const dots = pts.map(p => `<circle cx="${X(p.date).toFixed(1)}" cy="${Y(p.kg).toFixed(1)}" r="2.6" style="fill:var(--mute)" opacity=".7"></circle>`).join("");
   const line = pts.map(p => X(p.date).toFixed(1) + "," + Y(p.tr).toFixed(1)).join(" ");
   const last = pts[pts.length - 1];
-  const gl = goal !== null ? `<line x1="${L}" x2="${cw - R}" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}" stroke-dasharray="5 4" stroke-width="1.5" style="stroke:var(--ink)" opacity=".6"></line><text x="${cw - R}" y="${(Y(goal) - 4).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--ink)">цель ${fmtKg(goal)}</text>` : "";
-  return `<svg viewBox="0 0 ${cw} ${ch}" style="width:100%;height:auto" role="img" aria-label="График веса и тренда">${grid}${gl}${dots}<polyline points="${line}" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--acc-fg)"></polyline><circle cx="${X(last.date).toFixed(1)}" cy="${Y(last.tr).toFixed(1)}" r="4.5" style="fill:var(--acc-fg)"></circle><text x="${L}" y="${ch - 6}" font-size="10" style="fill:var(--mute)">${shortDate(pts[0].date)}</text><text x="${cw - R}" y="${ch - 6}" text-anchor="end" font-size="10" style="fill:var(--mute)">${shortDate(last.date)}</text></svg><p class="hint" style="margin:4px 0 0">Точки: взвешивания. Линия: тренд.</p>`;
+  const gl = goal !== null ? `<line x1="${L}" x2="${cw - R}" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}" stroke-dasharray="5 4" stroke-width="1.5" style="stroke:var(--ink)" opacity=".6"></line><text x="${cw - R}" y="${(Y(goal) - 4).toFixed(1)}" text-anchor="end" font-size="14" style="fill:var(--ink)">цель ${fmtKg(goal)}</text>` : "";
+  return `<svg viewBox="0 0 ${cw} ${ch}" style="width:100%;height:auto" role="img" aria-label="График веса и тренда">${grid}${gl}${dots}<polyline points="${line}" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--acc-fg)"></polyline><circle cx="${X(last.date).toFixed(1)}" cy="${Y(last.tr).toFixed(1)}" r="4.5" style="fill:var(--acc-fg)"></circle><text x="${L}" y="${ch - 6}" font-size="14" style="fill:var(--mute)">${shortDate(pts[0].date)}</text><text x="${cw - R}" y="${ch - 6}" text-anchor="end" font-size="14" style="fill:var(--mute)">${shortDate(last.date)}</text></svg><p class="hint" style="margin:4px 0 0">Точки: взвешивания. Линия: тренд.</p>`;
 }
 function renderWeight() {
   const ser = wtSeries(), gi = goalInfo(ser), rate = wtRate(ser);
@@ -3639,9 +3664,9 @@ function renderStat3() {
     h.e.forEach(x => x[1].forEach(t => { if (t[2]) vol += setVol(x[0], t[0], t[1]); }));
   });
   $("s3-w").textContent = wk;
-  $("s3-wl").textContent = plural(wk, "тренировка", "тренировки", "тренировок") + " за месяц";
+  $("s3-wl").textContent = plural(wk, "тренировка", "тренировки", "тренировок");
   $("s3-t").textContent = vol >= 1000 ? (vol / 1000).toFixed(1).replace(".", ",") : Math.round(vol);
-  $("s3-tl").textContent = vol >= 1000 ? "тонн поднято" : "кг поднято";
+  $("s3-tl").textContent = vol >= 1000 ? "тонн" : "кг";
   $("s3-r").textContent = prs;
   $("s3-rl").textContent = plural(prs, "рекорд", "рекорда", "рекордов");
 }
@@ -3917,7 +3942,8 @@ function renderLibView() {
   items.forEach(e => {
     const el = document.createElement("div");
     el.className = "w-card";
-    el.innerHTML = `<div class="icon">${bodySVG(e.g === "Спина" ? "b" : "f", groupFills(e.g), 44, true)}</div><div class="info"><b>${homeEsc(e.n)}</b><span>${e.g} · ${e.k === "b" ? "базовое" : "изолирующее"}</span></div><div class="arrow">›</div>`;
+    let ph = ""; try { ph = PHOTO[e.n] || ""; } catch (er) {}
+    el.innerHTML = `<div class="icon${ph ? " ph" : ""}">${ph ? '<img loading="lazy" alt="" src="img/ex/' + ph + '-1.jpg">' : bodySVG(e.g === "Спина" ? "b" : "f", groupFills(e.g), 44, true)}</div><div class="info"><b>${homeEsc(e.n)}</b><span>${e.g} · ${e.k === "b" ? "базовое" : "изолирующее"}</span></div><div class="arrow">›</div>`;
     el.onclick = () => openExDetail(e.n);
     list.appendChild(el);
   });
