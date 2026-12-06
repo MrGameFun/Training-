@@ -2084,17 +2084,22 @@ $("rest-skip").onclick = () => stopT(false);
 
 // Home
 const ROT = ["f1", "f2", "f3", "f4", "f5"];
+// upcoming order: the day done longest ago (or never) first; ties keep the rotation order after the last one.
+// Each pick moves to the end, so the queue simply repeats.
+function rotQueue() {
+  const rot = ROT.filter(id => W.some(w => w.id === id));
+  let idx = -1;
+  const last = {};
+  S.h.forEach((h, i) => { if (rot.includes(h.id)) last[h.id] = i; });
+  for (let i = S.h.length - 1; i >= 0; i--) { const k = rot.indexOf(S.h[i].id); if (k >= 0) { idx = k; break; } }
+  const order = [];
+  for (let n = 1; n <= rot.length; n++) order.push(rot[(idx + n) % rot.length]);
+  return order.map((id, o) => ({ id, o, v: id in last ? last[id] : -1 })).sort((a, b) => a.v - b.v || a.o - b.o).map(x => x.id);
+}
 function getNextWorkout() {
   const rot = ROT.filter(id => W.some(w => w.id === id));
   if (rot.length) {
-    // the day done longest ago (or never) comes next; ties keep the rotation order after the last one
-    let idx = -1;
-    const last = {};
-    S.h.forEach((h, i) => { if (rot.includes(h.id)) last[h.id] = i; });
-    for (let i = S.h.length - 1; i >= 0; i--) { const k = rot.indexOf(S.h[i].id); if (k >= 0) { idx = k; break; } }
-    let best = null, bv = Infinity;
-    for (let n = 1; n <= rot.length; n++) { const id = rot[(idx + n) % rot.length], v = id in last ? last[id] : -1; if (v < bv) { bv = v; best = id; } }
-    return W.find(w => w.id === best);
+    return W.find(w => w.id === rotQueue()[0]);
   }
   return legacyNext();
 }
@@ -2428,12 +2433,11 @@ function plannedWorkout(date) {
   const doneToday = S.h.some(h => new Date(h.t).toDateString() === t0.toDateString());
   const from = new Date(t0); if (doneToday) from.setDate(from.getDate() + 1);
   if (target < from) return null;
-  const nxt = getNextWorkout();
-  const base = rot.indexOf(nxt.id);
-  if (base < 0) return null;
+  const q = rotQueue();
+  if (!q.length) return null;
   let count = 0;
   for (const d = new Date(from); d < target; d.setDate(d.getDate() + 1)) if (planFor(d)) count++;
-  return W.find(w => w.id === rot[(base + count) % rot.length]);
+  return W.find(w => w.id === q[count % q.length]);
 }
 function calName(date) {
   const h = S.h.find(x => new Date(x.t).toDateString() === date.toDateString());
@@ -3473,9 +3477,9 @@ function renderStrength() {
   const last = pts[pts.length - 1], first = pts[0], prev = pts[pts.length - 2];
   const grid = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W - Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" style="stroke:var(--line)" stroke-width="1"></line><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--mute)">${Math.round(v)}</text>`).join("");
   chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Расчётный максимум по упражнению">${grid}<polyline points="${line}" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--acc-fg)"></polyline>${dots}<text x="${L}" y="${H - 6}" font-size="10" style="fill:var(--mute)">${fmt(first.d)}</text><text x="${W - Rr}" y="${H - 6}" text-anchor="end" font-size="10" style="fill:var(--mute)">${fmt(last.d)}</text></svg>`;
-  const dv = Math.round(last.e - prev.e), dt = Math.round(last.e - first.e);
-  const sg = v => (v > 0 ? "+" : "") + v;
-  note.textContent = "Расчётный максимум (1ПМ): " + Math.round(last.e) + " кг. К прошлой тренировке " + sg(dv) + " кг, с первой записи " + sg(dt) + " кг.";
+  const dv = Math.round((last.e - prev.e) * 2) / 2, dt = Math.round((last.e - first.e) * 2) / 2;
+  const sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtKg(Math.abs(v));
+  note.textContent = "Расчётный максимум (1ПМ): " + fmtKg(Math.round(last.e * 2) / 2) + " кг. К прошлой тренировке " + sg(dv) + " кг, с первой записи " + sg(dt) + " кг.";
 }
 
 // Weight trend and goal
@@ -4503,7 +4507,7 @@ $("cp").onclick = () => {
   t.select();
   S.lastExport = Date.now(); save();
   try {
-    navigator.clipboard.writeText(t.value).then(() => $("bn").textContent = "Скопировано");
+    navigator.clipboard.writeText(t.value).then(() => $("bn").textContent = "Скопировано", () => $("bn").textContent = "Выделено, скопируй вручную");
   } catch (e) { $("bn").textContent = "Выделено, скопируй вручную"; }
 };
 function applyBackup(o) {
@@ -4689,7 +4693,7 @@ function invite() {
   try {
     if (TG && TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(BOT_LINK) + "&text=" + encodeURIComponent(text)); return; }
     if (navigator.share) { navigator.share({ title: "IronLog", text, url: BOT_LINK }).catch(() => {}); return; }
-    navigator.clipboard.writeText(text + " " + BOT_LINK).then(() => alert("Ссылка скопирована, отправь её другу."));
+    navigator.clipboard.writeText(text + " " + BOT_LINK).then(() => alert("Ссылка скопирована, отправь её другу."), () => prompt("Скопируй ссылку и отправь другу:", BOT_LINK));
   } catch (e) {}
 }
 const ONB = { step: 0, steps: [], draft: null, only: false };
@@ -5130,7 +5134,7 @@ function sxSheetHTML() {
   $("sx-link").onclick = () => {
     const text = "Погнали тренироваться вместе в IronLog — будем видеть подходы друг друга:";
     try { if (TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(s.link) + "&text=" + encodeURIComponent(text)); return; } } catch (e) {}
-    try { navigator.clipboard.writeText(text + " " + s.link); sxToast("Ссылка скопирована"); } catch (e) {}
+    try { navigator.clipboard.writeText(text + " " + s.link).then(() => sxToast("Ссылка скопирована"), () => sxToast(s.link)); } catch (e) {}
   };
   $("sx-leave").onclick = () => { frCall("/session/leave", {}).then(sxSet).catch(() => {}); SX.s = null; sxClose(); sxRender(); clearInterval(SX.timer); };
   $("sx-ok").onclick = sxClose;
@@ -5319,7 +5323,7 @@ function frInvite(g) {
   const link = BOT_LINK + "?startapp=g_" + g.code;
   const text = "Залетай в мою команду «" + g.name + "» в IronLog — соревнуемся, кто больше натренирует за месяц. Код: " + g.code;
   try { if (TG && TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)); return; } } catch (e) {}
-  try { navigator.clipboard.writeText(text + "\n" + link); } catch (e) {}
+  try { navigator.clipboard.writeText(text + "\n" + link).catch(() => {}); } catch (e) {}
 }
 
 function renderFriends() {
