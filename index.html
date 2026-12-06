@@ -2288,7 +2288,7 @@ function setStr(nm, w, r) {
 }
 // one-sided exercises: weight of one dumbbell, reps for ONE arm/leg (the other side does the same)
 function uniOf(nm) {
-  if (/одной рукой|Концентрированные/.test(nm)) return "руку";
+  if (/одной рукой|Концентрированные|Молотковые сгибания на блоке/.test(nm)) return "руку";
   if (/сплит|Болгар|Выпад|Шаги на платформу|Отведение ноги/i.test(nm)) return "ногу";
   return "";
 }
@@ -4745,15 +4745,21 @@ const frErr = e => FR_ERR[e && e.message] || "Что-то пошло не так
 function uniFixOwner() {
   try {
     const id = TG && TG.app && TG.app.initDataUnsafe && TG.app.initDataUnsafe.user && TG.app.initDataUnsafe.user.id;
-    if (id !== 511400351 || S.uniFix) return;
-    let n = 0;
-    S.h.forEach(h => h.e.forEach(x => {
-      if (x[0] !== "Тяга гантели одной рукой" && x[0] !== "Болгарские сплит-приседы") return;
-      x[1].forEach(t => { const r = parseInt(t[1], 10); if (r > 1) { t[1] = String(Math.round(r / 2)); n++; } });
-    }));
-    S.uniFix = 1;
+    if (id !== 511400351) return;
+    const half = t => { const r = parseInt(t[1], 10); if (r > 1) t[1] = String(Math.round(r / 2)); };
+    if (!S.uniFix) {
+      S.h.forEach(h => h.e.forEach(x => {
+        if (x[0] === "Тяга гантели одной рукой" || x[0] === "Болгарские сплит-приседы") x[1].forEach(half);
+      }));
+      S.uniFix = 1;
+    }
+    if (!S.uniFix2) {
+      S.h.forEach(h => { if (String(h.t).startsWith("2026-11-30")) h.e.forEach(x => {
+        if (x[0] === "Молотковые сгибания на блоке") x[1].forEach(half);
+      }); });
+      S.uniFix2 = 1;
+    }
     save();
-    if (n) console.log("uniFix", n);
   } catch (e) {}
 }
 async function frBoot() {
