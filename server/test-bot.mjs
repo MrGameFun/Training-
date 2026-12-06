@@ -123,8 +123,10 @@ ok(bm && bm.st.sd === 3 && bm.st.ex === "Присед" && !bm.done, "partner pro
 [s, j] = await call(B, "/session/push", { state: { n: "Ноги", sd: 18, st: 18, vol: 9000 }, done: true }); ok(j.members.find(x => x.me).done, "done flag");
 [s, j] = await call(A, "/session/join", { code: "ZZZZZZ" }); ok(s === 400 && j.error === "no_session", "bad session code");
 [s, j] = await call(B, "/session/leave", {}); [s, j] = await call(A, "/session"); ok(j.members.length === 1, "leave session");
-// сезоны
-[s, j] = await call(A, "/season?group=" + g.id); ok(s === 200 && /^Зима|^Весна|^Лето|^Осень/.test(j.season.name) && j.rows.length >= 2 && j.me.pts > 0 && j.ranks.length === 5, "season view", j.season);
+// сезоны (очки: новая версия приложения присылает pts, старая — считается по прежней формуле)
+await call(A, "/sync", { from, workouts: [{ t: now - 600e3, n: "Ноги", sets: 12, vol: 7000, prs: 1, pts: 23, pv: 2 }, { t: now - 864e5, n: "Спина", sets: 10, vol: 2000, prs: 0, pts: 999, pv: 2 }, { t: now - 2 * 864e5, n: "Старое", sets: 10, vol: 3000, prs: 1 }], records: [], tz: 300 });
+[s, j] = await call(A, "/season?group=" + g.id); ok(s === 200 && /^Зима|^Весна|^Лето|^Осень/.test(j.season.name) && j.rows.length >= 2 && j.ranks.length === 5, "season view", j.season);
+ok(j.me.pts === 23 + 40 + 18, "points: app pts + cap 40 + legacy 10+5+3", j.me.pts);
 console.log("season:", j.season.name, "me:", JSON.stringify(j.me));
 take(); await hook(msg(A, "/season")); await sleep(400); m = take(); ok(m[0] && /сезон «/.test(m[0].text) && /Твой ранг/.test(m[0].text), "/season command", m); console.log(m[0] && m[0].text);
 const sd = new Date(j.season.to + 300 * 60000); const seasonEnd = Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), 1, 10) - 300 * 60000;

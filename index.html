@@ -860,6 +860,9 @@ body.resting #view-active{padding-bottom:96px}
 .cs-foot{margin-top:10px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .cs-foot svg{width:14px;height:14px}
 .cs-foot .ok{color:var(--acc-fg)}
+.dn-pts{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--acc-soft);display:flex;flex-direction:column;gap:2px}
+.dn-pts b{color:var(--acc-fg);font-size:16px}
+.dn-pts span{font-size:13px;color:var(--mute)}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .dn-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
@@ -1441,6 +1444,7 @@ body.tg .fr-back{display:none}
         <div><div class="dn-title" id="dn-title">Отличная тренировка</div><div class="hc-sub" id="dn-sub"></div></div>
       </div>
       <div class="dn-stats" id="dn-stats"></div>
+      <div class="dn-pts" id="dn-pts" hidden></div>
       <div class="dn-recs" id="dn-recs"></div>
       <img class="dn-card-pv" id="dn-card-pv" alt="Карточка тренировки" hidden>
       <div class="dn-btns dn-share-row">
@@ -3267,6 +3271,9 @@ function renderDone() {
   $("view-done").classList.toggle("has-rec", recs.length > 0);
   if (!DONE.counted) { DONE.counted = true; $("dn-stats").querySelectorAll("b").forEach((b, i) => countUp(b, 300 + i * 120)); }
   if (recs.length && !DONE.shown) { DONE.shown = true; confetti(); }
+  { const sc = (typeof frOn === "function" && frOn() && FR.groups.length) ? teamScores().get(entry) : null, el = $("dn-pts");
+    el.hidden = !sc;
+    if (sc) el.innerHTML = '<b>+' + sc.pts + ' ' + plural(sc.pts, "очко", "очка", "очков") + ' команде</b><span>' + ['тренировка ' + sc.base, sc.prog ? 'прогресс +' + sc.prog : '', sc.rec ? 'рекорды +' + sc.rec * 3 : '', sc.cyc ? 'цикл закрыт +' + sc.cyc : ''].filter(Boolean).join(' · ') + '</span>'; }
   $("dn-recs").innerHTML = recs.map(x => '<div class="dn-rec"><div><b>' + homeEsc(x.n) + '</b><span>' + fmtKg(x.w) + ' кг × ' + x.r + '</span></div><i>' + x.d + '</i></div>').join("");
   $("dn-msg").textContent = "";
   const nx = getNextWorkout();
@@ -5209,9 +5216,53 @@ function bkNote() {
 }
 
 // What the server gets: per workout — date, name, done sets, tonnage, minutes, record count; and the records themselves. Nothing else.
+// Team points for every workout (the server only sums them up):
+// regularity — up to 10 for the share of the plan done (one workout a day), +5 for closing a cycle, +1…5 for a chain of closed cycles;
+// progress — +1 per exercise done better than last time (max 5), +3 per all-time record (jumps over 30% don't count).
+const PTSV = 2;
+function teamScores() {
+  const out = new Map();
+  const list = S.h.map(h => ({ h, t: new Date(h.t).getTime() })).filter(x => isFinite(x.t)).sort((a, b) => a.t - b.t);
+  const di0 = dayInfo(new Date()), an = di0 ? schedAnchor(di0.sc) : null, len = di0 ? di0.len : 0;
+  const needOf = kk => {
+    let n = 0;
+    for (let i = 0; i < len; i++) { const d = new Date(an); d.setDate(an.getDate() + kk * len + i); const x = dayInfo(d); if (x && x.kind === "gym") n++; }
+    return n;
+  };
+  const seenDay = new Set(), last = {}, best = {}, cyc = {}, closed = {};
+  const chainBefore = kk => { let c = 0; for (let j = kk - 1, g = 0; g < 200; j--, g++) { const nj = needOf(j); if (!nj) continue; if (closed[j]) c++; else break; } return c; };
+  list.forEach(({ h, t }) => {
+    const day = dayOnly(new Date(t)), dk = +day;
+    let tot = 0, dn = 0, prog = 0, rec = 0;
+    h.e.forEach(x => {
+      const nm = x[0], done = x[1].filter(s => s[2]);
+      tot += x[1].length; dn += done.length;
+      const sets = done.map(s => ({ w: +s[0] || 0, r: +s[1] || 0 })).filter(s => s.r > 0 || s.w > 0);
+      if (!sets.length) return;
+      const top = Math.max(...sets.map(s => s.w)), rt = Math.max(...sets.filter(s => s.w === top).map(s => s.r));
+      const pv = last[nm];
+      if (pv && (top > pv.top + 0.01 || (Math.abs(top - pv.top) < 0.01 && rt > pv.rt))) prog++;
+      last[nm] = { top, rt };
+      let e = 0; sets.forEach(s => { if (s.w > 0 && s.r > 0) e = Math.max(e, s.w * (1 + s.r / 30)); });
+      if (e > 0) { const b = best[nm]; if (b && e > b + 0.01 && e <= b * 1.3) rec++; best[nm] = Math.max(b || 0, e); }
+    });
+    const base = !seenDay.has(dk) && tot ? Math.round(10 * Math.min(1, dn / tot)) : 0;
+    seenDay.add(dk);
+    let cb = 0;
+    if (an && base) {
+      const kk = Math.floor(Math.round((day - an) / 864e5) / len), nk = needOf(kk);
+      cyc[kk] = (cyc[kk] || 0) + 1;
+      if (nk && cyc[kk] === nk) { closed[kk] = 1; cb = 5 + Math.min(5, chainBefore(kk)); }
+    }
+    const p = { base, prog: Math.min(5, prog), rec, cyc: cb };
+    p.pts = p.base + p.prog + 3 * p.rec + p.cyc;
+    out.set(h, p);
+  });
+  return out;
+}
 function frPayload() {
   const now = new Date(), from = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
-  const workouts = [], records = [], run = {};
+  const workouts = [], records = [], run = {}, scores = teamScores();
   S.h.forEach(h => {
     const t = new Date(h.t).getTime();
     let sets = 0, vol = 0, prs = 0;
@@ -5223,7 +5274,7 @@ function frPayload() {
       if (prev && best.e > prev + 0.01) { prs++; if (t >= from) records.push({ t, ex: x[0], w: best.w, r: best.r, e: Math.round(best.e * 10) / 10, d: Math.round((best.e - prev) * 10) / 10 }); }
       run[x[0]] = Math.max(prev || 0, best.e);
     });
-    if (t >= from && isFinite(t)) workouts.push({ t, n: h.n || "Тренировка", sets, vol: Math.round(vol), dur: h.dur || null, prs });
+    if (t >= from && isFinite(t)) { const sc = scores.get(h) || { pts: 0 }; workouts.push({ t, n: h.n || "Тренировка", sets, vol: Math.round(vol), dur: h.dur || null, prs, pts: sc.pts, pv: PTSV }); }
   });
   let next = ""; try { next = getNextWorkout().n || ""; } catch (e) {}
   return { from, workouts: workouts.slice(-300), records: records.slice(-500), sched: sched(), next, tz: -new Date().getTimezoneOffset(), away: (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 864e5))).slice(0, 20) };
@@ -5287,7 +5338,7 @@ function renderFriends() {
     (FR.tab === "board" ? '<div class="fr-month"><button id="fr-prev" aria-label="Прошлый месяц">‹</button><b>' + MONTHS[r.m] + (r.y !== new Date().getFullYear() ? " " + r.y : "") + '</b><button id="fr-next" aria-label="Следующий месяц"' + (FR.mo >= 0 ? " disabled" : "") + '>›</button></div>' : "") +
     '<div id="fr-champ"></div><div class="card" id="fr-list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>' +
     '<div class="fr-acts"><button class="btn pri" id="fr-inv">Позвать в команду</button><button class="btn" id="fr-more" style="flex:none;width:52px" aria-label="Ещё">⋯</button></div>' +
-    '<p class="hint" style="margin-top:12px">Очки: тренировка — 10, рекорд — 5, каждая тонна тоннажа — 1. Код команды: <b>' + g.code + '</b></p><p class="hint fr-msg" id="fr-msg"></p>';
+    '<p class="hint" style="margin-top:12px">Очки: тренировка — до 10 (по доле сделанного плана), закрыл цикл — +5 и до +5 за серию циклов, упражнение лучше прошлого раза — +1 (до 5 за тренировку), рекорд — +3. Тоннаж — для статистики. Код команды: <b>' + g.code + '</b></p><p class="hint fr-msg" id="fr-msg"></p>';
   body.querySelectorAll(".fr-chip").forEach(b => b.onclick = () => { if (b.dataset.g === "new") { FR.gid = null; frRenderJoin(body, true); return; } FR.gid = +b.dataset.g; frLocalSet({ gid: FR.gid }); renderFriends(); });
   body.querySelectorAll(".fr-seg button").forEach(b => b.onclick = () => { FR.tab = b.dataset.t; renderFriends(); });
   if ($("fr-prev")) { $("fr-prev").onclick = () => { if (FR.mo > -12) { FR.mo--; renderFriends(); } }; $("fr-next").onclick = () => { if (FR.mo < 0) { FR.mo++; renderFriends(); } }; }

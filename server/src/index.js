@@ -8,14 +8,17 @@ const APP_LINK = "https://t.me/IronGymLog_bot/app";
 const MAX_AGE = 7 * 86400;
 const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_GROUPS = 5, MAX_MEMBERS = 30;
+// очки: новые приложения присылают pts за каждую тренировку (до PTS_MAX); у старых — прежняя формула по строке
 const PTS = { workout: 10, record: 5, tonne: 1 };
+const PTS_MAX = 40;
+const PTS_SQL = `CASE WHEN w.pts IS NULL THEN ${PTS.workout} + w.prs * ${PTS.record} + w.vol / 1000.0 * ${PTS.tonne} ELSE MIN(w.pts, ${PTS_MAX}) END`;
 const REACTS = ["🔥", "💪", "👏"];
 const BACKUP_MAX = 1500000;
 const SESSION_TTL = 5 * 3600e3;
 // Сезоны = времена года (зима дек–фев …). Ранг — по очкам за сезон (та же формула, что в таблице месяца).
 const RANKS = [
-  { name: "Бронза", icon: "🥉", min: 0 }, { name: "Серебро", icon: "🥈", min: 150 }, { name: "Золото", icon: "🥇", min: 300 },
-  { name: "Платина", icon: "💠", min: 500 }, { name: "Алмаз", icon: "💎", min: 750 },
+  { name: "Бронза", icon: "🥉", min: 0 }, { name: "Серебро", icon: "🥈", min: 120 }, { name: "Золото", icon: "🥇", min: 260 },
+  { name: "Платина", icon: "💠", min: 420 }, { name: "Алмаз", icon: "💎", min: 600 },
 ];
 const SEASON_NAMES = ["Зима", "Весна", "Лето", "Осень"];
 const rankOf = p => { let i = 0; RANKS.forEach((r, k) => { if (p >= r.min) i = k; }); return i; };
@@ -34,10 +37,11 @@ async function seasonPoints(db, from, to) {
     SELECT u.id, u.name,
       (SELECT COUNT(*) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?1 AND w.t < ?2) AS workouts,
       (SELECT COALESCE(SUM(vol), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?1 AND w.t < ?2) AS vol,
-      (SELECT COUNT(*) FROM records r WHERE r.user_id = u.id AND r.t >= ?1 AND r.t < ?2) AS records
+      (SELECT COUNT(*) FROM records r WHERE r.user_id = u.id AND r.t >= ?1 AND r.t < ?2) AS records,
+      (SELECT COALESCE(SUM(${PTS_SQL}), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?1 AND w.t < ?2) AS pts
     FROM users u`).bind(from, to).all();
   const m = new Map();
-  results.forEach(r => { const pts = r.workouts * PTS.workout + r.records * PTS.record + Math.floor(r.vol / 1000) * PTS.tonne; m.set(r.id, { ...r, pts, rank: rankOf(pts) }); });
+  results.forEach(r => { const pts = Math.round(r.pts); m.set(r.id, { ...r, pts, rank: rankOf(pts) }); });
   return m;
 }
 async function seasonView(db, gid, meId, tz, now = Date.now()) {
@@ -207,9 +211,10 @@ async function boardRows(db, gid, from, to, meId) {
       (SELECT COALESCE(SUM(vol), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS vol,
       (SELECT COALESCE(SUM(sets), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS sets,
       (SELECT COUNT(*) FROM records r WHERE r.user_id = u.id AND r.t >= ?2 AND r.t < ?3) AS records,
-      (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last
+      (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last,
+      (SELECT COALESCE(SUM(${PTS_SQL}), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS pts
     FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?1`).bind(gid, from, to).all();
-  const rows = results.map(r => ({ ...r, vol: Math.round(r.vol), me: r.id === meId, pts: r.workouts * PTS.workout + r.records * PTS.record + Math.floor(r.vol / 1000) * PTS.tonne }));
+  const rows = results.map(r => ({ ...r, vol: Math.round(r.vol), me: r.id === meId, pts: Math.round(r.pts) }));
   rows.sort((a, b) => b.pts - a.pts || b.workouts - a.workouts || b.vol - a.vol);
   return rows;
 }
@@ -318,11 +323,11 @@ const ROUTES = {
       db.prepare("DELETE FROM workouts WHERE user_id = ? AND t >= ?").bind(user.id, from),
       db.prepare("DELETE FROM records WHERE user_id = ? AND t >= ?").bind(user.id, from),
     ];
-    const wIns = db.prepare("INSERT OR REPLACE INTO workouts (user_id, t, name, sets, vol, dur, prs) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    const wIns = db.prepare("INSERT OR REPLACE INTO workouts (user_id, t, name, sets, vol, dur, prs, pts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
     for (const w of ws) {
       const t = Math.round(num(w.t, 0, now + 864e5));
       if (t < from) continue;
-      st.push(wIns.bind(user.id, t, clean(w.n, 40) || "Тренировка", Math.round(num(w.sets, 0, 200)), Math.round(num(w.vol, 0, 200000)), w.dur ? Math.round(num(w.dur, 0, 600)) : null, Math.round(num(w.prs, 0, 50))));
+      st.push(wIns.bind(user.id, t, clean(w.n, 40) || "Тренировка", Math.round(num(w.sets, 0, 200)), Math.round(num(w.vol, 0, 200000)), w.dur ? Math.round(num(w.dur, 0, 600)) : null, Math.round(num(w.prs, 0, 50)), w.pv >= 2 && w.pts != null ? Math.round(num(w.pts, 0, PTS_MAX)) : null));
     }
     const rIns = db.prepare("INSERT OR REPLACE INTO records (user_id, t, ex, w, r, e, d) VALUES (?, ?, ?, ?, ?, ?, ?)");
     const fresh = [];
