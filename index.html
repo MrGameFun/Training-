@@ -798,6 +798,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 body.in-wo .nav{display:none}
 body.in-wo .app{padding-bottom:calc(var(--safe-b) + 12px)}
 body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
+body.resting #view-active{padding-bottom:96px}
 #view-active{padding-bottom:96px}
 .active-header{gap:10px;position:relative;z-index:50}
 .ah-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
@@ -1054,6 +1055,8 @@ body:not(.fresh) .only-fresh{display:none!important}
 .away-acts .btn{flex:1;font-size:14px;padding:12px 8px}
 .cs-c.away{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}
 
+.set-row input.need{border-color:#ef4444!important;animation:needShake .35s}
+@keyframes needShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .plank-go{grid-column:2 / span 2;margin-top:8px;font-size:14px;padding:11px}
 
 /* exercise photos */
@@ -1263,7 +1266,7 @@ body.tg .fr-back{display:none}
 
     <div class="stat3 nf">
       <div class="s3 a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><div><b id="s3-w">0</b><span id="s3-wl">тренировок за месяц</span></div></div>
-      <div class="s3 b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 0-6 5.5-6 11a6 6 0 0012 0c0-4-3.5-6.5-6-11z"/><path d="M12 19a2.5 2.5 0 01-2.5-2.5c0-1.8 2.5-3.5 2.5-3.5s2.5 1.7 2.5 3.5A2.5 2.5 0 0112 19z"/></svg><div><b id="s3-t">0</b><span id="s3-tl">Поднято, кг</span></div></div>
+      <div class="s3 b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 0-6 5.5-6 11a6 6 0 0012 0c0-4-3.5-6.5-6-11z"/><path d="M12 19a2.5 2.5 0 01-2.5-2.5c0-1.8 2.5-3.5 2.5-3.5s2.5 1.7 2.5 3.5A2.5 2.5 0 0112 19z"/></svg><div><b id="s3-t">0</b><span id="s3-tl">кг поднято</span></div></div>
       <div class="s3 c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg><div><b id="s3-r">0</b><span id="s3-rl">рекордов</span></div></div>
     </div>
 
@@ -1925,9 +1928,9 @@ const Q = (nm, pl) => {
   if (cap && mx >= cap && reps.length) {
     // the machine has no heavier plate: grow by reps, then by tempo
     const lo = Math.min(...reps);
-    if (lo >= 20) return { w: mx, r: lo, kind: "push", cap: true, why: "Стек на максимуме, а повторов уже 20+. Дальше усложняй темпом: 3 секунды вниз и пауза внизу" };
+    if (lo >= 20) return { w: mx, r: lo, kind: "push", cap: true, why: "Вес на максимуме, а повторов уже 20+. Дальше усложняй темпом: 3 секунды вниз и пауза внизу" };
     const r = reps.length >= p.n && reps.every(x => x >= Math.max(...reps)) ? lo + 2 : Math.min(Math.max(...reps), lo + 1);
-    return { w: mx, r: Math.max(r, lo + 1), kind: "push", cap: true, why: "Стек на максимуме (" + fmtKg(cap) + " кг) — растём по повторам. Было " + was + ", доведи каждый подход до " + Math.max(r, lo + 1) };
+    return { w: mx, r: Math.max(r, lo + 1), kind: "push", cap: true, why: (/гантел|Молотки|Гоблет/i.test(nm) ? "Тяжелее гантелей нет" : "Стек на максимуме") + " (" + fmtKg(cap) + " кг) — растём по повторам. Было " + was + ", доведи каждый подход до " + Math.max(r, lo + 1) };
   }
   if (heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi))
     return { w: mx + inc, r: p.lo, kind: "up", from: mx, why: "В прошлый раз все подходы по " + p.hi + "+ — добавляем " + fmtKg(inc) + " кг" };
@@ -1993,6 +1996,7 @@ function applyLook() {
   if (TG && TG.app) tgColors();
 }
 applyLook();
+applyTheme();
 $("oled-toggle").onclick = () => { S.oled = !S.oled; save(); applyLook(); };
 
 // Navigation
@@ -2043,7 +2047,7 @@ function rest(sec) {
   te = Date.now() + sec * 1000;
   clearInterval(T);
   $("rest-bar").hidden = false;
-  $("timer-wrap").hidden = false;
+  document.body.classList.add("resting");
   tick();
   T = setInterval(tick, 250);
 }
@@ -2051,6 +2055,7 @@ function stopT(end) {
   clearInterval(T);
   $("rest-bar").hidden = true;
   $("timer-wrap").hidden = true;
+  document.body.classList.remove("resting");
   if (end) {
     buzz("rest");
     try {
@@ -2071,9 +2076,14 @@ const ROT = ["f1", "f2", "f3", "f4", "f5"];
 function getNextWorkout() {
   const rot = ROT.filter(id => W.some(w => w.id === id));
   if (rot.length) {
+    // the day done longest ago (or never) comes next; ties keep the rotation order after the last one
     let idx = -1;
+    const last = {};
+    S.h.forEach((h, i) => { if (rot.includes(h.id)) last[h.id] = i; });
     for (let i = S.h.length - 1; i >= 0; i--) { const k = rot.indexOf(S.h[i].id); if (k >= 0) { idx = k; break; } }
-    return W.find(w => w.id === rot[(idx + 1) % rot.length]);
+    let best = null, bv = Infinity;
+    for (let n = 1; n <= rot.length; n++) { const id = rot[(idx + n) % rot.length], v = id in last ? last[id] : -1; if (v < bv) { bv = v; best = id; } }
+    return W.find(w => w.id === best);
   }
   return legacyNext();
 }
@@ -2567,6 +2577,8 @@ function renderHome() {
 
   const r = resumeInfo();
   $("resume-block").hidden = !r;
+  // a started workout replaces the "start" card: two buttons for one workout confused people
+  $("today-block").hidden = !!(r && S.ws && S.ws[r.w.id] && Date.now() - S.ws[r.w.id] < 12 * 3600e3);
   if (r) {
     $("resume-sub").textContent = r.w.n + " · выполнено " + r.done + " из " + r.total + " подходов";
     $("btn-resume").onclick = () => { cur = r.w.id; curEx = r.firstOpen; EDIT = false; showView("active"); };
@@ -2798,8 +2810,10 @@ function renderActive() {
     const t = S.s[w.id + ":" + curEx + ":" + j];
     if (t && t.d) { const tw0 = +t.w || tw, tr0 = +t.r || 0; if (tw0 > 0 && tr0 && tr0 <= p.lo - 2) light = Math.max(2.5, r25(tw0 * 0.93)); if (light >= tw0) light = 0; break; }
   }
-  const sugW = j => light ? light : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
-  const sugR = j => adj ? adj.r : q && (q.kind !== "push" || q.cap) ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (p.lo || ""));
+  const prevSet = (j, f) => { for (let i = j - 1; i >= 0; i--) { const t = S.s[w.id + ":" + curEx + ":" + i]; if (t && t.d && +t[f] > 0) return t[f]; } return ""; };
+  const sugW0 = j => light ? light : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
+  const sugW = j => sugW0(j) || prevSet(j, "w");
+  const sugR = j => adj ? adj.r : q && (q.kind !== "push" || q.cap) ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (prevSet(j, "r") || p.lo || ""));
 
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
@@ -2856,14 +2870,14 @@ function renderActive() {
       (!adj && q && q.why ? '<span class="why">' + homeEsc(q.why) + '</span>' : '') +
       (light ? '<span class="why warn">Подход вышел тяжёлым — следующий можно облегчить до ' + fmtKg(light) + ' кг</span>' : '') +
       (stall && !q.cap ? '<span class="why warn">Вес стоит на месте 3 тренировки. <button class="link" id="eg-deload" type="button">Сделать разгрузку</button></span>' : '') +
-      (!adj && q && q.kind === "up" && q.from ? '<span class="mute"><button class="link" id="eg-cap" type="button">' + fmtKg(q.from) + ' кг — максимум тренажёра?</button></span>' : '') +
-      (!adj && q && q.cap ? '<span class="mute">Максимум тренажёра ' + fmtKg(S.cap[nm]) + ' кг · <button class="link" id="eg-uncap" type="button">убрать</button></span>' : '');
+      (!adj && q && q.kind === "up" && q.from ? '<span class="mute"><button class="link" id="eg-cap" type="button">' + (/гантел|Молотки|Гоблет/i.test(nm) ? "Тяжелее " + fmtKg(q.from) + " кг гантелей нет?" : fmtKg(q.from) + " кг — максимум тренажёра?") + '</button></span>' : '') +
+      (!adj && q && q.cap ? '<span class="mute">' + (/гантел|Молотки|Гоблет/i.test(nm) ? "Самые тяжёлые гантели " : "Максимум тренажёра ") + fmtKg(S.cap[nm]) + ' кг · <button class="link" id="eg-uncap" type="button">убрать</button></span>' : '');
     if ($("eg-cap")) $("eg-cap").onclick = () => { S.cap = S.cap || {}; S.cap[nm] = q.from; save(); renderActive(); };
     if ($("eg-uncap")) $("eg-uncap").onclick = () => { delete S.cap[nm]; save(); renderActive(); };
     if (stall && !q.cap) $("eg-deload").onclick = () => { S.adj = S.adj || {}; S.adj[nm] = { w: Math.max(2.5, r25(stall * 0.9)), r: 6, n: 2 }; save(); renderActive(); };
   } else {
     eg.hidden = false;
-    eg.innerHTML = '<span class="mute">Первый раз: подбери рабочий вес, приложение запомнит его.</span>';
+    eg.innerHTML = '<span class="mute">' + (kind === "time" ? "Первый раз: засеки, сколько продержишься, — дальше приложение будет прибавлять время." : kind === "bw" ? "Первый раз: запиши, сколько повторов выходит, — дальше приложение будет вести прогресс." : "Первый раз: подбери рабочий вес, приложение запомнит его.") + '</span>';
   }
 
   // warm-up sets for heavy barbell lifts (bar 20 kg)
@@ -2936,6 +2950,20 @@ function renderActive() {
     chk.setAttribute("aria-label", t.d ? "Снять отметку с подхода " + (j + 1) : "Подход " + (j + 1) + " выполнен");
     chk.onclick = () => {
       const o = S.s[k] = S.s[k] || {};
+      if (!o.d) {
+        // a set without weight (for loaded exercises) or without reps is not saved: it would break goals and records
+        const pw = parseFloat(String(iw.placeholder).replace(",", "."));
+        const needW = !bwEx && !(o.w || iw.value || (isFinite(pw) && pw > 0));
+        const needR = !(o.r || ir.value || /^\d+$/.test(ir.placeholder));
+        if (needW || needR) {
+          const inp = needW ? iw : ir;
+          inp.classList.remove("need"); void inp.offsetWidth; inp.classList.add("need");
+          inp.placeholder = needW ? "вес?" : timedEx ? "сек?" : "повт?";
+          inp.focus();
+          buzz("warn");
+          return;
+        }
+      }
       o.d = !o.d;
       POP = o.d ? k : "";
       if (o.d) buzz("set");
@@ -3153,7 +3181,10 @@ $("btn-edit-active").onclick = () => {
 };
 $("btn-finish").onclick = () => {
   $("am-menu").hidden = true;
-  if (confirm("Завершить тренировку и сохранить?")) finishWorkout();
+  const w = wk(); let tot = 0, dn = 0;
+  w.e.forEach((x, i) => { const n = P(x[1]).n; for (let j = 0; j < n; j++) { tot++; const t = S.s[w.id + ":" + i + ":" + j]; if (t && t.d) dn++; } });
+  const msg = dn < tot ? "Сделано " + dn + " из " + tot + " подходов. Остальные не попадут в историю. Завершить и сохранить?" : "Завершить тренировку и сохранить?";
+  if (confirm(msg)) finishWorkout();
 };
 
 function finishWorkout() {
@@ -3583,7 +3614,7 @@ function renderStat3() {
   $("s3-w").textContent = wk;
   $("s3-wl").textContent = plural(wk, "тренировка", "тренировки", "тренировок") + " за месяц";
   $("s3-t").textContent = vol >= 1000 ? (vol / 1000).toFixed(1).replace(".", ",") : Math.round(vol);
-  $("s3-tl").textContent = vol >= 1000 ? "Поднято, т" : "Поднято, кг";
+  $("s3-tl").textContent = vol >= 1000 ? "тонн поднято" : "кг поднято";
   $("s3-r").textContent = prs;
   $("s3-rl").textContent = plural(prs, "рекорд", "рекорда", "рекордов");
 }
@@ -4491,6 +4522,7 @@ function buzz(kind) {
     if (h) {
       if (kind === "set") h.impactOccurred("medium");
       else if (kind === "rest") h.notificationOccurred("warning");
+      else if (kind === "warn") h.notificationOccurred("error");
       else h.notificationOccurred("success");
       return;
     }
