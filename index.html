@@ -1921,8 +1921,16 @@ const Q = (nm, pl) => {
   const done = ls.filter(t => t[2] && +t[0] > 0), work = done.filter(t => +t[0] === mx), heavy = ls.filter(t => +t[0] >= mx * 0.7);
   if (!p.hi) return { w: mx, r: Math.max(...work.map(t => +t[1] || 0)) || p.lo, kind: "push", why: "" };
   const reps = work.map(t => +t[1] || 0), was = reps.join(", ");
+  const cap = S.cap && +S.cap[nm];
+  if (cap && mx >= cap && reps.length) {
+    // the machine has no heavier plate: grow by reps, then by tempo
+    const lo = Math.min(...reps);
+    if (lo >= 20) return { w: mx, r: lo, kind: "push", cap: true, why: "Стек на максимуме, а повторов уже 20+. Дальше усложняй темпом: 3 секунды вниз и пауза внизу" };
+    const r = reps.length >= p.n && reps.every(x => x >= Math.max(...reps)) ? lo + 2 : Math.min(Math.max(...reps), lo + 1);
+    return { w: mx, r: Math.max(r, lo + 1), kind: "push", cap: true, why: "Стек на максимуме (" + fmtKg(cap) + " кг) — растём по повторам. Было " + was + ", доведи каждый подход до " + Math.max(r, lo + 1) };
+  }
   if (heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi))
-    return { w: mx + inc, r: p.lo, kind: "up", why: "В прошлый раз все подходы по " + p.hi + "+ — добавляем " + fmtKg(inc) + " кг" };
+    return { w: mx + inc, r: p.lo, kind: "up", from: mx, why: "В прошлый раз все подходы по " + p.hi + "+ — добавляем " + fmtKg(inc) + " кг" };
   const fails = n => n.filter(r => r < p.lo).length * 2 >= n.length && n.some(r => r < p.lo);
   if (fails(reps)) {
     const pv = ss[1], pmx = pv ? Math.max(...pv.map(t => +t[0] || 0)) : 0;
@@ -2791,7 +2799,7 @@ function renderActive() {
     if (t && t.d) { const tw0 = +t.w || tw, tr0 = +t.r || 0; if (tw0 > 0 && tr0 && tr0 <= p.lo - 2) light = Math.max(2.5, r25(tw0 * 0.93)); if (light >= tw0) light = 0; break; }
   }
   const sugW = j => light ? light : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
-  const sugR = j => adj ? adj.r : q && q.kind !== "push" ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (p.lo || ""));
+  const sugR = j => adj ? adj.r : q && (q.kind !== "push" || q.cap) ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (p.lo || ""));
 
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
@@ -2842,13 +2850,17 @@ function renderActive() {
   } else if (tw) {
     eg.hidden = false;
     const stall = !adj && q && q.kind !== "up" ? stallOf(nm, strengthSeries()[nm], Date.now()) : 0;
-    eg.innerHTML = '<span>' + (adj ? "Разгрузка" : "Цель") + ': <b>' + fmtKg(tw) + ' кг × ' + (p.hi && !adj && q && q.kind !== "down" && q.kind !== "up" && tr < p.hi ? tr + "–" + p.hi : tr + (p.hi > tr && !adj ? "+" : "")) + '</b>' + (!adj && q && q.kind === "up" ? ' <i class="up">↑</i>' : !adj && q && q.kind === "down" ? ' <i class="up dn">↓</i>' : '') + '</span>' +
+    eg.innerHTML = '<span>' + (adj ? "Разгрузка" : "Цель") + ': <b>' + fmtKg(tw) + ' кг × ' + (p.hi && !adj && q && !q.cap && q.kind !== "down" && q.kind !== "up" && tr < p.hi ? tr + "–" + p.hi : tr + (p.hi > tr && !adj && !(q && q.cap) ? "+" : "")) + '</b>' + (!adj && q && q.kind === "up" ? ' <i class="up">↑</i>' : !adj && q && q.kind === "down" ? ' <i class="up dn">↓</i>' : '') + '</span>' +
       (adj ? '<span class="mute">ещё ' + adj.n + ' ' + plural(adj.n, "тренировка", "тренировки", "тренировок") + ', потом прежний вес</span>' : '') +
       (!adj && prevBest ? '<span class="mute">прошлый раз ' + fmtKg(+prevBest[0]) + ' × ' + prevBest[1] + '</span>' : '') +
       (!adj && q && q.why ? '<span class="why">' + homeEsc(q.why) + '</span>' : '') +
       (light ? '<span class="why warn">Подход вышел тяжёлым — следующий можно облегчить до ' + fmtKg(light) + ' кг</span>' : '') +
-      (stall ? '<span class="why warn">Вес стоит на месте 3 тренировки. <button class="link" id="eg-deload" type="button">Сделать разгрузку</button></span>' : '');
-    if (stall) $("eg-deload").onclick = () => { S.adj = S.adj || {}; S.adj[nm] = { w: Math.max(2.5, r25(stall * 0.9)), r: 6, n: 2 }; save(); renderActive(); };
+      (stall && !q.cap ? '<span class="why warn">Вес стоит на месте 3 тренировки. <button class="link" id="eg-deload" type="button">Сделать разгрузку</button></span>' : '') +
+      (!adj && q && q.kind === "up" && q.from ? '<span class="mute"><button class="link" id="eg-cap" type="button">' + fmtKg(q.from) + ' кг — максимум тренажёра?</button></span>' : '') +
+      (!adj && q && q.cap ? '<span class="mute">Максимум тренажёра ' + fmtKg(S.cap[nm]) + ' кг · <button class="link" id="eg-uncap" type="button">убрать</button></span>' : '');
+    if ($("eg-cap")) $("eg-cap").onclick = () => { S.cap = S.cap || {}; S.cap[nm] = q.from; save(); renderActive(); };
+    if ($("eg-uncap")) $("eg-uncap").onclick = () => { delete S.cap[nm]; save(); renderActive(); };
+    if (stall && !q.cap) $("eg-deload").onclick = () => { S.adj = S.adj || {}; S.adj[nm] = { w: Math.max(2.5, r25(stall * 0.9)), r: 6, n: 2 }; save(); renderActive(); };
   } else {
     eg.hidden = false;
     eg.innerHTML = '<span class="mute">Первый раз: подбери рабочий вес, приложение запомнит его.</span>';
@@ -4429,7 +4441,7 @@ function startTravel() {
 }
 $("invite-btn").onclick = () => { if (typeof frOn === "function" && frOn() && FR.ready) showView("friends"); else invite(); };
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled, away: S.away || [] });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled, away: S.away || [], cap: S.cap || {} });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -4453,6 +4465,7 @@ function applyBackup(o) {
     if (o.accent) S.accent = o.accent;
     if (o.oled !== undefined) S.oled = !!o.oled;
     if (Array.isArray(o.away)) S.away = o.away;
+    if (o.cap && typeof o.cap === "object") S.cap = o.cap;
     canonAll();
     save();
     applyLook();
@@ -4788,6 +4801,7 @@ function uniFixOwner() {
       S.uniFix3 = 1;
       setTimeout(() => { try { renderHome(); } catch (e) {} }, 0);
     }
+    if (!S.uniFix4) { S.cap = Object.assign({ "Отжимания в тренажёре": 90 }, S.cap || {}); S.uniFix4 = 1; }
     if (!S.uniFix2) {
       S.h.forEach(h => { if (String(h.t).startsWith("2026-11-30")) h.e.forEach(x => {
         if (x[0] === "Молотковые сгибания на блоке") x[1].forEach(half);
