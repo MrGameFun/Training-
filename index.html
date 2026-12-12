@@ -878,6 +878,12 @@ body.resting #view-active{padding-bottom:96px}
 .dn-pts{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--acc-soft);display:flex;flex-direction:column;gap:2px}
 .dn-pts b{color:var(--acc-fg);font-size:16px}
 .dn-pts span{font-size:13px;color:var(--mute)}
+.fr-goal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.fr-goal.ok{border-color:color-mix(in srgb,var(--acc-fg) 50%,transparent)}
+.fg-top{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.fg-top b{font-size:18px;color:var(--acc-fg)}
+.fg-bar{margin:8px 0 6px;height:8px}
+.fg-sub{font-size:13px;color:var(--mute)}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .dn-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
@@ -5427,6 +5433,7 @@ async function frHome() {
     const b = await frLoad("board", 0), i = b.rows.findIndex(r => r.me), lead = b.rows[0];
     $("fr-home-t").textContent = b.group.name + " · " + MONTHS[new Date().getMonth()].toLowerCase();
     $("fr-home-s").textContent = !lead || !lead.pts ? "Пока никто не тренировался — открой счёт" : i === 0 ? "Ты лидер · " + lead.pts + " " + plural(lead.pts, "очко", "очка", "очков") : "Ты " + (i + 1) + "-й из " + b.rows.length + " · лидер " + lead.name + ", " + lead.pts;
+    if (b.goal) $("fr-home-s").textContent += " · цель " + b.goal.done + "/" + b.goal.target;
   } catch (e) {}
 }
 
@@ -5468,7 +5475,8 @@ function renderFriends() {
   (FR.tab === "feed" ? frLoad("feed") : FR.tab === "season" ? frLoad("season") : frLoad("board", FR.mo)).then(d => {
     if (currentView !== "friends" || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
     if (FR.tab === "season") { $("fr-list").outerHTML = frSeasonHTML(d); return; }
-    $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frBoardHTML(d.rows);
+    $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frGoalHTML(d.goal, FR.mo) + frBoardHTML(d.rows);
+    if (FR.tab === "board" && $("fr-goal-edit")) $("fr-goal-edit").onclick = () => frGoalEdit(d.goal);
     staggerOnce($("fr-list"));
     if (FR.tab === "feed") frBindRx($("fr-list"), d.items);
     if (d.rows && d.rows.length !== g.n) { g.n = d.rows.length; $("fr-sub").textContent = g.n + " " + plural(g.n, "участник", "участника", "участников"); }
@@ -5479,6 +5487,28 @@ function renderFriends() {
   }).catch(e => { const l = $("fr-list"); if (l) l.innerHTML = '<p class="hint fr-msg err">' + homeEsc(frErr(e)) + '</p>'; });
 }
 
+// team goal of the month: everyone's workouts go into one count
+function frGoalHTML(g, mo) {
+  if (!g) return "";
+  const p = Math.min(1, g.done / Math.max(1, g.target)), ok = g.done >= g.target;
+  const left = Math.max(0, g.target - g.done), days = mo ? 0 : (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate() - n.getDate() + 1; })();
+  return '<div class="fr-goal' + (ok ? " ok" : "") + '"><div class="fg-top"><span>' + (ok ? "🎯 Цель команды выполнена!" : "🎯 Цель команды") + '</span><b>' + g.done + ' / ' + g.target + '</b></div>' +
+    '<div class="fr-bar fg-bar"><i style="width:' + Math.round(p * 100) + '%"></i></div>' +
+    '<div class="fg-sub">' + (ok ? "Все тренировки сверх цели — бонус к рекорду команды." : mo ? "Не хватило " + left + " " + plural(left, "тренировки", "тренировок", "тренировок") :
+      "Осталось " + left + " " + plural(left, "тренировка", "тренировки", "тренировок") + " за " + days + " " + plural(days, "день", "дня", "дней") + ". Каждая тренировка любого из вас идёт в общий счёт.") +
+    (g.owner && !mo ? ' <button class="link" id="fr-goal-edit" type="button">Изменить</button>' : '') + '</div></div>';
+}
+async function frGoalEdit(g) {
+  const v = prompt("Цель команды на месяц — сколько тренировок на всех? (0 — вернуть автоматическую)", g.custom ? g.target : "");
+  if (v === null) return;
+  const n = parseInt(v, 10);
+  if (!(n >= 0)) return;
+  try {
+    await frCall("/goal", { group: FR.gid, target: n, tz: -new Date().getTimezoneOffset() });
+    Object.keys(FR.data).forEach(k => { if (k.startsWith("board:" + FR.gid)) delete FR.data[k]; });
+    renderFriends();
+  } catch (e) { alert("Менять цель может только создатель команды."); }
+}
 function frBoardHTML(rows) {
   if (!rows.length) return '<p class="hint">Пусто</p>';
   const top = Math.max(1, rows[0].pts);

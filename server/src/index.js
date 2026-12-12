@@ -172,7 +172,7 @@ async function touch(db, user, extra = {}) {
 }
 
 async function memberOf(db, userId, groupId) {
-  const r = await db.prepare("SELECT g.id, g.name, g.code FROM groups g JOIN members m ON m.group_id = g.id WHERE g.id = ? AND m.user_id = ?").bind(groupId, userId).first();
+  const r = await db.prepare("SELECT g.id, g.name, g.code, g.owner FROM groups g JOIN members m ON m.group_id = g.id WHERE g.id = ? AND m.user_id = ?").bind(groupId, userId).first();
   if (!r) throw new HttpError(403, "not_member");
   return r;
 }
@@ -258,6 +258,40 @@ const reactKb = (author, t, counts) => ({ inline_keyboard: [
 ] });
 
 // месяц по местному времени (смещение tz в минутах)
+// ---------- командная цель месяца ----------
+// Считаются тренировки всех участников за месяц, не больше одной в день на человека.
+// Цель по умолчанию — по 8 на каждого, кто тренировался за последние 45 дней (минимум 8); владелец команды может поменять.
+const monthKey = mr => mr.y + "-" + String(mr.m + 1).padStart(2, "0");
+async function teamGoal(db, gid, mr) {
+  const key = monthKey(mr);
+  const done = await db.prepare(`SELECT COUNT(*) AS n FROM (SELECT DISTINCT w.user_id, CAST((w.t + COALESCE(u.tz, ${DEF_TZ}) * 60000) / 86400000 AS INTEGER) AS d
+    FROM workouts w JOIN members m ON m.user_id = w.user_id AND m.group_id = ?1 JOIN users u ON u.id = w.user_id WHERE w.t >= ?2 AND w.t < ?3)`).bind(gid, mr.from, mr.to).first();
+  const set = await db.prepare("SELECT target FROM group_goals WHERE group_id = ? AND month = ?").bind(gid, key).first();
+  let target = set && set.target;
+  if (!target) {
+    const a = await db.prepare("SELECT COUNT(DISTINCT w.user_id) AS n FROM workouts w JOIN members m ON m.user_id = w.user_id AND m.group_id = ?1 WHERE w.t >= ?2").bind(gid, mr.from - 45 * 864e5).first();
+    target = Math.max(8, 8 * (a.n || 0));
+  }
+  return { month: key, target, done: done.n, custom: !!(set && set.target) };
+}
+function goalLine(g) {
+  const p = Math.min(1, g.done / g.target), bar = "▰".repeat(Math.round(p * 10)) + "▱".repeat(10 - Math.round(p * 10));
+  return "🎯 Цель команды: <b>" + g.done + " из " + g.target + "</b> " + plural(g.target, "тренировки", "тренировок", "тренировок") + "\n" + bar + (g.done >= g.target ? " выполнено!" : "");
+}
+async function checkGoals(env, user, tz) {
+  const db = env.DB, mr = monthRange(Date.now(), tz == null ? DEF_TZ : tz);
+  const { results: gs } = await db.prepare("SELECT g.id, g.name FROM members m JOIN groups g ON g.id = m.group_id WHERE m.user_id = ?").bind(user.id).all();
+  for (const g of gs) {
+    const goal = await teamGoal(db, g.id, mr);
+    const k = "goal:" + g.id + ":" + goal.month;
+    if (goal.done >= goal.target) {
+      if (await once(db, k + ":100")) await notifyTeam(env, g.id, 0, "🎯🔥 <b>" + esc(g.name) + "</b> закрыли цель месяца: " + goal.done + " " + plural(goal.done, "тренировка", "тренировки", "тренировок") + " на всех! Последнюю принёс <b>" + esc(user.name) + "</b>.");
+    } else if (goal.done * 2 >= goal.target && goal.target >= 8) {
+      if (await once(db, k + ":50")) await notifyTeam(env, g.id, 0, "🎯 <b>" + esc(g.name) + "</b>: половина цели месяца позади — " + goal.done + " из " + goal.target + ". Каждая тренировка любого из вас идёт в общий счёт.");
+    }
+  }
+}
+
 function monthRange(now, tz, shift = 0) {
   const l = new Date(now + tz * 60000);
   const y = l.getUTCFullYear(), m = l.getUTCMonth() + shift;
@@ -341,6 +375,7 @@ const ROUTES = {
     }
     await db.batch(st);
     if (fresh.length) ctx.waitUntil(notifyRecords(env, user, fresh).catch(e => console.error(e)));
+    if (had.n > 0 && ws.some(w => now - w.t < 24 * 3600e3)) ctx.waitUntil(checkGoals(env, user, body.tz == null ? null : Math.round(num(body.tz, -720, 840))).catch(e => console.error(e)));
     return { ok: true };
   },
 
@@ -349,7 +384,21 @@ const ROUTES = {
     const [from, to] = range(url);
     const rows = await boardRows(db, g.id, from, to, user.id);
     rows.forEach(r => delete r.id);
-    return { group: g, from, to, pts: PTS, rows };
+    const mr = monthRange((from + to) / 2, 0);
+    const goal = await teamGoal(db, g.id, { ...mr, from, to });
+    goal.owner = g.owner === user.id;
+    return { group: g, from, to, pts: PTS, rows, goal };
+  },
+
+  // владелец команды меняет цель месяца (0 — вернуть цель по умолчанию)
+  "POST /goal": async ({ db, user, body }) => {
+    const g = await memberOf(db, user.id, +body.group);
+    if (g.owner !== user.id) bad("not_owner");
+    const mr = monthRange(Date.now(), body.tz == null ? DEF_TZ : Math.round(num(body.tz, -720, 840)));
+    const target = Math.round(num(body.target, 0, 300));
+    if (!target) await db.prepare("DELETE FROM group_goals WHERE group_id = ? AND month = ?").bind(g.id, monthKey(mr)).run();
+    else await db.prepare("INSERT OR REPLACE INTO group_goals (group_id, month, target, set_by) VALUES (?, ?, ?, ?)").bind(g.id, monthKey(mr), Math.max(3, target), user.id).run();
+    return { goal: await teamGoal(db, g.id, mr) };
   },
 
   "POST /react": async ({ env, db, user, body }) => {
@@ -663,7 +712,7 @@ async function onUpdate(env, upd, origin) {
     const mr = monthRange(now, tz);
     if (cmd === "top") {
       const parts = [];
-      for (const g of T.teams.slice(0, 5)) parts.push(boardText(g.name, await boardRows(db, g.id, mr.from, mr.to, me.id), MONTHS[mr.m]));
+      for (const g of T.teams.slice(0, 5)) parts.push(boardText(g.name, await boardRows(db, g.id, mr.from, mr.to, me.id), MONTHS[mr.m]) + "\n\n" + goalLine(await teamGoal(db, g.id, mr)));
       await send(env, chatId, parts.join("\n\n") + (T.linked ? "\n\n🔗 Чат привязан к этой команде." : ""));
       return;
     }
@@ -762,8 +811,9 @@ export async function runCron(env, now) {
       const rows = await boardRows(db, g.id, mr.from, mr.to, 0);
       if (!rows.length || !rows[0].pts) continue;
       const tot = rows.reduce((a, r) => ({ w: a.w + r.workouts, v: a.v + r.vol, r: a.r + r.records }), { w: 0, v: 0, r: 0 });
+      const gl = await teamGoal(db, g.id, mr);
       const text = "🏁 <b>Итоги " + MONTHS_G[mr.m] + "</b>\n\n👑 Чемпион " + MONTHS_G[mr.m] + ": <b>" + esc(rows[0].name) + "</b> — " + pts(rows[0].pts) + "\n\n" +
-        boardText(g.name, rows, MONTHS[mr.m]) + "\n\nВся команда в " + MONTHS_P[mr.m] + ": " + tot.w + " " + plural(tot.w, "тренировка", "тренировки", "тренировок") + ", " + tons(tot.v) + ", " + tot.r + " " + plural(tot.r, "рекорд", "рекорда", "рекордов") + ".\nНовый месяц — счёт с нуля. Погнали!";
+        boardText(g.name, rows, MONTHS[mr.m]) + "\n\nВся команда в " + MONTHS_P[mr.m] + ": " + tot.w + " " + plural(tot.w, "тренировка", "тренировки", "тренировок") + ", " + tons(tot.v) + ", " + tot.r + " " + plural(tot.r, "рекорд", "рекорда", "рекордов") + ".\n" + (gl.done >= gl.target ? "🎯 Цель команды выполнена: " + gl.done + " из " + gl.target + "!" : "🎯 Цель команды: " + gl.done + " из " + gl.target + " — в этот раз не дотянули.") + "\nНовый месяц — счёт с нуля. Погнали!";
       const t = await teamTargets(db, [g.id], 0);
       for (const id of [...t.users, ...t.chats]) await send(env, id, text);
     }

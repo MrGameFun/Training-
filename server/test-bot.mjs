@@ -123,6 +123,21 @@ ok(bm && bm.st.sd === 3 && bm.st.ex === "Присед" && !bm.done, "partner pro
 [s, j] = await call(B, "/session/push", { state: { n: "Ноги", sd: 18, st: 18, vol: 9000 }, done: true }); ok(j.members.find(x => x.me).done, "done flag");
 [s, j] = await call(A, "/session/join", { code: "ZZZZZZ" }); ok(s === 400 && j.error === "no_session", "bad session code");
 [s, j] = await call(B, "/session/leave", {}); [s, j] = await call(A, "/session"); ok(j.members.length === 1, "leave session");
+// командная цель месяца
+{
+  const nowG = new Date(), mFrom = new Date(nowG.getFullYear(), nowG.getMonth(), 1).getTime(), mTo = new Date(nowG.getFullYear(), nowG.getMonth() + 1, 1).getTime();
+  const [s0, b0] = await call(A, "/board?group=" + g.id + "&from=" + mFrom + "&to=" + mTo);
+  ok(s0 === 200 && b0.goal && b0.goal.target >= 8 && b0.goal.done >= 1, "goal in board", b0.goal);
+  const [s1, j1] = await call(A, "/goal", { group: g.id, target: 3, tz: 300 });
+  ok(s1 === 200 && j1.goal.target === 3 && j1.goal.custom, "owner sets goal", j1);
+  const [s2] = await call(B, "/goal", { group: g.id, target: 50, tz: 300 });
+  ok(s2 === 403 || s2 === 400, "non-owner cannot set goal", s2);
+  take();
+  await call(A, "/sync", { from: now - 30 * 864e5, workouts: [{ t: now - 3 * 864e5, n: "A", sets: 10, vol: 1000, prs: 0 }, { t: now - 2 * 864e5, n: "B", sets: 10, vol: 1000, prs: 0 }, { t: now - 600e3, n: "C", sets: 10, vol: 1000, prs: 0, pts: 10, pv: 2 }], records: [], tz: 300 });
+  await sleep(600); const mg = take();
+  ok(mg.some(x => /закрыли цель/.test(x.text)), "goal reached → team notified", mg.map(x => x.text));
+  await call(A, "/goal", { group: g.id, target: 0, tz: 300 });
+}
 // сезоны (очки: новая версия приложения присылает pts, старая — считается по прежней формуле)
 await call(A, "/sync", { from, workouts: [{ t: now - 600e3, n: "Ноги", sets: 12, vol: 7000, prs: 1, pts: 23, pv: 2 }, { t: now - 864e5, n: "Спина", sets: 10, vol: 2000, prs: 0, pts: 999, pv: 2 }, { t: now - 2 * 864e5, n: "Старое", sets: 10, vol: 3000, prs: 1 }], records: [], tz: 300 });
 [s, j] = await call(A, "/season?group=" + g.id); ok(s === 200 && /^Зима|^Весна|^Лето|^Осень/.test(j.season.name) && j.rows.length >= 2 && j.ranks.length === 5, "season view", j.season);
