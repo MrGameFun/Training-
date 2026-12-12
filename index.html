@@ -1577,6 +1577,46 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .pl-t span{font-family:var(--hw);font-size:17px;line-height:1.1}
 
 :root[data-style^="board"] .g-tags i{border-radius:2px;background:transparent;border:1.2px solid var(--line);color:var(--mute);font-family:var(--st);font-weight:500;text-transform:uppercase;letter-spacing:.06em;font-size:10px;padding:1px 6px}
+
+.fz{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:12px;margin:0 0 10px}
+.fz.edit{border-style:dashed}
+.fz-lab{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+.fz-row[hidden]{display:none}
+.fz-row{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.fz-row.need{animation:fzneed .4s}
+@keyframes fzneed{30%{transform:translateX(-6px)}60%{transform:translateX(6px)}}
+.fz-pm{width:64px;height:60px;flex:none;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:17px;font-weight:700}
+.fz-pm:active{background:var(--acc-soft)}
+.fz-num{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.fz-num input{width:100%;text-align:center;border:0;background:transparent;color:var(--ink);font:inherit;font-size:44px;font-weight:800;line-height:1.05;padding:0;outline:none;font-variant-numeric:tabular-nums}
+.fz-r .fz-num input{font-size:36px}
+.fz-num input::placeholder{color:var(--mute);opacity:.6}
+.fz-num span{font-size:12px;color:var(--mute)}
+.fz-prev{font-size:14px;color:var(--mute);margin:2px 2px 10px}
+.fz-rec{width:100%;height:58px;border:0;border-radius:14px;background:var(--acc);color:var(--on);font:inherit;font-size:18px;font-weight:800}
+.fz-rec:active{transform:translateY(2px)}
+.fz-undo{display:block;margin:10px auto 0;font-size:13px}
+.fz-done{text-align:center;font-weight:700;color:var(--mute);padding:12px 0}
+.fz-tape{display:flex;gap:6px;margin:4px 0 6px}
+.fz-tk{flex:1;min-width:0;height:46px;border-radius:10px;border:2px dashed var(--line);background:transparent;color:var(--mute);font:inherit;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.fz-tk.d{border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
+.fz-tk.c{border:2.5px solid var(--ink);color:var(--ink);background:var(--card)}
+.fz-mode{display:block;margin:6px auto 4px;font-size:13px;color:var(--mute)}
+.fz .plank,.fz [class*="plank"]{margin:0 0 10px}
+:root[data-style^="board"] .fz{border-radius:3px;border-width:2.5px;box-shadow:3px 3px 0 var(--ink)}
+:root[data-style^="board"] .fz-pm,:root[data-style^="board"] .fz-rec,:root[data-style^="board"] .fz-tk{border-radius:3px}
+:root[data-style^="board"] .fz-pm{font-family:var(--st);font-weight:600}
+:root[data-style^="board"] .fz-num input{font-family:var(--st);font-weight:600}
+:root[data-style^="board"] .fz-lab,:root[data-style^="board"] .fz-rec,:root[data-style^="board"] .fz-tk,:root[data-style^="board"] .fz-done{font-family:var(--st);letter-spacing:.06em;text-transform:uppercase}
+:root[data-style^="board"] .fz-rec{box-shadow:0 3px 0 rgba(0,0,0,.45)}
+:root[data-style^="board"] .fz-prev{font-family:var(--hw);font-size:18px}
+:root[data-style^="board"] .fz-tk{border-color:#8C846F;background:rgba(127,127,127,.08)}
+:root[data-style="board-n"] .fz-tk{border-color:#6E685C}
+:root[data-style^="board"] .fz-tk.d{border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
+:root[data-style^="board"] .fz-tk.c{border:2.5px solid var(--ink);background:var(--card);color:var(--ink)}
+/* «Доска»: неактивные элементы контрастнее */
+:root[data-style^="board"] .btn:disabled{opacity:.55}
+:root[data-style^="board"] .set-row:not(.cur):not(.done) input{color:var(--ink);opacity:.75}
 </style>
 </head>
 <body>
@@ -2361,6 +2401,7 @@ function drawPlates(nm, w) {
     L.replace(/x="(-?[\d.]+)"/g, (m, v) => 'x="' + (+v - sleeve) + '"') + R.replace(/x="(-?[\d.]+)"/g, (m, v) => 'x="' + (+v + sleeve) + '"') + '</svg>' +
     '<div class="pl-t"><b>' + fmtKg(w) + ' кг</b><span>' + (per.length ? "гриф 20 + на сторону " + per.join(" + ") : "пустой гриф") + '</span></div>';
 }
+let FOCUS = null; // which set is open in the focus input: { key: "workout:exercise", j }
 // how the last session of an exercise felt: 1 easy, 2 ok, 3 hard, 0 not marked
 const FE = nm => {
   for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x && x[1].some(t => t[2])) return +x[2] || 0; }
@@ -3613,6 +3654,100 @@ function renderActive() {
   let firstOpen = -1;
   for (let j = 0; j < p.n; j++) { const tt = S.s[w.id + ":" + curEx + ":" + j]; if (!(tt && tt.d)) { firstOpen = j; break; } }
 
+  $("set-head").hidden = !S.oldInput;
+  if (!S.oldInput) {
+    // ---- focus input: one big set at a time + a tape of tally marks ----
+    const fkey = w.id + ":" + curEx;
+    if (!FOCUS || FOCUS.key !== fkey) FOCUS = { key: fkey, j: -1 };
+    const F = FOCUS.j >= 0 && FOCUS.j < p.n ? FOCUS.j : firstOpen;
+    const bwEx = exKind(nm) === "bw" || exKind(nm) === "time", timedEx = exKind(nm) === "time", rack = isDb(nm);
+    const num = v => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) ? x : NaN; };
+    const fmtN = v => isFinite(v) ? String(Math.round(v * 100) / 100).replace(".", ",") : "";
+    if (F >= 0) {
+      const k = fkey + ":" + F, t = S.s[k] || {};
+      const box = document.createElement("div");
+      box.className = "fz" + (t.d ? " edit" : "");
+      const wv0 = t.w || (sugW(F) && isFinite(+sugW(F)) && +sugW(F) > 0 ? String(sugW(F)) : ""), rv0 = t.r || (sugR(F) ? String(sugR(F)) : "");
+      box.innerHTML =
+        '<div class="fz-lab">Подход ' + (F + 1) + ' из ' + p.n + (t.d ? ' · записан' : '') + '</div>' +
+        '<div class="fz-row fz-w"' + (timedEx ? ' hidden' : '') + '><button type="button" class="fz-pm" data-f="w" data-d="-1" aria-label="Меньше вес"></button>' +
+        '<label class="fz-num"><input id="fz-w" type="text" inputmode="decimal" autocomplete="off" aria-label="Вес, кг" placeholder="' + (bwEx ? "0" : "кг") + '"><span>' + (bwEx ? "доп. кг" : rack ? "кг, гантель" : "кг") + '</span></label>' +
+        '<button type="button" class="fz-pm" data-f="w" data-d="1" aria-label="Больше вес"></button></div>' +
+        '<div class="fz-row fz-r"><button type="button" class="fz-pm" data-f="r" data-d="-1" aria-label="Меньше повторов"></button>' +
+        '<label class="fz-num"><input id="fz-r" type="text" inputmode="numeric" autocomplete="off" aria-label="' + (timedEx ? "Секунды" : "Повторы") + '" placeholder="' + (timedEx ? "сек" : "повт") + '"><span>' + (timedEx ? "секунд" : "повторов") + '</span></label>' +
+        '<button type="button" class="fz-pm" data-f="r" data-d="1" aria-label="Больше повторов"></button></div>' +
+        (ls && ls[F] && (+ls[F][0] || (bwEx && +ls[F][1])) ? '<div class="fz-prev">прошлый раз ' + homeEsc(bwEx ? setStr(nm, ls[F][0], ls[F][1]) : fmtKg(+ls[F][0]) + " × " + (ls[F][1] || "?")) + '</div>' : '') +
+        '<button type="button" class="fz-rec" id="fz-rec">' + (t.d ? "Сохранить" : "Записал") + '</button>' +
+        (t.d ? '<button type="button" class="link fz-undo" id="fz-undo">Снять отметку с подхода</button>' : '');
+      sets.appendChild(box);
+      const iw = $("fz-w"), ir = $("fz-r");
+      iw.value = wv0 ? fmtN(num(wv0)) : ""; ir.value = rv0;
+      const wStep = timedEx ? 0 : 2.5, rStep = timedEx ? 5 : 1;
+      const lab = () => box.querySelectorAll(".fz-pm").forEach(b => {
+        const d = +b.dataset.d, f = b.dataset.f, cur = num(f === "w" ? iw.value : ir.value);
+        b.textContent = f === "w" ? (rack && cur > 0 ? (d < 0 ? "↓ " + fmtKg(dbDown(cur)) : "↑ " + fmtKg(dbUp(cur))) : (d < 0 ? "−" : "+") + "2,5") : (d < 0 ? "−" : "+") + rStep;
+      });
+      lab();
+      box.querySelectorAll(".fz-pm").forEach(b => b.onclick = () => {
+        const f = b.dataset.f, d = +b.dataset.d, inp = f === "w" ? iw : ir, cur = num(inp.value);
+        const base = isFinite(cur) ? cur : f === "r" ? (p.lo || 0) : 0;
+        const nv = f === "w" && rack && base > 0 ? (d > 0 ? dbUp(base) : dbDown(base)) : Math.max(0, Math.round((base + d * (f === "w" ? wStep || 2.5 : rStep)) * 100) / 100);
+        inp.value = f === "w" ? fmtN(nv) : String(nv);
+        (S.s[k] = S.s[k] || {})[f] = String(nv); save(); lab(); buzz("tap");
+        if (f === "w") drawPlates(nm, nv);
+      });
+      iw.oninput = () => { const v = num(iw.value); (S.s[k] = S.s[k] || {}).w = isFinite(v) ? String(v) : ""; save(); lab(); drawPlates(nm, v); };
+      ir.oninput = () => { (S.s[k] = S.s[k] || {}).r = ir.value.replace(/\D/g, ""); save(); };
+      if (timedEx) box.insertBefore(plankTimer(k, ir, +sugR(F) || p.lo || 30), $("fz-rec"));
+      drawPlates(nm, num(iw.value));
+      $("fz-rec").onclick = () => {
+        const o = S.s[k] = S.s[k] || {}, wv = num(iw.value), rv = parseInt(ir.value, 10);
+        if (bwEx && isFinite(wv) && wv > 0 && ownWeightTyped(nm, wv)) {
+          if (confirm("В этом упражнении вес — дополнительный (блин, пояс). Свой вес вписывать не нужно. Записать подход без доп. веса?")) { iw.value = ""; }
+        }
+        const W2 = num(iw.value);
+        if ((!bwEx && !(W2 > 0)) || !(rv > 0)) {
+          const inp = !bwEx && !(W2 > 0) ? iw : ir;
+          inp.closest(".fz-row").classList.remove("need"); void inp.offsetWidth; inp.closest(".fz-row").classList.add("need");
+          inp.focus(); buzz("warn"); return;
+        }
+        o.w = isFinite(W2) && W2 > 0 ? String(W2) : ""; o.r = String(rv);
+        const was = o.d; o.d = true;
+        FOCUS.j = -1;
+        if (!was) {
+          POP = k; buzz("set");
+          if (!S.ws) S.ws = {};
+          if (!S.ws[w.id]) S.ws[w.id] = Date.now();
+          rest(timedEx ? 60 : p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60);
+          liveTick(w.n);
+        }
+        save(); renderActive();
+      };
+      if ($("fz-undo")) $("fz-undo").onclick = () => { const o = S.s[k]; if (o) o.d = false; FOCUS.j = F; save(); renderActive(); };
+    } else {
+      const all = document.createElement("div");
+      all.className = "fz-done";
+      all.textContent = "Все подходы записаны";
+      sets.appendChild(all);
+    }
+    // tape of tally marks
+    const tape = document.createElement("div");
+    tape.className = "fz-tape";
+    for (let j = 0; j < p.n; j++) {
+      const t = S.s[fkey + ":" + j] || {}, b = document.createElement("button");
+      b.type = "button";
+      b.className = "fz-tk" + (t.d && j !== F ? " d" : "") + (j === F ? " c" : "") + (fkey + ":" + j === POP ? " pop" : "");
+      b.textContent = j === F ? "сейчас" : t.d ? (bwEx ? setStr(nm, t.w, t.r) : fmtKg(+t.w) + " × " + t.r) : String(j + 1);
+      b.setAttribute("aria-label", "Подход " + (j + 1) + (t.d ? ", записан" : ""));
+      b.onclick = () => { FOCUS = { key: fkey, j }; renderActive(); };
+      tape.appendChild(b);
+    }
+    sets.appendChild(tape);
+    const sw = document.createElement("button");
+    sw.type = "button"; sw.className = "link fz-mode"; sw.textContent = "Показать таблицей";
+    sw.onclick = () => { S.oldInput = true; save(); renderActive(); };
+    sets.appendChild(sw);
+  } else
   for (let j = 0; j < p.n; j++) {
     const k = w.id + ":" + curEx + ":" + j;
     const t = S.s[k] || {};
@@ -3727,6 +3862,7 @@ function renderActive() {
     sets.appendChild(row);
   }
 
+  if (S.oldInput) { const sw = document.createElement("button"); sw.type = "button"; sw.className = "link fz-mode"; sw.textContent = "Ввод по одному подходу"; sw.onclick = () => { S.oldInput = false; save(); renderActive(); }; sets.appendChild(sw); }
   // one tap after the last set: how did it feel?
   if (firstOpen === -1 && p.n && exKind(nm) !== "time") {
     const fk = w.id + ":" + curEx, cur = S.fl && S.fl[fk], box = document.createElement("div");
