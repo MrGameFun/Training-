@@ -812,6 +812,8 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 /* gym v4 */
 .gone{display:none!important}
 body.in-wo .nav{display:none}
+body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
+body.in-wo.resting #view-active{padding-bottom:110px}
 body.in-wo .app{padding-bottom:calc(var(--safe-b) + 12px)}
 body.in-wo .rest-bar{bottom:calc(var(--safe-b) + 12px)}
 body.resting #view-active{padding-bottom:96px}
@@ -1573,6 +1575,8 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .plates{border-radius:3px;border:1.5px dashed var(--line);background:transparent}
 :root[data-style^="board"] .pl-t b{font-family:var(--st);font-weight:600;font-size:20px}
 :root[data-style^="board"] .pl-t span{font-family:var(--hw);font-size:17px;line-height:1.1}
+
+:root[data-style^="board"] .g-tags i{border-radius:2px;background:transparent;border:1.2px solid var(--line);color:var(--mute);font-family:var(--st);font-weight:500;text-transform:uppercase;letter-spacing:.06em;font-size:10px;padding:1px 6px}
 </style>
 </head>
 <body>
@@ -2455,13 +2459,12 @@ const altsFor = n => Array.isArray(S.alts[n]) ? S.alts[n] : (ALT[n] || libAlts(n
 const STYLES = [
   ["std", "Стандарт", "Твой цвет и тема", "#15803D", "#1a1d24", "#f3f4f6"],
   ["steel", "Сталь", "Графит и оранжевый", "#FF5A1F", "#1B1C1F", "#ECEAE5"],
-  ["gold", "Золото", "Чёрный и золото", "#D9B46A", "#16140F", "#F2EDE2"],
-  ["volt", "Вольт", "Ночь и лайм", "#C8FF3A", "#121831", "#EEF0F7"],
   ["chalk", "Мел", "Светлая, синий акцент", "#2B59FF", "#FFFFFF", "#16181D"],
   ["board", "Доска", "Бумага, мел и железо", "#B23A2C", "#ECE7DB", "#1D1C19"],
   ["board-n", "Доска ночью", "Железо и мел", "#B23A2C", "#171714", "#ECE6D8"],
 ];
-const styleOf = () => STYLES.some(x => x[0] === S.style) ? S.style : "std";
+// «Доска» — лицо приложения и стиль по умолчанию; «Стандарт» остаётся выбором
+const styleOf = () => STYLES.some(x => x[0] === S.style) ? S.style : "board";
 function applyTheme() {
   const st = styleOf();
   if (st !== "std") { document.documentElement.setAttribute("data-style", st); document.documentElement.setAttribute("data-theme", st === "chalk" || st === "board" ? "light" : "dark"); }
@@ -2471,7 +2474,7 @@ function applyTheme() {
   const sl = $("styles");
   if (sl) {
     sl.innerHTML = STYLES.map(x => '<button type="button" class="sty' + (x[0] === st ? " on" : "") + '" data-sty="' + x[0] + '" aria-pressed="' + (x[0] === st) + '"><span class="sty-pv" style="background:' + x[4] + ';color:' + x[5] + '"><i style="background:' + x[3] + '"></i><b>Aa</b></span><span class="sty-t"><b>' + x[1] + '</b><span>' + x[2] + '</span></span></button>').join("");
-    sl.querySelectorAll(".sty").forEach(b => b.onclick = () => { S.style = b.dataset.sty === "std" ? undefined : b.dataset.sty; save(); applyTheme(); applyLook(); pfHints(); });
+    sl.querySelectorAll(".sty").forEach(b => b.onclick = () => { S.style = b.dataset.sty; save(); applyTheme(); applyLook(); pfHints(); });
   }
   if (st !== "std") return;
   if (S.theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
