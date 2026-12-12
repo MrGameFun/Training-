@@ -884,6 +884,33 @@ body.resting #view-active{padding-bottom:96px}
 .fg-top b{font-size:18px;color:var(--acc-fg)}
 .fg-bar{margin:8px 0 6px;height:8px}
 .fg-sub{font-size:13px;color:var(--mute)}
+.mc{margin:12px 0 4px}
+.mc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mc-head b{font-size:16px}
+.mc-nav{width:44px;height:36px;border-radius:10px;border:1px solid var(--line);background:none;color:inherit;font-size:20px}
+.mc-nav:disabled{opacity:.3}
+.mc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mc-wd span{font-size:11px;color:var(--mute);text-align:center;padding-bottom:2px}
+.mc-d{position:relative;min-height:46px;border-radius:10px;border:1px solid transparent;background:none;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font:inherit}
+.mc-d b{font-size:14px;font-weight:600}
+.mc-d i{font-style:normal;font-size:9px;line-height:1;opacity:.85;white-space:nowrap;overflow:hidden;max-width:100%}
+.mc-e{pointer-events:none}
+.mc-work{background:color-mix(in srgb,var(--mute) 12%,transparent);color:var(--mute)}
+.mc-plan{border-color:var(--acc-fg);color:var(--acc-fg)}
+.mc-done{background:var(--acc);color:#fff}
+.mc-done b{font-weight:800}
+.mc-away{background:repeating-linear-gradient(135deg,color-mix(in srgb,#f59e0b 22%,transparent) 0 5px,transparent 5px 10px);color:#f59e0b}
+.mc-miss{border-color:color-mix(in srgb,#ef4444 55%,transparent);border-style:dashed;color:var(--mute)}
+.mc-today{box-shadow:0 0 0 2px var(--ink) inset}
+.mc-sel{outline:2px solid var(--acc-fg);outline-offset:1px}
+.mc-info{margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--mute) 10%,transparent);font-size:13px;line-height:1.45}
+.mc-info span{display:block;font-size:12px;color:var(--mute)}
+.mc-sum{font-size:13px;color:var(--mute);margin-top:10px}
+.mc-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mute);margin-top:8px}
+.mc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid transparent}
+.mc-leg .l-done{background:var(--acc)}.mc-leg .l-plan{border-color:var(--acc-fg)}.mc-leg .l-work{background:color-mix(in srgb,var(--mute) 25%,transparent)}
+.mc-leg .l-away{background:color-mix(in srgb,#f59e0b 45%,transparent)}.mc-leg .l-miss{border:1px dashed #ef4444}
+.mc-up{font-size:12px;color:var(--mute);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .dn-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
@@ -1587,6 +1614,7 @@ body.tg .fr-back{display:none}
       <div class="sched-row"><b id="sched-sum">График не задан</b><button class="btn-sm" id="sched-edit" type="button">Изменить</button></div>
       <button class="btn" id="away-edit" type="button" style="width:100%;margin:10px 0 4px">✈️ Отъезд или пауза</button>
       <div class="hint" id="away-sum"></div>
+      <div class="mc" id="month-cal"></div>
       <div class="result" id="calendarResult"></div>
     </div>
 
@@ -4543,10 +4571,72 @@ $("calcMax").onclick = () => {
   out.innerHTML = `<strong>≈ ${one.toFixed(1)} кг</strong><br><span class="hint">Ориентир для 5×5: ${(Math.round(one * .75 / 2.5) * 2.5).toFixed(1)} кг (75%)</span>`;
 };
 
+// Month calendar: what was done, what is planned, work days and trips at a glance
+let MC = { off: 0, sel: null };
+function shortName(n) {
+  const m = /(\d+)/.exec(n || ""), a = (n || "Т").trim()[0].toUpperCase();
+  return m ? a + m[1] : (n || "Т").trim().slice(0, 2);
+}
+function drawMonthCal() {
+  const box = $("month-cal"); if (!box) return;
+  const now = new Date(), base = new Date(now.getFullYear(), now.getMonth() + MC.off, 1);
+  const y = base.getFullYear(), m = base.getMonth(), dim = new Date(y, m + 1, 0).getDate();
+  const today = dayOnly(now), lead = (base.getDay() + 6) % 7;
+  const byDay = {};
+  S.h.forEach(h => { const d = new Date(h.t); if (isFinite(d)) (byDay[d.toDateString()] = byDay[d.toDateString()] || []).push(h); });
+  let done = 0, planned = 0, missed = 0;
+  // the plan only counts from the day the person started: no "missed" days before they used the app
+  const firstT = S.h.reduce((mn, h) => { const t = new Date(h.t).getTime(); return isFinite(t) && t < mn ? t : mn; }, Infinity);
+  const sc0 = sched(), st0 = sc0 && sc0.start ? dayOnly(new Date(sc0.start)) : null;
+  const planFrom = st0 && isFinite(+st0) ? st0 : dayOnly(new Date(Math.min(isFinite(firstT) ? firstT : Date.now(), Date.now())));
+  // a skipped gym day is not "missed" when the cycle still got its workouts (trained on another day of it)
+  const cycDone = {}, cycNeed = {};
+  Object.keys(byDay).forEach(k => { const x = dayInfo(new Date(k)); if (x) cycDone[x.k] = (cycDone[x.k] || 0) + 1; });
+  const needIn = x => { if (x.k in cycNeed) return cycNeed[x.k]; let n = 0; for (let i = 0; i < x.len; i++) { const d2 = new Date(x.start); d2.setDate(x.start.getDate() + i); const y2 = dayInfo(d2); if (y2 && y2.kind === "gym") n++; } return cycNeed[x.k] = n; };
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<span class="mc-d mc-e"></span>');
+  for (let d = 1; d <= dim; d++) {
+    const dt = new Date(y, m, d), key = dt.toDateString(), hs = byDay[key], di = dt >= planFrom ? dayInfo(dt) : null, kind = di ? di.kind : "";
+    const past = dt < today, isT = +dt === +today;
+    let cls = "mc-d", sub = "";
+    if (hs) { cls += " mc-done"; sub = shortName(hs[0].n); done++; }
+    else if (kind === "away") { cls += " mc-away"; sub = "отъезд"; }
+    else if (kind === "gym" && past && (cycDone[di.k] || 0) >= needIn(di)) { /* cycle closed on other days */ }
+    else if (kind === "gym") { planned++; if (past) { cls += " mc-miss"; missed++; } else { cls += " mc-plan"; const w = plannedWorkout(dt); sub = w ? shortName(w.n) : "зал"; } }
+    else if (kind === "work") cls += " mc-work";
+    if (kind === "gym" && hs) planned++;
+    if (isT) cls += " mc-today";
+    if (MC.sel === key) cls += " mc-sel";
+    cells.push('<button type="button" class="' + cls + '" data-k="' + key + '" aria-label="' + dt.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + '"><b>' + d + '</b><i>' + sub + '</i></button>');
+  }
+  const title = base.toLocaleDateString("ru-RU", { month: "long", year: "numeric" }).replace(" г.", "");
+  let info = "";
+  if (MC.sel) {
+    const dt = new Date(MC.sel), hs = byDay[MC.sel], di = dayInfo(dt), lab = dt.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+    let txt;
+    if (hs) txt = hs.map(h => { let n = 0, v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2]) { n++; v += setVol(x[0], t[0], t[1]); } })); return "<b>" + homeEsc(h.n) + "</b> ✓ · " + n + " " + plural(n, "подход", "подхода", "подходов") + (v ? " · " + fmtT(v) : "") + (h.dur ? " · " + h.dur + " мин" : ""); }).join("<br>");
+    else if (di && di.kind === "away") txt = "Отъезд — день не считается пропуском";
+    else if (di && di.kind === "gym" && dt < dayOnly(new Date()) && (cycDone[di.k] || 0) >= needIn(di)) txt = "Отдых — тренировки цикла сделаны в другие дни";
+    else if (di && di.kind === "gym") { const w = plannedWorkout(dt); txt = dt < dayOnly(new Date()) ? "День зала пропущен" + (w ? " · был запланирован «" + homeEsc(w.n) + "»" : "") : "План: <b>" + homeEsc(w ? w.n : "тренировка") + "</b>"; }
+    else if (di && di.kind === "work") txt = "Рабочий день";
+    else txt = di ? "День отдыха" : "Тренировок нет";
+    info = '<div class="mc-info"><span>' + lab.charAt(0).toUpperCase() + lab.slice(1) + '</span>' + txt + '</div>';
+  }
+  const sum = sched() ? done + " " + plural(done, "тренировка", "тренировки", "тренировок") + " · дней зала по графику: " + planned + (missed ? " · пропущено " + missed : "") : done + " " + plural(done, "тренировка", "тренировки", "тренировок");
+  box.innerHTML = '<div class="mc-head"><button type="button" class="mc-nav" id="mc-prev" aria-label="Прошлый месяц">‹</button><b>' + title.charAt(0).toUpperCase() + title.slice(1) + '</b><button type="button" class="mc-nav" id="mc-next" aria-label="Следующий месяц"' + (MC.off >= 2 ? " disabled" : "") + '>›</button></div>' +
+    '<div class="mc-grid mc-wd"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>' +
+    '<div class="mc-grid">' + cells.join("") + '</div>' + info +
+    '<div class="mc-sum">' + sum + '</div>' +
+    '<div class="mc-leg"><span><i class="l-done"></i>сделано</span><span><i class="l-plan"></i>по плану</span>' + (sched() ? '<span><i class="l-work"></i>работа</span>' : '') + '<span><i class="l-away"></i>отъезд</span><span><i class="l-miss"></i>пропуск</span></div>';
+  $("mc-prev").onclick = () => { MC.off--; MC.sel = null; drawMonthCal(); };
+  $("mc-next").onclick = () => { if (MC.off < 2) { MC.off++; MC.sel = null; drawMonthCal(); } };
+  box.querySelectorAll(".mc-d[data-k]").forEach(b => b.onclick = () => { MC.sel = MC.sel === b.dataset.k ? null : b.dataset.k; drawMonthCal(); });
+}
 function drawCalendar(silent) {
   const out = $("calendarResult"), sm = $("sched-sum");
   if (!silent && typeof awaySum === "function") awaySum();
   if (sm) sm.textContent = schedSummary();
+  if (!silent) drawMonthCal();
   if (!sched()) { if (!silent && out) out.textContent = "Задай график, и здесь появятся ближайшие дни зала."; return null; }
   const today = dayOnly(new Date()), from = new Date(today); from.setDate(today.getDate() - 6);
   const done = new Set(S.h.map(h => new Date(h.t).toDateString()));
@@ -4554,7 +4644,7 @@ function drawCalendar(silent) {
   const list = nextGymDates(10, from);
   const nxt = list.find(x => x >= today);
   if (!silent && out) {
-    out.innerHTML = list.map(x => {
+    out.innerHTML = '<div class="mc-up">Ближайшие дни зала</div>' + list.filter(x => x >= today).slice(0, 5).map(x => {
       const ok = done.has(x.toDateString()), past = x < today;
       return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;${past && !ok ? "opacity:.55" : ""}">
         <span>${x.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })} · ${days[x.getDay()]}${ok ? " ✓" : ""}</span>
@@ -4565,6 +4655,9 @@ function drawCalendar(silent) {
   return nxt ? planFor(nxt) : null;
 }
 $("sched-edit").onclick = () => openSchedEditor(false);
+// the cycle card on Home opens the month calendar
+$("cyc").onclick = e => { if (e.target.closest("button,a")) return; MC.off = 0; MC.sel = null; showView("profile"); setTimeout(() => { const c = $("month-cal"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); };
+$("cyc").style.cursor = "pointer";
 $("away-edit").onclick = awayOpen;
 $("away-sheet").onclick = e => { if (e.target.id === "away-sheet") $("away-sheet").hidden = true; };
 function awaySum() {
