@@ -1626,7 +1626,7 @@ body.tg .fr-back:not(.lv-back){display:none}
   <div class="view active" id="view-home">
     <div class="header">
       <div class="h-text">
-        <h1 class="brand" aria-label="IronLog"><svg class="brand-plate" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,10 84.6,30 84.6,70 50,90 15.4,70 15.4,30" fill="var(--brand)"/><polygon points="50,10 84.6,30 76,35 50,20" fill="#fff" fill-opacity=".45"/><polygon points="84.6,30 84.6,70 76,65 76,35" fill="#fff" fill-opacity=".22"/><polygon points="84.6,70 50,90 50,80 76,65" fill="#000" fill-opacity=".2"/><polygon points="50,90 15.4,70 24,65 50,80" fill="#000" fill-opacity=".45"/><polygon points="15.4,70 15.4,30 24,35 24,65" fill="#000" fill-opacity=".32"/><polygon points="15.4,30 50,10 50,20 24,35" fill="#fff" fill-opacity=".14"/><g fill="#0E1110"><rect x="35" y="37" width="9" height="26" rx="1.5"/><rect x="48" y="37" width="9" height="26" rx="1.5"/><rect x="48" y="56" width="17" height="7" rx="1.5"/></g></svg><span class="brand-w"><b>IRON</b><b>LOG</b></span></h1>
+        <h1 class="brand" aria-label="IronLog"><svg class="brand-plate" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="ilck" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="linear" slope="2.4" intercept="-0.25"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></defs><rect x="2" y="2" width="96" height="96" rx="14" fill="#1F241F" stroke="#5B4A33" stroke-width="4"/><g transform="translate(0.0 0.0) scale(1.0)"><g filter="url(#ilck)" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="50,12 83,31 83,69 50,88 17,69 17,31" stroke="#F1EDE2" stroke-width="5"/><polygon points="50,21 75,35.5 75,64.5 50,79 25,64.5 25,35.5" stroke="#4ADE80" stroke-width="2.4"/><path d="M39.5 38v24M52.5 38v23.5h12" stroke="#F1EDE2" stroke-width="7.5"/></g></g></svg><span class="brand-w"><b>IRON</b><b>LOG</b></span></h1>
         <div class="sub" id="home-sub">Готов к работе</div>
       </div>
       <div class="h-actions">
@@ -6018,7 +6018,7 @@ function frSetGroups(gs, pick) {
 }
 
 // ---------- Workout card for Telegram stories (1080×1920), also sent by the bot's inline mode ----------
-const CARD_ACC = { green: "#4ADE80", blue: "#60A5FA", purple: "#A78BFA", orange: "#FB923C", steel: "#FF7A47", gold: "#E6C27A", volt: "#C8FF3A", chalk: "#6D8BFF", board: "#E2674F", "board-n": "#E2674F" };
+const CARD_ACC = { green: "#4ADE80", blue: "#60A5FA", purple: "#A78BFA", orange: "#FB923C", steel: "#FF7A47", gold: "#E6C27A", volt: "#C8FF3A", chalk: "#6D8BFF", board: "#6EE7A0", "board-n": "#6EE7A0" };
 const CARD_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
 function cardStats(entry) {
   let tot = 0, dn = 0, vol = 0;
@@ -6151,10 +6151,11 @@ async function cardSave() {
 
 
 // ---------- share cards on the chalkboard: the gym wall photo as background, numbers written in chalk ----------
-let BOARD_A = null;
+let BOARD_A = null, BOARD_MARK = null;
 function boardAssets() {
   if (!BOARD_A) BOARD_A = Promise.all([
     new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = "img/board-story.jpg"; }),
+    new Promise(ok => { const im = new Image(); im.onload = () => { BOARD_MARK = im; ok(); }; im.onerror = () => ok(); im.src = "img/mark-chalk.png"; }),
     document.fonts ? Promise.all([document.fonts.load('700 80px "IL Oswald"', "ДЕКАБРЬ IRON 0123"), document.fonts.load('500 40px "IL Caveat"', "итог месяца IronLog 0123")]).catch(() => null) : null
   ]).then(r => r[0]).catch(() => { BOARD_A = null; return null; });
   return BOARD_A;
@@ -6167,7 +6168,7 @@ function boardBase(img, acc) {
   const g = c.getContext("2d");
   g.drawImage(img, 0, 0, W, H);
   g.shadowColor = "rgba(255,255,255,.22)"; g.shadowBlur = 3;
-  hexLogo(g, BRD.x + 30, BRD.y + 30, 30, acc);
+  if (BOARD_MARK) g.drawImage(BOARD_MARK, BRD.x - 8, BRD.y - 8, 76, 76); else hexLogo(g, BRD.x + 30, BRD.y + 30, 30, acc);
   g.textBaseline = "middle"; g.font = '700 44px "IL Oswald",' + CARD_FONT; g.fillStyle = CHALK; g.fillText("IRON", BRD.x + 76, BRD.y + 32);
   g.fillStyle = acc; g.fillText("LOG", BRD.x + 76 + g.measureText("IRON").width, BRD.y + 32);
   g.textBaseline = "alphabetic";
