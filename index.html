@@ -1264,6 +1264,14 @@ body.tg .fr-back:not(.lv-back){display:none}
 .pf-subh h2{font-size:24px}
 .pf-bk{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);margin-left:-8px}
 .pf-bk svg{width:24px;height:24px}
+.pg-tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 14px}
+.pg-mseg{display:grid;grid-template-columns:1fr 1fr;margin:0 0 12px}
+.pg-p[hidden]{display:none}
+.pg-sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:0 4px 12px}
+.pg-sum b{color:var(--ink);font-size:16px}
+.sg-n .tr{color:var(--ink);font-weight:600}
+.sg-detail{padding:6px 0 12px;border-bottom:1px solid var(--line)}
+.sg-more{width:100%;padding:12px 0 4px;color:var(--acc-fg);font-weight:600}
 .lib-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 0 14px;color:inherit;font:inherit;min-height:56px}
 .lib-entry .le-ic{width:40px;height:40px;border-radius:12px;background:var(--acc-soft);color:var(--acc-fg);display:grid;place-items:center;flex:none}
 .lib-entry .le-ic svg{width:22px;height:22px}
@@ -1577,28 +1585,28 @@ body.tg .fr-back:not(.lv-back){display:none}
       <div class="seg" id="pg-per" role="group" aria-label="Период"></div>
     </div>
 
-    <div class="stat3 pg-stats" id="stat-grid">
-      <div class="pg-tile"><b id="st-workouts">0</b><span id="st-workouts-l">тренировок</span></div>
-      <div class="pg-tile"><b id="st-volume">0</b><span>тоннаж</span></div>
-      <div class="pg-tile"><b id="st-prs" class="gold">0</b><span id="st-prs-l">рекордов</span></div>
+    <div class="seg pg-tabs" id="pg-tabs" role="tablist" aria-label="Раздел">
+      <button type="button" role="tab" data-pt="sila">Сила</button><button type="button" role="tab" data-pt="telo">Тело</button><button type="button" role="tab" data-pt="mysh">Мышцы</button><button type="button" role="tab" data-pt="ist">История</button>
     </div>
-    <p class="hint pg-note" id="st-note"></p>
-    <p class="hint" id="st-hint" hidden>Тоннаж и рекорды считаются только по подходам с введённым весом и повторами.</p>
 
-    <div class="section-title">Сила</div>
+    <div class="pg-p" data-p="sila">
     <div class="card sg-card">
       <div id="sg-list"></div>
-      <div class="sg-detail" id="sg-detail">
-        <select class="pf-sel" id="sg-ex" aria-label="Упражнение"></select>
+      <div class="sg-detail" id="sg-detail" hidden>
+        <select class="pf-sel" id="sg-ex" aria-label="Упражнение" hidden></select>
         <div id="sg-chart"></div>
         <p class="hint" id="sg-note" style="margin:8px 0 0"></p>
       </div>
     </div>
+    <p class="hint" style="margin:8px 4px 0">Нажми на упражнение — откроется график. 🏆 — лучший подход.</p>
+    </div>
 
-    <div class="section-title">Вес тела</div>
+    <div class="pg-p" data-p="telo">
     <div class="card" id="wt-card">
       <div class="hc-title" id="wt-head"></div>
       <div class="hc-sub" id="wt-sub"></div>
+      <div class="pf-chips gone" id="wt-chips"></div>
+      <div id="wt-chart"></div>
       <div class="wt-row">
         <input id="wt-in" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="Вес, кг" aria-label="Вес, кг">
         <input id="wt-date" type="date" aria-label="Дата взвешивания" hidden>
@@ -1606,11 +1614,9 @@ body.tg .fr-back:not(.lv-back){display:none}
       </div>
       <button class="link wt-other" id="wt-other" type="button">Записать за другой день</button>
       <p class="hint" id="wt-msg" style="margin:8px 0 0"></p>
-      <div class="pf-chips" id="wt-chips" style="margin-top:14px"></div>
-      <div id="wt-chart"></div>
       <div class="wt-bar" id="wt-bar" hidden><i id="wt-bar-fill"></i></div>
       <p class="hint" id="wt-goal-note" style="margin:8px 0 0"></p>
-      <div class="wt-list" id="wt-list"></div>
+      <details class="wt-goal-d" id="wt-all"><summary id="wt-all-t">Все записи</summary><div class="wt-list" id="wt-list"></div></details>
       <details class="wt-goal-d">
         <summary>Цель по весу</summary>
         <label class="wt-lab" for="wt-goal">Цель по весу, кг</label>
@@ -1625,22 +1631,24 @@ body.tg .fr-back:not(.lv-back){display:none}
         <p class="hint" style="margin:8px 0 0">Срок можно не указывать: приложение оценит дату по вашему темпу.</p>
       </details>
     </div>
+    </div>
 
-    <div class="section-title">Готовность мышц</div>
+    <div class="pg-p" data-p="mysh">
+    <div class="seg pg-mseg" id="pg-mseg"><button type="button" data-m="rec">Готовность</button><button type="button" data-m="load">Нагрузка за период</button></div>
     <div class="card" id="rec-map" hidden></div>
-
-    <div class="section-title">Нагрузка по мышцам</div>
-    <div class="card">
+    <div class="card" id="mf-card">
       <div class="pf-chips gone" id="mf-chips"></div>
       <div id="mf"></div>
     </div>
-    <div class="gone"><div id="bal-card"></div><span id="st-streak"></span></div>
+    </div>
 
-    <div class="section-title">История</div>
+    <div class="pg-p" data-p="ist">
+    <div class="pg-sum" id="pg-sum"></div>
+    <p class="hint" id="st-hint" hidden>Тоннаж и рекорды считаются только по подходам с введённым весом и повторами.</p>
     <div id="history-list"></div>
+    </div>
 
-    <div class="section-title">Рекорды</div>
-    <div class="card" id="records-list"><p class="hint">Рекорды появятся после первых тренировок с весами.</p></div>
+    <div class="gone"><div id="bal-card"></div><span id="st-streak"></span><b id="st-workouts"></b><span id="st-workouts-l"></span><b id="st-volume"></b><b id="st-prs"></b><span id="st-prs-l"></span><p id="st-note"></p><div id="records-list"></div></div>
   </div>
 
   <!-- FRIENDS -->
@@ -3563,7 +3571,7 @@ function muscleOf(name) {
   if (/пресс|скручив|планка|подъём ног|кор/.test(n)) return "Пресс";
   return null;
 }
-let mfDays = 30, sgSel = null;
+let mfDays = 30, sgSel = null, sgAll = false;
 function renderMuscleFocus() {
   const chips = $("mf-chips");
   chips.innerHTML = "";
@@ -3622,11 +3630,16 @@ function renderStrengthList(pFrom) {
   const names = Object.keys(m).sort((a, b) => {
     const ka = LIBMAP[a] && LIBMAP[a].k === "b" ? 1 : 0, kb = LIBMAP[b] && LIBMAP[b].k === "b" ? 1 : 0;
     return kb - ka || m[b].length - m[a].length || a.localeCompare(b, "ru");
-  }).slice(0, 5);
-  if (!names.length) { box.innerHTML = ""; $("sg-detail").hidden = false; return; }
-  if (!sgSel || !m[sgSel]) sgSel = names[0];
+  });
+  const det = $("sg-detail");
+  if (!names.length) { box.innerHTML = '<p class="hint" style="padding:8px 0">Здесь появятся упражнения, когда ты запишешь подходы с весом.</p>'; det.hidden = true; return; }
+  if (sgSel && !m[sgSel]) sgSel = null;
+  const best = R();
   box.innerHTML = "";
-  names.forEach(nm => {
+  const shown = sgAll ? names : names.slice(0, 6);
+  if (sgSel && !shown.includes(sgSel)) shown.push(sgSel);
+  det.hidden = !sgSel;
+  shown.forEach(nm => {
     const pts = m[nm], last = pts[pts.length - 1];
     const before = pts.filter(p => p.d.getTime() < pFrom), inside = pts.filter(p => p.d.getTime() >= pFrom);
     const base = before.length ? before[before.length - 1] : inside[0];
@@ -3642,10 +3655,21 @@ function renderStrengthList(pFrom) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "sg-row" + (nm === sgSel ? " on" : "");
-    b.innerHTML = '<div class="sg-n"><b>' + homeEsc(nm) + '</b><span>1ПМ ≈ ' + Math.round(last.e) + ' кг</span></div>' + spark + '<i class="' + cls + '">' + txt + '</i>';
-    b.onclick = () => { sgSel = nm; renderStrength(); renderStrengthList(pFrom); const d = $("sg-detail"); if (d && d.scrollIntoView) d.scrollIntoView({ behavior: "smooth", block: "center" }); };
+    const bb = best[nm];
+    b.setAttribute("aria-expanded", nm === sgSel);
+    b.innerHTML = '<div class="sg-n"><b>' + homeEsc(nm) + '</b><span>1ПМ ≈ ' + Math.round(last.e) + ' кг' + (bb ? ' · <span class="tr">🏆 ' + fmtKg(bb.w) + '×' + bb.r + '</span>' : '') + '</span></div>' + spark + '<i class="' + cls + '">' + txt + '</i>';
+    b.onclick = () => { sgSel = sgSel === nm ? null : nm; renderStrengthList(pFrom); if (sgSel) { renderStrength(); const d = $("sg-detail"); setTimeout(() => { if (d && d.scrollIntoView) d.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 30); } };
     box.appendChild(b);
+    if (nm === sgSel) box.appendChild(det);
   });
+  if (!sgSel) box.appendChild(det);
+  if (names.length > 6) {
+    const mb = document.createElement("button");
+    mb.type = "button"; mb.className = "sg-more";
+    mb.textContent = sgAll ? "Свернуть" : "Все упражнения · " + names.length;
+    mb.onclick = () => { sgAll = !sgAll; renderStrengthList(pFrom); };
+    box.appendChild(mb);
+  }
 }
 function strengthSeries() {
   const m = {};
@@ -3670,8 +3694,8 @@ function renderStrength() {
     note.textContent = "График появится, когда вы запишете подходы с весом и повторами.";
     return;
   }
-  sel.hidden = false;
-  if (!names.includes(sgSel)) sgSel = names[0];
+  sel.hidden = true;
+  if (!names.includes(sgSel)) return;
   names.forEach(n => {
     const o = document.createElement("option");
     o.value = n; o.textContent = n; o.selected = n === sgSel;
@@ -3827,7 +3851,10 @@ function renderWeight() {
   $("wt-goal-note").textContent = goalText(gi);
   const list = $("wt-list");
   list.innerHTML = "";
-  ser.slice(-5).reverse().forEach(p => {
+  const src = ser;
+  $("wt-all").hidden = !src.length;
+  $("wt-all-t").textContent = "Все записи · " + src.length;
+  src.slice().reverse().forEach(p => {
     const row = document.createElement("div");
     const tx = document.createElement("span");
     tx.textContent = shortDate(p.date) + " · " + fmtKg(p.kg) + " кг";
@@ -4562,7 +4589,7 @@ function renderProgress() {
     b.onclick = () => { pgDays = d; renderProgress(); };
     per.appendChild(b);
   });
-  mfDays = pgDays;
+  mfDays = pgDays; wtDays = pgDays;
   const pFrom = pgDays ? Date.now() - pgDays * 864e5 : 0;
   const inP = S.h.filter(h => new Date(h.t).getTime() >= pFrom);
   $("st-workouts").textContent = inP.length;
@@ -4594,8 +4621,16 @@ function renderProgress() {
   $("st-prs").textContent = prP;
   $("st-prs-l").textContent = plural(prP, "рекорд", "рекорда", "рекордов");
   $("st-note").textContent = (pgDays ? "За " + (pgDays === 30 ? "последние 30 дней" : "последние 90 дней") + ". " : "") + "Всего: " + S.h.length + " " + plural(S.h.length, "тренировка", "тренировки", "тренировок") + ", " + prAll + " " + plural(prAll, "рекорд", "рекорда", "рекордов") + ".";
+  const tab = ["sila", "telo", "mysh", "ist"].includes(S.pgTab) ? S.pgTab : "sila";
+  document.querySelectorAll("#pg-tabs button").forEach(b => { b.className = b.dataset.pt === tab ? "on" : ""; b.setAttribute("aria-selected", b.dataset.pt === tab); b.onclick = () => { S.pgTab = b.dataset.pt; save(); renderProgress(); const ap = document.querySelector(".app"); if (ap && TG && TG.on) ap.scrollTop = 0; else window.scrollTo(0, 0); }; });
+  document.querySelectorAll("#view-progress .pg-p").forEach(p => p.hidden = p.dataset.p !== tab);
+  const mm = S.pgMus === "load" ? "load" : "rec";
+  document.querySelectorAll("#pg-mseg button").forEach(b => { b.className = b.dataset.m === mm ? "on" : ""; b.onclick = () => { S.pgMus = b.dataset.m; save(); renderProgress(); }; });
+  $("mf-card").hidden = mm !== "load";
+  $("pg-sum").innerHTML = '<span><b>' + inP.length + '</b> ' + plural(inP.length, "тренировка", "тренировки", "тренировок") + '</span><span><b>' + (vol ? fmtT(vol) : "0") + '</b> тоннаж</span><span><b>' + prP + '</b> ' + plural(prP, "рекорд", "рекорда", "рекордов") + '</span>';
   renderStrengthList(pFrom);
   renderRecovery();
+  if (mm !== "rec") $("rec-map").hidden = true;
   renderMuscleFocus();
   renderStrength();
   renderWeight();
