@@ -1165,6 +1165,13 @@ body.tg .header{padding-top:4px}
 /* brand logo in the home header */
 .brand{display:flex;align-items:center;gap:10px;margin:0}
 .brand-plate{width:46px;height:46px;flex:none}
+:root{--brand:#22C55E}
+:root[data-accent="blue"]{--brand:#3B82F6}:root[data-accent="purple"]{--brand:#8B5CF6}:root[data-accent="orange"]{--brand:#F97316}
+:root[data-style="steel"]{--brand:#FF5A1F}:root[data-style="gold"]{--brand:#D9B46A}:root[data-style="volt"]{--brand:#C8FF3A}:root[data-style="chalk"]{--brand:#2B59FF}
+.pg-empty{margin-bottom:14px}
+.cat-toggle{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:22px 0 12px;color:inherit;font:inherit;min-height:56px}
+.cat-toggle>span{flex:1;display:flex;flex-direction:column}.cat-toggle>span span{font-size:13px;color:var(--mute)}
+.cat-toggle svg{width:20px;height:20px;color:var(--mute);flex:none}
 .brand-w{display:flex;flex-direction:column;line-height:.86}
 .brand-w b{font-weight:900;font-size:24px;letter-spacing:-.5px}
 .brand-w b:last-child{color:var(--acc-fg)}
@@ -1368,7 +1375,7 @@ body.tg .fr-back:not(.lv-back){display:none}
   <div class="view active" id="view-home">
     <div class="header">
       <div class="h-text">
-        <h1 class="brand" aria-label="IronLog"><svg class="brand-plate" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,10 84.6,30 84.6,70 50,90 15.4,70 15.4,30" fill="var(--acc-fg)"/><polygon points="50,10 84.6,30 76,35 50,20" fill="#fff" fill-opacity=".45"/><polygon points="84.6,30 84.6,70 76,65 76,35" fill="#fff" fill-opacity=".22"/><polygon points="84.6,70 50,90 50,80 76,65" fill="#000" fill-opacity=".2"/><polygon points="50,90 15.4,70 24,65 50,80" fill="#000" fill-opacity=".45"/><polygon points="15.4,70 15.4,30 24,35 24,65" fill="#000" fill-opacity=".32"/><polygon points="15.4,30 50,10 50,20 24,35" fill="#fff" fill-opacity=".14"/><g fill="#0E1110"><rect x="35" y="37" width="9" height="26" rx="1.5"/><rect x="48" y="37" width="9" height="26" rx="1.5"/><rect x="48" y="56" width="17" height="7" rx="1.5"/></g></svg><span class="brand-w"><b>IRON</b><b>LOG</b></span></h1>
+        <h1 class="brand" aria-label="IronLog"><svg class="brand-plate" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,10 84.6,30 84.6,70 50,90 15.4,70 15.4,30" fill="var(--brand)"/><polygon points="50,10 84.6,30 76,35 50,20" fill="#fff" fill-opacity=".45"/><polygon points="84.6,30 84.6,70 76,65 76,35" fill="#fff" fill-opacity=".22"/><polygon points="84.6,70 50,90 50,80 76,65" fill="#000" fill-opacity=".2"/><polygon points="50,90 15.4,70 24,65 50,80" fill="#000" fill-opacity=".45"/><polygon points="15.4,70 15.4,30 24,35 24,65" fill="#000" fill-opacity=".32"/><polygon points="15.4,30 50,10 50,20 24,35" fill="#fff" fill-opacity=".14"/><g fill="#0E1110"><rect x="35" y="37" width="9" height="26" rx="1.5"/><rect x="48" y="37" width="9" height="26" rx="1.5"/><rect x="48" y="56" width="17" height="7" rx="1.5"/></g></svg><span class="brand-w"><b>IRON</b><b>LOG</b></span></h1>
         <div class="sub" id="home-sub">Готов к работе</div>
       </div>
       <div class="h-actions">
@@ -1586,6 +1593,7 @@ body.tg .fr-back:not(.lv-back){display:none}
       <div class="seg" id="pg-per" role="group" aria-label="Период"></div>
     </div>
 
+    <div class="card pg-empty" id="pg-empty" hidden><b>Здесь будет твой прогресс</b><p class="hint" style="margin:6px 0 0">После первой тренировки появятся веса, рекорды, нагрузка по мышцам и история. А вес тела можно записывать уже сейчас.</p></div>
     <div class="seg pg-tabs" id="pg-tabs" role="tablist" aria-label="Раздел">
       <button type="button" role="tab" data-pt="sila">Сила</button><button type="button" role="tab" data-pt="telo">Тело</button><button type="button" role="tab" data-pt="mysh">Мышцы</button><button type="button" role="tab" data-pt="ist">История</button>
     </div>
@@ -2969,6 +2977,15 @@ function groupsOf(w) {
   w.e.forEach(x => { const g = (LIBMAP[x[0]] || {}).g || muscleOf(x[0]); if (g) c[g] = (c[g] || 0) + 1; });
   return Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 4);
 }
+// first time with an exercise: where to start
+function firstHint(nm) {
+  const tail = " Приложение запомнит вес и дальше подскажет, когда прибавить.";
+  if (/Смит/.test(nm)) return "Первый раз: начни с пустого грифа Смита (обычно 15–20 кг, смотри табличку), прибавляй по 5 кг, пока последние повторы не станут тяжёлыми с запасом 1–2." + tail;
+  if (/EZ/.test(nm)) return "Первый раз: начни с пустого EZ-грифа (около 10 кг) и прибавляй по 2,5 кг, пока последние повторы не станут тяжёлыми с запасом 1–2." + tail;
+  if (/штанг|Становая|Румынская тяга$|Фронтальный присед|Т-грифа/.test(nm) && !/гантел/.test(nm)) return "Первый раз: начни с пустого грифа (20 кг) — 1–2 разминочных подхода, потом прибавляй по 5 кг, пока последние повторы не станут тяжёлыми с запасом 1–2." + tail;
+  if (isDb(nm)) return "Первый раз: начни с лёгких гантелей, 4–8 кг, и прибавляй, пока последние повторы не станут тяжёлыми с запасом 1–2. Вес пиши для одной гантели." + tail;
+  return "Первый раз: начни с лёгкого веса на стеке и прибавляй по одной плите, пока последние повторы не станут тяжёлыми с запасом 1–2." + tail;
+}
 // Workouts list
 function wIcon(w) {
   return bodySVG("fb", progFills(w), 58, true);
@@ -2978,7 +2995,7 @@ function exCount(n) {
   const word = (a === 1 && b !== 11) ? "упражнение" : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? "упражнения" : "упражнений";
   return n + " " + word;
 }
-let catG = "Все";
+let catG = "Все", catShow = false;
 function renderWorkouts() {
   const list = $("workouts-list");
   list.innerHTML = '<div class="section-title">Мой план</div>';
@@ -3000,15 +3017,18 @@ function renderWorkouts() {
   // catalog
   const inPlan = id => W.some(w => w.id === id);
   const head = document.createElement("div");
-  head.innerHTML = '<div class="section-title" style="margin-top:22px">Каталог · ' + CATALOG.length + ' тренировок</div>' +
-    '<div class="pf-chips lib-chips cat-chips">' + CAT_GROUPS.map(g => '<button type="button" class="pf-chip' + (catG === g ? " on" : "") + '" data-g="' + g + '">' + g + '</button>').join("") + '</div>';
+  head.innerHTML = '<button type="button" class="cat-toggle" aria-expanded="' + !!catShow + '"><span><b>Каталог программ</b><span>' + CATALOG.length + ' готовых тренировок: добавь в план или замени</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (catShow ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6") + '"/></svg></button>' +
+    (catShow ? '<div class="pf-chips lib-chips cat-chips">' + CAT_GROUPS.map(g => '<button type="button" class="pf-chip' + (catG === g ? " on" : "") + '" data-g="' + g + '">' + g + '</button>').join("") + '</div>' : "");
+  head.querySelector(".cat-toggle").onclick = () => { catShow = !catShow; renderWorkouts(); };
   head.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { catG = b.dataset.g; renderWorkouts(); });
   list.appendChild(head);
-  CATALOG.filter(w => catG === "Все" || w.c === catG).forEach(w => {
+  if (!catShow) return;
+  CATALOG.filter(w => catG === "Все" || w.c === catG).map(w => W.find(x => x.id === w.id) ? Object.assign({}, w, { e: W.find(x => x.id === w.id).e, m: W.find(x => x.id === w.id).m }) : w).forEach(w => {
     const on = inPlan(w.id), el = document.createElement("div");
     el.className = "w-card pg cat-card";
     el.innerHTML = '<div class="icon">' + wIcon(w) + '</div><div class="info"><b>' + nameHTML(w.n) + '</b><span>' + exCount(w.e.length) + (durOf(w) ? ' · ' + durOf(w) : '') + '</span><div class="g-tags">' + groupsOf(w).map(g => '<i>' + g + '</i>').join('') + '</div></div>' +
       '<button type="button" class="cat-add' + (on ? " on" : "") + '" aria-label="' + (on ? "Убрать из плана" : "Добавить в план") + '">' + (on ? "✓" : "+") + '</button>';
+    if (on) el.querySelector(".info span").textContent += " · в плане";
     el.onclick = e => { if (e.target.closest(".cat-add")) catToggle(w); else catOpen(w); };
     list.appendChild(el);
   });
@@ -3167,7 +3187,7 @@ function renderActive() {
     if (stall && !q.cap) $("eg-deload").onclick = () => { S.adj = S.adj || {}; S.adj[nm] = { w: Math.max(2.5, r25(stall * 0.9)), r: 6, n: 2 }; save(); renderActive(); };
   } else {
     eg.hidden = false;
-    eg.innerHTML = '<span class="mute">' + (kind === "time" ? "Первый раз: засеки, сколько продержишься, — дальше приложение будет прибавлять время." : kind === "bw" ? "Первый раз: запиши, сколько повторов выходит, — дальше приложение будет вести прогресс." : "Первый раз: подбери рабочий вес, приложение запомнит его.") + '</span>';
+    eg.innerHTML = '<span class="mute">' + (kind === "time" ? "Первый раз: засеки, сколько продержишься, — дальше приложение будет прибавлять время." : kind === "bw" ? "Первый раз: запиши, сколько повторов выходит, — дальше приложение будет вести прогресс." : firstHint(nm)) + '</span>';
   }
 
   // warm-up sets for heavy barbell lifts (bar 20 kg)
@@ -4713,6 +4733,9 @@ function renderProgress() {
   const tab = ["sila", "telo", "mysh", "ist"].includes(S.pgTab) ? S.pgTab : "sila";
   document.querySelectorAll("#pg-tabs button").forEach(b => { b.className = b.dataset.pt === tab ? "on" : ""; b.setAttribute("aria-selected", b.dataset.pt === tab); b.onclick = () => { S.pgTab = b.dataset.pt; save(); renderProgress(); const ap = document.querySelector(".app"); if (ap && TG && TG.on) ap.scrollTop = 0; else window.scrollTo(0, 0); }; });
   document.querySelectorAll("#view-progress .pg-p").forEach(p => p.hidden = p.dataset.p !== tab);
+  const pgEmpty = !S.h.length;
+  $("pg-empty").hidden = !pgEmpty; $("pg-tabs").hidden = pgEmpty; per.hidden = pgEmpty;
+  if (pgEmpty) document.querySelectorAll("#view-progress .pg-p").forEach(p => p.hidden = p.dataset.p !== "telo");
   const mm = S.pgMus === "load" ? "load" : "rec";
   document.querySelectorAll("#pg-mseg button").forEach(b => { b.className = b.dataset.m === mm ? "on" : ""; b.onclick = () => { S.pgMus = b.dataset.m; save(); renderProgress(); }; });
   $("mf-card").hidden = mm !== "load";
@@ -4938,6 +4961,7 @@ async function renderProfile() {
   if (ph && /^https:\/\//.test(ph)) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = ph; av.appendChild(im); }
   const st = pfStats(), first = S.h.length ? new Date(Math.min(...S.h.map(h => new Date(h.t).getTime()).filter(isFinite))) : null;
   $("pf-stats").innerHTML = '<div><b>' + st.n + '</b><span>' + plural(st.n, "тренировка", "тренировки", "тренировок") + '</span></div><div><b>' + st.hrs + ' ч</b><span>в зале</span></div><div><b>' + fmtT(st.vol) + '</b><span>тоннаж</span></div>';
+  $("pf-stats").hidden = !S.h.length;
   const setBar = (p, rank, t) => { $("pf-rank").textContent = rank; $("pf-bar").style.width = Math.max(0, Math.min(100, p)) + "%"; $("pf-bar-t").textContent = t; };
   setBar(0, first ? "В зале с " + first.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + (first.getFullYear() !== new Date().getFullYear() ? " " + first.getFullYear() : "") : "Первая тренировка впереди", "");
   $("pf-barw").hidden = true;
