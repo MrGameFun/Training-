@@ -847,10 +847,40 @@ body.resting #view-active{padding-bottom:96px}
 .set-row.cur{border:2px solid var(--acc-fg)}
 .set-row.cur input{font-size:20px;font-weight:800;padding:12px 6px}
 .set-row input::placeholder{color:var(--mute);opacity:.75}
+.ed-steps{margin:8px 0 0;padding:0;list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:8px}
+.ed-steps li{counter-increment:st;display:flex;gap:10px;font-size:14px;line-height:1.45}
+.ed-steps li::before{content:counter(st);flex:none;width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--on,#fff);font-size:12px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.ed-bad{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.ed-bad li{display:flex;gap:8px;font-size:14px;line-height:1.4}
+.ed-bad li::before{content:"✕";flex:none;color:#EF4444;font-weight:800}
+.feel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card2,rgba(127,127,127,.08))}
+.feel>span{font-size:13px;font-weight:600;color:var(--mute);margin-right:auto}
+.feel button{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.feel button.on{background:var(--acc);border-color:var(--acc);color:var(--on,#fff)}
+.feel em{flex-basis:100%;font-style:normal;font-size:12px;color:var(--mute)}
 .set-prev{grid-column:2/-1;font-size:12px;color:var(--mute);margin-top:-2px}
 .td-ready{margin:10px 0 0;font-size:13px;font-weight:600;color:var(--acc-fg);display:flex;align-items:center;gap:8px}
 .td-ready::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .td-ready.warn{color:#F59E0B}
+.fr-live-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.fr-live-card[hidden]{display:none}
+.lv-dot{width:12px;height:12px;border-radius:50%;background:#22C55E;flex:none;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:lvp 2s infinite}
+@keyframes lvp{70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media (prefers-reduced-motion:reduce){.lv-dot{animation:none}}
+.lv-t{display:flex;flex-direction:column;gap:2px;min-width:0}.lv-t b{font-size:15px}.lv-t span{font-size:13px;color:var(--mute)}
+.fr-live{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(34,197,94,.16);color:#16A34A;font-size:11px;font-weight:700;vertical-align:1px}
+.fr-week{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line)}
+.fr-week.ok{border-color:#F59E0B}
+.fw-dots{display:flex;gap:6px;margin:8px 0}.fw-dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.fw-dots i.on{background:var(--acc-fg)}
+.fr-week.ok .fw-dots i.on{background:#F59E0B}
+.fr-lvt{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);cursor:pointer}
+.fr-lvt input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--acc)}
+.fr-lvt span{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}.fr-lvt b{font-size:14px;color:var(--ink)}
+.td-swap{align-items:flex-start;flex-wrap:wrap;line-height:1.35}
+.td-swap::before{margin-top:5px}
+.td-swap span{flex:1;min-width:0;color:var(--ink);font-weight:500}
+.td-swap b{font-weight:700}
+.td-swap .link{min-height:32px;font-weight:700;color:var(--acc-fg)}
 .td-goals{margin:12px 0 0;background:var(--bg);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .tg-lab{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -1442,6 +1472,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 
     <div id="coach"></div>
 
+    <button class="card home-card fr-live-card" id="fr-live" type="button" hidden></button>
     <div class="card home-card fr-home" id="fr-home" hidden>
       <div class="fr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg></div>
       <div class="fr-txt"><b id="fr-home-t">Соревнование с друзьями</b><span id="fr-home-s">Таблица месяца и лента рекордов</span></div>
@@ -2142,6 +2173,11 @@ const L = (id, nm) => {
   }
   return null;
 };
+// how the last session of an exercise felt: 1 easy, 2 ok, 3 hard, 0 not marked
+const FE = nm => {
+  for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x && x[1].some(t => t[2])) return +x[2] || 0; }
+  return 0;
+};
 // last k sessions of an exercise (newest first), each = its sets
 const LS = (nm, k) => {
   const out = [];
@@ -2169,7 +2205,8 @@ const Q = (nm, pl) => {
     const dn = ls.filter(t => t[2] && +t[1] > 0);
     if (!dn.length || exKind(nm) === "w") return null;
     const timed = exKind(nm) === "time", unit = timed ? "сек" : "повт", reps = dn.map(t => +t[1]), lo = Math.min(...reps), hi = p.hi || Math.max(...reps);
-    if (dn.length >= p.n && reps.every(r => r >= hi)) { const r = lo + (timed ? 5 : 2); return { w: 0, r, kind: "up", bw: true, why: "В прошлый раз все подходы по " + hi + "+ " + unit + " — сегодня цель " + r + " " + unit }; }
+    const feB = FE(nm);
+    if (dn.length >= p.n && reps.every(r => r >= hi) && feB !== 3) { const r = lo + (timed ? 5 : feB === 1 ? 3 : 2); return { w: 0, r, kind: "up", bw: true, why: "В прошлый раз все подходы по " + hi + "+ " + unit + (feB === 1 ? " и было легко" : "") + " — сегодня цель " + r + " " + unit }; }
     return { w: 0, r: Math.min(hi, Math.max(p.lo || 0, lo + (timed ? 5 : 1))), kind: "push", bw: true, why: "Было " + reps.join(", ") + " " + unit + ". Доведи все подходы до " + hi };
   }
   const inc = /Присед|Становая|Румынская|Жим ногами|Гакк/.test(nm) ? 5 : 2.5;
@@ -2192,9 +2229,17 @@ const Q = (nm, pl) => {
     const r = reps.length >= p.n && reps.every(x => x >= Math.max(...reps)) ? lo + 2 : Math.min(Math.max(...reps), lo + 1);
     return { w: mx, r: Math.max(r, lo + 1), kind: "push", cap: true, why: (/гантел|Молотки|Гоблет/i.test(nm) ? "Тяжелее гантелей нет" : "Стек на максимуме") + " (" + fmtKg(cap) + " кг) — растём по повторам. Было " + was + ", доведи каждый подход до " + Math.max(r, lo + 1) };
   }
-  if (heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi))
+  // how it felt (one tap after the last set) tunes the step: easy → add a rep earlier, hard → repeat the weight once
+  const fe = FE(nm), top = heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi);
+  const easyTop = fe === 1 && p.hi - 1 > p.lo && heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi - 1);
+  if (top && fe === 3) {
+    const pv = ss[1], pmx = pv ? Math.max(...pv.map(t => +t[0] || 0)) : 0;
+    const twice = pv && pmx === mx && pv.filter(t => t[2] && +t[0] === mx).length >= p.n && pv.filter(t => t[2] && +t[0] === mx).every(t => +t[1] >= p.hi);
+    if (!twice) return { w: mx, r: p.hi, kind: "push", why: "Все подходы по " + p.hi + "+, но было тяжело — закрепим " + fmtKg(mx) + " кг ещё раз, потом прибавим" };
+  }
+  if (top || easyTop)
     { const nw = isDb(nm) ? dbUp(mx) : mx + inc;
-      return { w: nw, r: p.lo, kind: "up", from: mx, why: "В прошлый раз все подходы по " + p.hi + "+ — " + (isDb(nm) ? "берём гантели по " + fmtKg(nw) + " кг" : "добавляем " + fmtKg(inc) + " кг") }; }
+      return { w: nw, r: p.lo, kind: "up", from: mx, why: (top ? "В прошлый раз все подходы по " + p.hi + "+" : "Почти все повторы и было легко") + " — " + (isDb(nm) ? "берём гантели по " + fmtKg(nw) + " кг" : "добавляем " + fmtKg(inc) + " кг") }; }
   const fails = n => n.filter(r => r < p.lo).length * 2 >= n.length && n.some(r => r < p.lo);
   if (fails(reps)) {
     const pv = ss[1], pmx = pv ? Math.max(...pv.map(t => +t[0] || 0)) : 0;
@@ -2848,6 +2893,25 @@ function renderCoach() {
     box.appendChild(c);
   });
 }
+// share of a workout's exercises whose muscle group is still recovering, and how long the worst one needs
+function restShare(w, rec) {
+  const rm = new Map(rec.rest), gs = w.e.map(x => muscleOf(x[0])).filter(Boolean);
+  if (!gs.length) return { k: 0, gs: [] };
+  const hit = gs.filter(g => rm.has(g));
+  return { k: hit.length / gs.length, gs: [...new Set(hit)].sort((a, b) => rm.get(b) - rm.get(a)), h: Math.max(0, ...hit.map(g => rm.get(g))) };
+}
+function todaySwap(next) {
+  if (!S.h.length || !next) return null;
+  const rec = recoveryData(), mine = restShare(next, rec);
+  if (mine.k < 0.4 || mine.h < 6) return null;
+  const rot = ROT.filter(id => W.some(w => w.id === id)), pool = (rot.length ? rot.map(id => W.find(w => w.id === id)) : W).filter(w => w && w.id !== next.id && w.e.length >= 3);
+  let best = null;
+  pool.forEach(w => { const r = restShare(w, rec); if (r.k <= mine.k - 0.3 && (!best || r.k < best.r.k)) best = { w, r }; });
+  if (!best) return null;
+  const hh = mine.h >= 36 ? "~" + Math.round(mine.h / 24) + " дн" : "~" + Math.max(6, Math.round(mine.h / 6) * 6) + " ч";
+  const g = mine.gs.slice(0, 2).join(" и ");
+  return { w: best.w, ok: best.r.k === 0, why: g + " ещё " + (mine.gs.length > 1 ? "отдыхают" : "отдыхает") + " " + hh + "." };
+}
 function renderHome() {
   document.body.classList.toggle("fresh", !S.h.length);
   const aw = awayOf(new Date());
@@ -2876,6 +2940,13 @@ function renderHome() {
     rd.className = "td-ready" + (resting.length ? " warn" : "");
     rd.textContent = resting.length ? resting.map(x => x[0]).join(", ") + " ещё " + plural(resting.length, "отдыхает", "отдыхают", "отдыхают") + " " + hh(resting[0][1]) : "Все мышцы готовы";
   } else rd.hidden = true;
+  // recovery picks the workout: if the planned one hits muscles that still rest, offer a fresher one from the program
+  const sug = todaySwap(next);
+  if (sug) {
+    rd.hidden = false; rd.className = "td-ready warn td-swap";
+    rd.innerHTML = '<span>' + homeEsc(sug.why) + ' Сегодня лучше <b>' + homeEsc(sug.w.n) + '</b>' + (sug.ok ? ": всё готово." : ".") + '</span><button type="button" class="link" id="td-swap">Начать её</button>';
+    $("td-swap").onclick = e => { e.stopPropagation(); startWorkout(sug.w.id); };
+  }
   // goals: what to beat today
   const goals = [];
   next.e.forEach(x => {
@@ -3414,6 +3485,7 @@ function renderActive() {
         if (!S.ws[w.id]) S.ws[w.id] = Date.now();
         const restSec = timedEx ? 60 : p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60;
         rest(restSec);
+        liveTick(w.n);
       }
       save();
       renderActive();
@@ -3460,6 +3532,16 @@ function renderActive() {
       }
     }
     sets.appendChild(row);
+  }
+
+  // one tap after the last set: how did it feel?
+  if (firstOpen === -1 && p.n && exKind(nm) !== "time") {
+    const fk = w.id + ":" + curEx, cur = S.fl && S.fl[fk], box = document.createElement("div");
+    box.className = "feel";
+    box.innerHTML = '<span>Как прошло?</span>' + [[1, "Легко"], [2, "Норм"], [3, "Тяжело"]].map(x => '<button type="button" data-f="' + x[0] + '" class="' + (cur === x[0] ? "on" : "") + '" aria-pressed="' + (cur === x[0]) + '">' + x[1] + '</button>').join("") +
+      (cur ? '<em>' + (cur === 1 ? "В следующий раз прибавим смелее" : cur === 3 ? "Не будем спешить с весом" : "Идём по плану") + '</em>' : '');
+    box.querySelectorAll("button").forEach(b => b.onclick = () => { S.fl = S.fl || {}; const f = +b.dataset.f; if (S.fl[fk] === f) delete S.fl[fk]; else S.fl[fk] = f; buzz("tap"); save(); renderActive(); });
+    sets.appendChild(box);
   }
 
   // alternatives: hidden behind the "Заменить" button
@@ -3664,12 +3746,15 @@ function finishWorkout() {
       const pw = best[nm].w, pr = best[nm].r;
       recs.push({ n: nm, w: bw, r: br, d: bw > pw ? "+" + fmtKg(bw - pw) + " кг" : br > pr ? "+" + (br - pr) + " повт." : "новый 1ПМ" });
     }
-    entry.e.push([nm, sets]);
+    const fl = S.fl && S.fl[w.id + ":" + i];
+    entry.e.push(fl && sets.some(t => t[2]) ? [nm, sets, fl] : [nm, sets]);
   });
   entry.pr = prs;
   if (S.adj) entry.e.forEach(x => { const a = S.adj[x[0]]; if (a && x[1].some(t => t[2])) { a.n--; if (a.n <= 0) delete S.adj[x[0]]; } });
   if (started) { const mins = Math.round((Date.now() - started) / 60000); if (mins > 0 && mins < 600) entry.dur = mins; }
   if (S.ws) delete S.ws[w.id];
+  liveOff();
+  if (S.fl) Object.keys(S.fl).forEach(k => { if (k.startsWith(w.id + ":")) delete S.fl[k]; });
   S.h.push(entry);
 
   // clear current sets
@@ -4758,8 +4843,17 @@ function openExDetail(name) {
   if (an) { const ad = document.createElement("div"); ad.className = "card home-card ta-card"; ad.innerHTML = an; box.appendChild(ad); startTA(ad.querySelector("svg.ta")); }
   bd.innerHTML = bodySVG("fb", fl, 190) + '<div class="body-leg"><span><i></i>основные</span><span><i style="opacity:.5"></i>вспомогательные</span></div>';
   box.appendChild(bd);
-  sec("Как делать", tc[1]);
-  sec("Частые ошибки", tc[2]);
+  // technique as short points: one sentence — one cue; mistakes as a list to check yourself against
+  const sents = t => String(t || "").split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z«])/).map(x => x.trim()).filter(Boolean);
+  const how = sec("Как делать", ""), ol = document.createElement("ol");
+  ol.className = "ed-steps";
+  sents(tc[1]).forEach(x => { const li = document.createElement("li"); li.textContent = x; ol.appendChild(li); });
+  how.appendChild(ol);
+  const errs = sents(tc[2]), first = errs[0] ? errs[0].replace(/\.$/, "").split(/,\s+(?![^(]*\))/) : [];
+  const bad = sec("Частые ошибки", ""), ul = document.createElement("ul");
+  ul.className = "ed-bad";
+  (first.length > 1 ? first.map(x => x.charAt(0).toUpperCase() + x.slice(1)) : errs.slice(0, 1)).concat(errs.slice(1)).forEach(x => { const li = document.createElement("li"); li.textContent = x.replace(/\.$/, ""); ul.appendChild(li); });
+  bad.appendChild(ul);
   const alts = altsFor(name).filter(n => LIBMAP[n] && TECH[n]);
   if (alts.length) {
     const d = sec("Замены", "");
@@ -6107,13 +6201,29 @@ function frRange(mo) {
 }
 async function frLoad(kind, mo) {
   const key = kind + ":" + FR.gid + ":" + (mo || 0);
-  if (FR.data[key]) return FR.data[key];
+  // the current month's board carries «в зале» and the team week: refresh it after a minute
+  if (FR.data[key] && !(kind === "board" && !mo && Date.now() - (FR.data[key]._at || 0) > 60000)) return FR.data[key];
   const r = frRange(mo || 0);
   const j = kind === "feed" ? await frCall("/feed?group=" + FR.gid) : kind === "season" ? await frCall("/season?group=" + FR.gid) : await frCall("/board?group=" + FR.gid + "&from=" + r.from + "&to=" + r.to);
+  j._at = Date.now();
   FR.data[key] = j;
   return j;
 }
 
+// «я в зале»: отметка при подходах не чаще раза в 4 минуты; сервер считает человека в зале 40 минут после последней
+let LIVE_AT = 0;
+function liveTick(n) {
+  if (S.liveHide || !(typeof frOn === "function" && frOn()) || !FR.ready || !FR.groups.length) return;
+  if (Date.now() - LIVE_AT < 4 * 60000) return;
+  LIVE_AT = Date.now();
+  frCall("/live", { on: true, n: String(n || "").slice(0, 40) }).catch(() => { LIVE_AT = 0; });
+}
+function liveOff() {
+  if (!LIVE_AT || !(typeof frOn === "function" && frOn())) return;
+  LIVE_AT = 0;
+  frCall("/live", { on: false }).catch(() => {});
+}
+const liveTxt = l => (l.n ? l.n.replace(/^Фулбади \d+: /, "") + " · " : "") + (l.m < 2 ? "только что" : l.m + " мин назад");
 async function frHome() {
   const el = $("fr-home"); if (!el) return;
   el.hidden = !frOn() || !FR.ready;
@@ -6125,6 +6235,11 @@ async function frHome() {
     $("fr-home-t").textContent = b.group.name + " · " + MONTHS[new Date().getMonth()].toLowerCase();
     $("fr-home-s").textContent = !lead || !lead.pts ? "Пока никто не тренировался — открой счёт" : i === 0 ? "Ты лидер · " + lead.pts + " " + plural(lead.pts, "очко", "очка", "очков") : "Ты " + (i + 1) + "-й из " + b.rows.length + " · лидер " + lead.name + ", " + lead.pts;
     if (b.goal) $("fr-home-s").textContent += " · цель " + b.goal.done + "/" + b.goal.target;
+    const live = b.rows.filter(r => r.live && !r.me), lv = $("fr-live");
+    lv.hidden = !live.length;
+    lv.innerHTML = live.length ? '<span class="lv-dot" aria-hidden="true"></span><div class="lv-t"><b>Сейчас в зале: ' + live.map(r => homeEsc(r.name)).join(", ") + '</b><span>' + homeEsc(live.length === 1 ? liveTxt(live[0].live) : "Можно присоединиться к совместной тренировке") + '</span></div>' : "";
+    lv.onclick = () => showView("friends");
+    if (b.week && b.week.total >= 2) $("fr-home-s").textContent += " · неделя " + b.week.done + "/" + b.week.total + (b.week.streak > 1 ? " 🔥" + b.week.streak : "");
   } catch (e) {}
 }
 
@@ -6156,6 +6271,8 @@ function renderFriends() {
   body.querySelectorAll(".fr-seg button").forEach(b => b.onclick = () => { FR.tab = b.dataset.t; renderFriends(); });
   if ($("fr-prev")) { $("fr-prev").onclick = () => { if (FR.mo > -12) { FR.mo--; renderFriends(); } }; $("fr-next").onclick = () => { if (FR.mo < 0) { FR.mo++; renderFriends(); } }; }
   $("fr-inv").onclick = () => frInvite(g);
+  if (!$("fr-lv-tg")) body.insertAdjacentHTML("beforeend", '<label class="fr-lvt" id="fr-lv-tg"><input type="checkbox" id="fr-lv-cb"' + (S.liveHide ? "" : " checked") + '><span><b>Показывать команде, что я в зале</b>Пока идёт тренировка, друзья видят «в зале» рядом с твоим именем</span></label>');
+  $("fr-lv-cb").onchange = e => { S.liveHide = !e.target.checked; save(); if (S.liveHide) { LIVE_AT = LIVE_AT || 1; liveOff(); } };
   $("fr-more").onclick = () => {
     const leave = () => frCall("/groups/leave", { id: g.id }).then(j => { frSetGroups(j.groups); renderFriends(); frHome(); }).catch(e => { $("fr-msg").textContent = frErr(e); });
     const msg = "Выйти из команды «" + g.name + "»? Твои тренировки останутся у тебя.";
@@ -6166,7 +6283,7 @@ function renderFriends() {
   (FR.tab === "feed" ? frLoad("feed") : FR.tab === "season" ? frLoad("season") : frLoad("board", FR.mo)).then(d => {
     if (currentView !== "friends" || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
     if (FR.tab === "season") { $("fr-list").outerHTML = frSeasonHTML(d); return; }
-    $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frGoalHTML(d.goal, FR.mo) + frBoardHTML(d.rows);
+    $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frGoalHTML(d.goal, FR.mo) + (FR.mo === 0 ? frWeekHTML(d.week) : "") + frBoardHTML(d.rows);
     if (FR.tab === "board" && $("fr-goal-edit")) $("fr-goal-edit").onclick = () => frGoalEdit(d.goal);
     staggerOnce($("fr-list"));
     if (FR.tab === "feed") frBindRx($("fr-list"), d.items);
@@ -6178,6 +6295,15 @@ function renderFriends() {
   }).catch(e => { const l = $("fr-list"); if (l) l.innerHTML = '<p class="hint fr-msg err">' + homeEsc(frErr(e)) + '</p>'; });
 }
 
+// team week: everyone active closes WEEK_NEED workouts → the streak grows
+function frWeekHTML(w) {
+  if (!w || w.total < 2) return "";
+  const days = Math.max(0, Math.ceil((w.ends - Date.now()) / 864e5));
+  return '<div class="fr-week' + (w.closed ? " ok" : "") + '"><div class="fg-top"><span>' + (w.closed ? "🔥 Неделя команды закрыта" : "📅 Неделя команды") + '</span><b>' + w.done + ' / ' + w.total + '</b></div>' +
+    '<div class="fw-dots">' + Array.from({ length: w.total }, (_, i) => '<i class="' + (i < w.done ? "on" : "") + '"></i>').join("") + '</div>' +
+    '<div class="fg-sub">' + (w.closed ? "Все сделали по " + w.need + "+ тренировки." : "Каждому по " + w.need + " тренировки до воскресенья" + (days ? " (ещё " + days + " " + plural(days, "день", "дня", "дней") + ")" : "") + ". Осталось: " + w.left.map(x => homeEsc(x.name) + " " + x.n + "/" + w.need).join(", ") + ".") +
+    (w.closed && w.streak > 1 ? " Серия: " + w.streak + " " + plural(w.streak, "неделя", "недели", "недель") + " подряд." : !w.closed && w.prev ? " Серия " + w.prev + " " + plural(w.prev, "неделя", "недели", "недель") + " — закройте и эту." : "") + '</div></div>';
+}
 // team goal of the month: everyone's workouts go into one count
 function frGoalHTML(g, mo) {
   if (!g) return "";
@@ -6208,7 +6334,7 @@ function frAv(r) {
 function frBoardHTML(rows) {
   if (!rows.length) return '<p class="hint">Пусто</p>';
   const top = Math.max(1, rows[0].pts);
-  return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' +
+  return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + (r.live ? ' <span class="fr-live" title="' + homeEsc(liveTxt(r.live)) + '">в зале</span>' : '') + '</div><div class="fr-st">' +
     r.workouts + " " + plural(r.workouts, "тренировка", "тренировки", "тренировок") + " · " + fmtT(r.vol) + " · " + r.records + " " + plural(r.records, "рекорд", "рекорда", "рекордов") +
     '</div><div class="fr-bar">' + (r.pts ? '<i style="width:' + Math.round(r.pts / top * 100) + '%"></i>' : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("");
 }

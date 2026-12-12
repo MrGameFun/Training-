@@ -231,6 +231,26 @@ function range(url) {
 }
 
 // Таблица месяца: все участники, даже без тренировок.
+const LIVE_TTL = 40 * 60000; // нет отметок 40 минут — значит ушёл из зала
+// командная неделя: каждый активный участник сделал WEEK_NEED тренировок с понедельника по воскресенье (UTC+5)
+const WEEK_NEED = 2;
+const weekStart = (now, tz) => { const l = new Date(now + tz * 60000); return Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() - (l.getUTCDay() + 6) % 7) - tz * 60000; };
+async function teamWeek(db, gid, now, tz = DEF_TZ) {
+  const w0 = weekStart(now, tz), W = 7 * 864e5, since = w0 - 12 * W - 28 * 864e5;
+  const { results: mem } = await db.prepare("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?").bind(gid).all();
+  const { results: ws } = await db.prepare("SELECT w.user_id, w.t FROM workouts w JOIN members m ON m.user_id = w.user_id AND m.group_id = ? WHERE w.t >= ?").bind(gid, since).all();
+  const by = new Map(mem.map(m => [m.id, []])); ws.forEach(x => by.get(x.user_id) && by.get(x.user_id).push(x.t));
+  // кто «в игре» на неделе: тренировался за 4 недели до неё или на ней самой — заброшенный аккаунт не тянет команду вниз
+  const weekOf = from => {
+    const to = from + W, act = mem.filter(m => by.get(m.id).some(t => t >= from - 28 * 864e5 && t < to));
+    const cnt = act.map(m => ({ name: m.name, n: by.get(m.id).filter(t => t >= from && t < to).length }));
+    return { total: cnt.length, done: cnt.filter(c => c.n >= WEEK_NEED).length, left: cnt.filter(c => c.n < WEEK_NEED).map(c => ({ name: c.name, n: c.n })) };
+  };
+  const cur = weekOf(w0), closed = c => c.total >= 2 && c.done === c.total;
+  let streak = 0;
+  for (let k = 1; k <= 12; k++) { if (closed(weekOf(w0 - k * W))) streak++; else break; }
+  return { need: WEEK_NEED, ...cur, closed: closed(cur), streak: streak + (closed(cur) ? 1 : 0), prev: streak, ends: w0 + W };
+}
 async function boardRows(db, gid, from, to, meId) {
   const { results } = await db.prepare(`
     SELECT u.id, u.name,
@@ -239,9 +259,14 @@ async function boardRows(db, gid, from, to, meId) {
       (SELECT COALESCE(SUM(sets), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS sets,
       (SELECT COUNT(*) FROM records r WHERE r.user_id = u.id AND r.t >= ?2 AND r.t < ?3) AS records,
       (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last,
-      (SELECT COALESCE(SUM(${PTS_SQL}), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS pts
+      (SELECT COALESCE(SUM(${PTS_SQL}), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS pts,
+      u.live_t, u.live_n
     FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?1`).bind(gid, from, to).all();
-  const rows = results.map(r => ({ ...r, vol: Math.round(r.vol), me: r.id === meId, pts: Math.round(r.pts) }));
+  const now = Date.now();
+  const rows = results.map(r => {
+    const { live_t, live_n, ...x } = r;
+    return { ...x, vol: Math.round(r.vol), me: r.id === meId, pts: Math.round(r.pts), live: live_t && now - live_t < LIVE_TTL ? { n: live_n || "", m: Math.max(0, Math.round((now - live_t) / 60000)) } : null };
+  });
   rows.sort((a, b) => b.pts - a.pts || b.workouts - a.workouts || b.vol - a.vol);
   return rows;
 }
@@ -433,7 +458,8 @@ const ROUTES = {
     const mr = monthRange((from + to) / 2, 0);
     const goal = await teamGoal(db, g.id, { ...mr, from, to });
     goal.owner = g.owner === user.id;
-    return { group: g, from, to, pts: PTS, rows, goal };
+    const week = await teamWeek(db, g.id, Date.now());
+    return { group: g, from, to, pts: PTS, rows, goal, week };
   },
 
   // владелец команды меняет цель месяца (0 — вернуть цель по умолчанию)
@@ -493,6 +519,13 @@ const ROUTES = {
   },
 
   // ---------- совместная тренировка ----------
+  // «я в зале»: приложение отмечается при старте тренировки и по ходу подходов; on:false — ушёл
+  "POST /live": async ({ db, user, body }) => {
+    if (body && body.on) await db.prepare("UPDATE users SET live_t = ?, live_n = ? WHERE id = ?").bind(Date.now(), clean(body.n, 40) || null, user.id).run();
+    else await db.prepare("UPDATE users SET live_t = NULL WHERE id = ?").bind(user.id).run();
+    return { ok: true };
+  },
+
   "POST /session": async ({ db, user }) => {
     await touch(db, user);
     const cur = await activeSession(db, user.id);
@@ -979,6 +1012,21 @@ export async function runCron(env, now) {
         boardText(g.name, rows, MONTHS[mr.m]) + "\n\nВся команда в " + MONTHS_P[mr.m] + ": " + tot.w + " " + plural(tot.w, "тренировка", "тренировки", "тренировок") + ", " + tons(tot.v) + ", " + tot.r + " " + plural(tot.r, "рекорд", "рекорда", "рекордов") + ".\n" + (gl.done >= gl.target ? "🎯 Цель команды выполнена: " + gl.done + " из " + gl.target + "!" : "🎯 Цель команды: " + gl.done + " из " + gl.target + " — в этот раз не дотянули.") + "\nНовый месяц — счёт с нуля. Погнали!";
       const t = await teamTargets(db, [g.id], 0);
       for (const id of [...t.users, ...t.chats]) await send(env, id, text);
+    }
+  }
+  // 3a) командная неделя: в понедельник в SUMMARY_HOUR — итог прошлой недели в чаты команд
+  if (l.getUTCHours() === SUMMARY_HOUR && l.getUTCDay() === 1) {
+    const { results: gs } = await db.prepare("SELECT id, name FROM groups").all();
+    for (const g of gs) {
+      const t = await teamTargets(db, [g.id], 0);
+      if (!t.chats.length) continue;
+      if (!await once(db, "tweek:" + new Date(weekStart(now, DEF_TZ)).toISOString().slice(0, 10) + ":" + g.id)) continue;
+      const wk = await teamWeek(db, g.id, now - 864e5);
+      if (wk.total < 2) continue;
+      const text = (wk.closed ? "🔥 <b>" + esc(g.name) + ": неделя закрыта!</b>\nВсе " + wk.total + " сделали по " + WEEK_NEED + "+ тренировки." + (wk.streak > 1 ? "\nСерия команды: " + wk.streak + " " + plural(wk.streak, "неделя", "недели", "недель") + " подряд." : "")
+        : "📅 <b>" + esc(g.name) + ": неделя</b>\nЗакрыли " + wk.done + " из " + wk.total + ". Не хватило: " + wk.left.map(x => esc(x.name) + " (" + x.n + "/" + WEEK_NEED + ")").join(", ") + "." + (wk.prev ? "\nСерия в " + wk.prev + " " + plural(wk.prev, "неделю", "недели", "недель") + " прервалась." : "")) +
+        "\n\nНовая неделя: каждому по " + WEEK_NEED + " тренировки — и серия растёт.";
+      for (const id of t.chats) await send(env, id, text);
     }
   }
   // 3) канал: итоги недели по понедельникам и итоги месяца 1-го числа, в SUMMARY_HOUR по UTC+5
