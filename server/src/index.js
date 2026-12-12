@@ -674,11 +674,57 @@ async function teamsFor(db, msg) {
 
 const HELP = "Команды:\n/top — таблица месяца\n/season — сезон и ранги\n/records — последние рекорды команды\n/me — твоя статистика за месяц\n/remind — напоминания в дни зала\n\nОчки: тренировка — до 10 (по доле плана), закрыл цикл — +5 и бонус за серию, упражнение лучше прошлого раза — +1, рекорд — +3.\n\nДобавь меня в чат с друзьями — буду присылать туда рекорды и итоги месяца.";
 
+// ---------- канал IronLog: автопосты и посты владельца с подтверждением ----------
+const kvGet = async (db, k) => { const r = await db.prepare("SELECT v FROM kv WHERE k = ?").bind(k).first(); return r ? r.v : null; };
+const kvSet = (db, k, v) => db.prepare("INSERT OR REPLACE INTO kv (k, v, t) VALUES (?, ?, ?)").bind(k, v, Date.now()).run();
+const kvDel = (db, k) => db.prepare("DELETE FROM kv WHERE k = ?").bind(k).run();
+async function channelOf(db) { const v = await kvGet(db, "channel"); try { return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+async function chPost(env, text) {
+  const ch = await channelOf(env.DB); if (!ch) return { ok: false, why: "no_channel" };
+  const r = await tg(env, "sendMessage", { chat_id: ch.id, text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: OPEN_BTN });
+  return r.ok ? { ok: true } : { ok: false, why: r.description || "error" };
+}
+const WEEKDAYS = ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"];
+// общие цифры всех пользователей за период — без имён
+async function allStats(db, from, to, tz) {
+  const w = await db.prepare("SELECT COUNT(*) n, COALESCE(SUM(vol),0) vol, COUNT(DISTINCT user_id) u, COALESCE(SUM(sets),0) sets FROM workouts WHERE t >= ? AND t < ?").bind(from, to).first();
+  const r = await db.prepare("SELECT COUNT(*) n FROM records WHERE t >= ? AND t < ?").bind(from, to).first();
+  const { results: ts } = await db.prepare("SELECT t FROM workouts WHERE t >= ? AND t < ?").bind(from, to).all();
+  const byDay = [0, 0, 0, 0, 0, 0, 0]; ts.forEach(x => byDay[new Date(x.t + tz * 60000).getUTCDay()]++);
+  const top = byDay.indexOf(Math.max(...byDay));
+  return { n: w.n, vol: w.vol, users: w.u, sets: w.sets, recs: r.n, topDay: w.n ? top : -1 };
+}
+function weekText(st) {
+  return "📊 <b>Неделя в IronLog</b>\n\n" +
+    "🏋️ " + st.n + " " + plural(st.n, "тренировка", "тренировки", "тренировок") + " · " + st.users + " " + plural(st.users, "атлет", "атлета", "атлетов") + "\n" +
+    "💪 " + tons(st.vol) + " поднято за " + st.sets + " " + plural(st.sets, "подход", "подхода", "подходов") + "\n" +
+    (st.recs ? "🏆 " + st.recs + " " + plural(st.recs, "рекорд", "рекорда", "рекордов") + "\n" : "") +
+    (st.topDay >= 0 ? "📅 Самый активный день — " + WEEKDAYS[st.topDay] + "\n" : "") +
+    "\nНовая неделя — новые веса. Записывай тренировки в IronLog 👇";
+}
+function monthPostText(st, mr) {
+  return "🏁 <b>" + MONTHS[mr.m] + " в IronLog</b>\n\n" +
+    "🏋️ " + st.n + " " + plural(st.n, "тренировка", "тренировки", "тренировок") + " у " + st.users + " " + plural(st.users, "атлета", "атлетов", "атлетов") + "\n" +
+    "💪 " + tons(st.vol) + " поднято\n" + (st.recs ? "🏆 " + st.recs + " " + plural(st.recs, "рекорд", "рекорда", "рекордов") + "\n" : "") + "\nСпасибо всем, кто тренировался! Новый месяц — счёт с нуля.";
+}
+
 async function onUpdate(env, upd, origin) {
   const db = env.DB;
   if (upd.inline_query) { await onInline(env, upd.inline_query, origin); return; }
   const cq = upd.callback_query;
   if (cq) {
+    const cm = /^c([px]):([a-z0-9]{6,16})$/.exec(cq.data || "");
+    if (cm) {
+      const who = { id: cq.from.id, username: cq.from.username || null };
+      if (!isAdmin(env, who)) { await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Публикует только владелец" }); return; }
+      const key = "draft:" + cm[2], text = await kvGet(db, key);
+      let note = "Черновик не найден";
+      if (text && cm[1] === "x") { await kvDel(db, key); note = "Черновик удалён"; }
+      if (text && cm[1] === "p") { const r = await chPost(env, text); if (r.ok) { await kvDel(db, key); note = "Опубликовано в канале ✅"; } else note = r.why === "no_channel" ? "Канал не подключён: добавь меня админом в канал" : "Не получилось: " + r.why; }
+      await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: note });
+      if (cq.message && (!text || note !== "Черновик не найден")) await tg(env, "editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } });
+      return;
+    }
     const m = /^r:(\d):(\d+):(\d+)$/.exec(cq.data || "");
     if (!m) { await tg(env, "answerCallbackQuery", { callback_query_id: cq.id }); return; }
     const reactor = { id: cq.from.id, name: tgName(cq.from), username: cq.from.username || null };
@@ -691,6 +737,18 @@ async function onUpdate(env, upd, origin) {
     return;
   }
   const mcm = upd.my_chat_member;
+  if (mcm && mcm.chat.type === "channel") {
+    const st = mcm.new_chat_member && mcm.new_chat_member.status, who = { id: mcm.from.id, username: mcm.from.username || null };
+    const cur = await channelOf(db);
+    if (st === "administrator" && isAdmin(env, who)) {
+      await kvSet(db, "channel", JSON.stringify({ id: mcm.chat.id, title: mcm.chat.title || "", by: who.id }));
+      await send(env, who.id, "📢 Канал «" + esc(mcm.chat.title || "") + "» подключён.\n\nСам буду публиковать:\n• по понедельникам — итоги недели (общие цифры, без имён)\n• 1-го числа — итоги месяца\n\nСвой пост: напиши мне /post и текст — пришлю черновик с кнопкой «Опубликовать».", false);
+    } else if ((st === "left" || st === "kicked" || st === "member") && cur && cur.id === mcm.chat.id) {
+      await kvDel(db, "channel");
+      if (isAdmin(env, who)) await send(env, who.id, "Канал отключён: я больше не админ в «" + esc(mcm.chat.title || "") + "».", false);
+    }
+    return;
+  }
   if (mcm && mcm.chat.type !== "private") {
     const st = mcm.new_chat_member && mcm.new_chat_member.status;
     if (st === "left" || st === "kicked") await db.prepare("DELETE FROM team_chats WHERE chat_id = ?").bind(mcm.chat.id).run();
@@ -735,6 +793,21 @@ async function onUpdate(env, upd, origin) {
   if (cmd === "stats" && priv) {
     if (!isAdmin(env, me)) { await send(env, chatId, HELP); return; }
     await send(env, chatId, await statsText(db, now), false);
+    return;
+  }
+
+  if ((cmd === "post" || cmd === "channel") && priv) {
+    if (!isAdmin(env, me)) { await send(env, chatId, HELP); return; }
+    const ch = await channelOf(db);
+    if (cmd === "channel" || !arg) {
+      await send(env, chatId, ch ? "📢 Канал: «" + esc(ch.title) + "».\nАвтопосты: итоги недели по понедельникам и итоги месяца 1-го числа.\nСвой пост: /post текст" : "Канал не подключён. Создай канал, добавь меня администратором с правом публиковать — и он подключится сам.", false);
+      return;
+    }
+    const id = [...crypto.getRandomValues(new Uint8Array(8))].map(x => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join("");
+    const text = esc(arg).slice(0, 3800);
+    await kvSet(db, "draft:" + id, text);
+    await tg(env, "sendMessage", { chat_id: chatId, text: "📝 <b>Черновик для канала" + (ch ? " «" + esc(ch.title) + "»" : "") + "</b>\n\n" + text, parse_mode: "HTML", disable_web_page_preview: true,
+      reply_markup: { inline_keyboard: [[{ text: "📢 Опубликовать", callback_data: "cp:" + id }, { text: "✖ Удалить", callback_data: "cx:" + id }]] } });
     return;
   }
 
@@ -908,6 +981,23 @@ export async function runCron(env, now) {
       for (const id of [...t.users, ...t.chats]) await send(env, id, text);
     }
   }
+  // 3) канал: итоги недели по понедельникам и итоги месяца 1-го числа, в SUMMARY_HOUR по UTC+5
+  if (l.getUTCHours() === SUMMARY_HOUR && await channelOf(db)) {
+    if (l.getUTCDay() === 1) {
+      const to = Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate()) - DEF_TZ * 60000, from = to - 7 * 864e5;
+      if (await once(db, "chweek:" + new Date(to).toISOString().slice(0, 10))) {
+        const st = await allStats(db, from, to, DEF_TZ);
+        if (st.n) await chPost(env, weekText(st));
+      }
+    }
+    if (l.getUTCDate() === 1) {
+      const mr = monthRange(now, DEF_TZ, -1);
+      if (await once(db, "chmonth:" + mr.y + "-" + (mr.m + 1))) {
+        const st = await allStats(db, mr.from, mr.to, DEF_TZ);
+        if (st.n) await chPost(env, monthPostText(st, mr));
+      }
+    }
+  }
   // чистим журнал отправок старше 100 дней
   await db.prepare("DELETE FROM sent WHERE t < ?").bind(now - 100 * 864e5).run();
 }
@@ -921,9 +1011,15 @@ async function onInline(env, q, origin) {
   const tz = u && u.tz != null ? u.tz : DEF_TZ, mr = monthRange(now, tz);
   const results = [];
   const kb = { inline_keyboard: [[{ text: "Открыть IronLog", url: APP_LINK }]] };
-  const { results: cards } = await db.prepare("SELECT id, t, n, vol, recs, dur FROM cards WHERE user_id = ? ORDER BY t DESC LIMIT 3").bind(uid).all();
+  const { results: cards } = await db.prepare("SELECT id, t, n, vol, recs, dur FROM cards WHERE user_id = ? ORDER BY created DESC LIMIT 3").bind(uid).all();
   cards.forEach((c, i) => {
     const link = origin + "/card/" + c.id + ".jpg";
+    if (/^Итог/.test(c.n || "")) {
+      results.push({ type: "photo", id: "card" + c.id, photo_url: link, thumbnail_url: link, photo_width: 1080, photo_height: 1920,
+        title: c.n, description: tons(c.vol || 0) + (c.recs ? " · " + c.recs + " " + plural(c.recs, "рекорд", "рекорда", "рекордов") : ""),
+        caption: "📅 <b>" + esc(c.n) + "</b> · " + tons(c.vol || 0) + (c.recs ? " · 🏆 " + c.recs + " " + plural(c.recs, "рекорд", "рекорда", "рекордов") : ""), parse_mode: "HTML", reply_markup: kb });
+      return;
+    }
     results.push({ type: "photo", id: "card" + c.id, photo_url: link, thumbnail_url: link, photo_width: 1080, photo_height: 1920,
       title: (i ? "" : "Последняя тренировка · ") + (c.n || "Тренировка"), description: dayLabel(c.t, tz, now) + " · " + tons(c.vol || 0),
       caption: "💪 <b>" + esc(c.n || "Тренировка") + "</b> · " + tons(c.vol || 0) + (c.dur ? " · " + c.dur + " мин" : "") + (c.recs ? " · 🏆 " + c.recs + " " + plural(c.recs, "рекорд", "рекорда", "рекордов") : ""),

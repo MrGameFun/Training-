@@ -1280,6 +1280,10 @@ body.tg .fr-back:not(.lv-back){display:none}
 .sg-n .tr{color:var(--ink);font-weight:600}
 .sg-detail{padding:6px 0 12px;border-bottom:1px solid var(--line)}
 .sg-more{width:100%;padding:12px 0 4px;color:var(--acc-fg);font-weight:600}
+.mo-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.mo-nav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px}
+.mo-nav button:disabled{opacity:.35}
+.mo-pv{width:100%;max-height:58vh;object-fit:contain;border-radius:14px;background:#000;display:block}
 .ph-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .ph-lock{font-size:18px;opacity:.7}
 .ph-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
@@ -1681,6 +1685,7 @@ body.tg .fr-back:not(.lv-back){display:none}
     <div class="pg-p" data-p="ist">
     <div class="pg-sum" id="pg-sum"></div>
     <p class="hint" id="st-hint" hidden>Тоннаж и рекорды считаются только по подходам с введённым весом и повторами.</p>
+    <button class="lib-entry" id="mo-open" type="button"><span class="le-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M8 17h2"/></svg></span><span class="le-t"><b>Итог месяца</b><span>Картинка для чата команды и сторис</span></span><span aria-hidden="true">›</span></button>
     <div id="history-list"></div>
     </div>
 
@@ -1803,6 +1808,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 
 <div class="sx-sheet" id="sx-sheet" hidden><div class="sx-card" id="sx-body"></div></div>
 <div class="sx-sheet" id="cat-sheet" hidden><div class="sx-card" id="cat-body"></div></div>
+<div class="sx-sheet" id="mo-sheet" hidden><div class="sx-card" id="mo-body"></div></div>
 <div class="sx-sheet" id="ph-sheet" hidden><div class="sx-card" id="ph-body"></div></div>
 <div class="sx-sheet" id="away-sheet" hidden><div class="sx-card" id="away-body"></div></div>
 
@@ -5596,11 +5602,7 @@ function cardDraw(entry, recs) {
   g.restore();
   // logo: weight plate + IRONLOG
   const lx = 110, ly = 170;
-  g.fillStyle = "#1C221F"; g.beginPath(); g.arc(lx, ly, 52, 0, 7); g.fill();
-  g.lineWidth = 12; g.strokeStyle = "#0E1210"; g.beginPath(); g.arc(lx, ly, 37, 0, 7); g.stroke();
-  g.strokeStyle = acc; g.lineCap = "round"; g.beginPath(); g.arc(lx, ly, 37, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.45); g.stroke();
-  g.fillStyle = "#AEB7B2"; g.beginPath(); g.arc(lx, ly, 18, 0, 7); g.fill();
-  g.fillStyle = "#0A0D0B"; g.beginPath(); g.arc(lx, ly, 8, 0, 7); g.fill();
+  hexLogo(g, lx, ly, 56, acc);
   g.textBaseline = "middle"; g.font = F(900, 54); g.fillStyle = "#fff"; g.fillText("IRON", 186, ly);
   g.fillStyle = acc; g.fillText("LOG", 186 + g.measureText("IRON").width, ly);
   // date + workout name
@@ -5651,6 +5653,16 @@ function cardDraw(entry, recs) {
   g.textAlign = "left";
   return c;
 }
+// IronLog hexagon logo on a canvas: centre (cx, cy), radius R, coloured by the accent
+function hexLogo(g, cx, cy, R, acc) {
+  const P = (a, r) => [cx + Math.cos(a) * R * r, cy + Math.sin(a) * R * r], ang = i => -Math.PI / 2 + i * Math.PI / 3;
+  const poly = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+  g.fillStyle = acc; poly([0, 1, 2, 3, 4, 5].map(i => P(ang(i), 1)));
+  const shade = ["rgba(255,255,255,.45)", "rgba(255,255,255,.22)", "rgba(0,0,0,.2)", "rgba(0,0,0,.45)", "rgba(0,0,0,.32)", "rgba(255,255,255,.14)"];
+  for (let i = 0; i < 6; i++) { g.fillStyle = shade[i]; poly([P(ang(i), 1), P(ang(i + 1), 1), P(ang(i + 1), 0.75), P(ang(i), 0.75)]); }
+  const u = R / 40; g.fillStyle = "#0E1110";
+  [[-15, -13, 9, 26], [-2, -13, 9, 26], [-2, 6, 17, 7]].forEach(r => { rr(g, cx + r[0] * u, cy + r[1] * u, r[2] * u, r[3] * u, 1.5 * u); g.fill(); });
+}
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
 const CARD = { url: null, blob: null, busy: false, for: null };
@@ -5692,6 +5704,128 @@ async function cardSave() {
   if (TG && TG.app && TG.app.downloadFile && CARD.url) { try { TG.app.downloadFile({ url: CARD.url, file_name: "ironlog.jpg" }); return; } catch (e) {} }
   const a = document.createElement("a"); a.href = URL.createObjectURL(CARD.blob); a.download = "ironlog.jpg"; a.click();
 }
+
+// ---------- Month summary: a 1080×1920 picture for the team chat and stories ----------
+const MONTHS_P = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
+function monthStats(y, m) {
+  const from = new Date(y, m, 1).getTime(), to = new Date(y, m + 1, 1).getTime();
+  const hs = S.h.filter(h => { const t = new Date(h.t).getTime(); return t >= from && t < to; });
+  let vol = 0, sets = 0, mins = 0, prs = 0;
+  const days = new Set();
+  hs.forEach(h => { days.add(new Date(h.t).getDate()); mins += +h.dur || 0; prs += prOf(h); h.e.forEach(x => x[1].forEach(t => { if (t[2]) { sets++; vol += setVol(x[0], t[0], t[1]); } })); });
+  const ss = strengthSeries(), gain = [];
+  Object.keys(ss).forEach(n => {
+    const before = ss[n].filter(p => p.d.getTime() < from), inM = ss[n].filter(p => p.d.getTime() >= from && p.d.getTime() < to);
+    if (!before.length || !inM.length) return;
+    const b0 = Math.max(...before.map(p => p.e)), b1 = Math.max(...inM.map(p => p.e));
+    if (b1 - b0 >= 1) gain.push({ n, d: b1 - b0, e: b1 });
+  });
+  gain.sort((a, b) => b.d - a.d);
+  let wt = null;
+  try { const ser = wtSeries().filter(p => p.date.getTime() >= from && p.date.getTime() < to); if (ser.length >= 2) wt = { a: ser[0].tr, b: ser[ser.length - 1].tr }; else if (ser.length) wt = { b: ser[0].kg }; } catch (e) {}
+  return { y, m, n: hs.length, vol, sets, mins, prs, days, gain: gain.slice(0, 3), wt };
+}
+function monthDraw(st) {
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), acc = CARD_ACC[styleOf() !== "std" ? styleOf() : S.accent || "green"] || CARD_ACC.green;
+  const F = (w, px) => w + " " + px + "px " + CARD_FONT;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0E1411"); bg.addColorStop(1, "#060807");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W * 0.85, 240, 0, W * 0.85, 240, 900); glow.addColorStop(0, acc + "55"); glow.addColorStop(1, acc + "00");
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  hexLogo(g, 110, 170, 56, acc);
+  g.textBaseline = "middle"; g.font = F(900, 54); g.fillStyle = "#fff"; g.fillText("IRON", 186, 170);
+  g.fillStyle = acc; g.fillText("LOG", 186 + g.measureText("IRON").width, 170);
+  g.textBaseline = "alphabetic";
+  g.font = F(600, 40); g.fillStyle = "#9CA3AF"; g.fillText("Итог месяца", 80, 350);
+  g.font = F(900, 120); g.fillStyle = "#fff"; g.fillText(MONTHS[st.m] + " " + st.y, 76, 470);
+  // tiles
+  const tiles = [[String(st.n), plural(st.n, "тренировка", "тренировки", "тренировок")], [st.vol >= 1000 ? fmtKg(Math.round(st.vol / 100) / 10) + " т" : Math.round(st.vol) + " кг", "поднято"], [st.mins ? Math.round(st.mins / 6) / 10 + " ч" : "—", "в зале"], [String(st.prs), plural(st.prs, "рекорд", "рекорда", "рекордов")]];
+  const tw = (W - 160 - 24) / 2;
+  tiles.forEach((t, i) => {
+    const x = 80 + (i % 2) * (tw + 24), y = 530 + Math.floor(i / 2) * 204;
+    g.fillStyle = "rgba(255,255,255,0.06)"; rr(g, x, y, tw, 184, 32); g.fill();
+    g.font = F(900, 80); g.fillStyle = i === 3 && st.prs ? "#FBBF24" : "#fff"; g.fillText(t[0], x + 36, y + 102);
+    g.font = F(600, 34); g.fillStyle = "#9CA3AF"; g.fillText(t[1], x + 36, y + 152);
+  });
+  // calendar of the month: a dot for every day, filled on gym days
+  let y = 1000;
+  g.font = F(800, 36); g.fillStyle = "#9CA3AF"; g.fillText("ДНИ В ЗАЛЕ", 80, y); y += 36;
+  const nd = new Date(st.y, st.m + 1, 0).getDate(), off = (new Date(st.y, st.m, 1).getDay() + 6) % 7, cw = (W - 160) / 7;
+  for (let d = 1; d <= nd; d++) {
+    const k = off + d - 1, cx = 80 + (k % 7) * cw + cw / 2, cy = y + 36 + Math.floor(k / 7) * 64;
+    g.fillStyle = st.days.has(d) ? acc : "rgba(255,255,255,0.08)"; g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.fill();
+    g.font = F(700, 24); g.textAlign = "center"; g.fillStyle = st.days.has(d) ? "#0B1A10" : "#6B7280"; g.fillText(String(d), cx, cy + 8); g.textAlign = "left";
+  }
+  y += 36 + Math.ceil((off + nd) / 7) * 64 + 20;
+  // strength growth or weight
+  if (st.gain.length) {
+    g.font = F(800, 36); g.fillStyle = "#9CA3AF"; g.fillText("РОСТ СИЛЫ · 1ПМ", 80, y); y += 24;
+    st.gain.forEach(r => {
+      if (y + 104 > H - 200) return;
+      g.fillStyle = "rgba(255,255,255,0.06)"; rr(g, 80, y, W - 160, 104, 26); g.fill();
+      const v = "+" + fmtKg(Math.round(r.d)) + " кг";
+      g.font = F(800, 42); const vw = g.measureText(v).width;
+      g.font = F(700, 38); g.fillStyle = "#fff"; let nm = r.n;
+      while (g.measureText(nm + "…").width > W - 232 - vw - 30 && nm.length > 4) nm = nm.slice(0, -1);
+      if (nm !== r.n) nm = nm.trim() + "…";
+      g.fillText(nm, 116, y + 66);
+      g.textAlign = "right"; g.font = F(800, 42); g.fillStyle = acc; g.fillText(v, W - 116, y + 66); g.textAlign = "left";
+      y += 120;
+    });
+  }
+  if (st.wt && st.wt.a != null && y + 60 < H - 200) {
+    const d = st.wt.b - st.wt.a;
+    g.font = F(700, 40); g.fillStyle = "#fff";
+    g.fillText("Вес: " + fmtKg(Math.round(st.wt.a * 10) / 10) + " → " + fmtKg(Math.round(st.wt.b * 10) / 10) + " кг", 80, y + 50);
+    g.textAlign = "right"; g.fillStyle = acc; g.fillText(signed(Math.round(d * 10) / 10) + " кг", W - 80, y + 50); g.textAlign = "left";
+  }
+  g.fillStyle = "#9CA3AF"; g.font = F(600, 36); g.textAlign = "center";
+g.fillText("Записываю тренировки в IronLog", W / 2, H - 120);
+  g.fillStyle = acc; g.font = F(800, 40); g.fillText("t.me/IronGymLog_bot", W / 2, H - 64);
+  g.textAlign = "left";
+  return c;
+}
+const MO = { y: 0, m: 0, blob: null, url: null, key: "" };
+function moMonths() {
+  const now = new Date(), first = S.h.length ? new Date(Math.min(...S.h.map(h => new Date(h.t).getTime()).filter(isFinite))) : now, out = [];
+  for (let d = new Date(now.getFullYear(), now.getMonth(), 1); d >= new Date(first.getFullYear(), first.getMonth(), 1); d.setMonth(d.getMonth() - 1)) out.push([d.getFullYear(), d.getMonth()]);
+  return out;
+}
+async function moOpen(y, m) {
+  const ms = moMonths();
+  if (y === undefined) { const n = new Date(); [y, m] = n.getDate() <= 7 && ms.length > 1 ? ms[1] : ms[0]; }
+  MO.y = y; MO.m = m; MO.blob = null; MO.url = null; const key = MO.key = y + "-" + m;
+  const i = ms.findIndex(x => x[0] === y && x[1] === m), st = monthStats(y, m);
+  const c = monthDraw(st), a = TG && TG.app;
+  $("mo-body").innerHTML = '<div class="mo-nav"><button type="button" id="mo-prev" aria-label="Прошлый месяц"' + (i >= ms.length - 1 ? " disabled" : "") + '>‹</button><div class="sx-h" style="margin:0">' + MONTHS[m] + ' ' + y + '</div><button type="button" id="mo-next" aria-label="Следующий месяц"' + (i <= 0 ? " disabled" : "") + '>›</button></div>' +
+    '<img class="mo-pv" alt="Итог месяца: картинка" src="' + c.toDataURL("image/jpeg", 0.72) + '">' +
+    '<p class="hint" id="mo-msg" style="margin:8px 0 0">' + (st.n ? "В " + MONTHS_P[m] + " — " + st.n + " " + plural(st.n, "тренировка", "тренировки", "тренировок") + "." : "В этом месяце тренировок ещё нет.") + '</p>' +
+    '<div class="sx-acts"><button class="btn" id="mo-x" type="button">Закрыть</button><button class="btn" id="mo-save" type="button">Сохранить</button>' +
+    '<button class="btn" id="mo-send" type="button" hidden>В чат</button><button class="btn pri" id="mo-story" type="button" hidden>Сторис</button></div>';
+  $("mo-sheet").hidden = false;
+  $("mo-x").onclick = () => { $("mo-sheet").hidden = true; };
+  $("mo-prev").onclick = () => { const p = ms[i + 1]; if (p) moOpen(p[0], p[1]); };
+  $("mo-next").onclick = () => { const p = ms[i - 1]; if (p) moOpen(p[0], p[1]); };
+  MO.blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
+  $("mo-save").onclick = async () => {
+    const f = new File([MO.blob], "ironlog-" + y + "-" + String(m + 1).padStart(2, "0") + ".jpg", { type: "image/jpeg" });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { return; }
+    if (a && a.downloadFile && MO.url) { try { a.downloadFile({ url: MO.url, file_name: f.name }); return; } catch (e) {} }
+    const l = document.createElement("a"); l.href = URL.createObjectURL(f); l.download = f.name; l.click();
+  };
+  if (!st.n || !(typeof frOn === "function" && frOn())) return;
+  try {
+    const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(MO.blob); });
+    const j = await frCall("/card", { jpg: b64, t: new Date(y, m, 1, 12).getTime(), n: "Итог: " + MONTHS[m] + " " + y, vol: Math.round(st.vol), recs: st.prs, dur: Math.round(st.mins) });
+    if (MO.key !== key) return;
+    MO.url = j.url;
+    if (a && a.switchInlineQuery) { $("mo-send").hidden = false; $("mo-send").onclick = () => { try { a.switchInlineQuery("", ["users", "groups", "channels"]); } catch (e) {} }; }
+    if (a && a.shareToStory && a.isVersionAtLeast && a.isVersionAtLeast("7.8")) { $("mo-story").hidden = false; $("mo-story").onclick = () => { try { a.shareToStory(MO.url, { text: "Мой " + MONTHS[m].toLowerCase() + " в IronLog 💪", widget_link: { url: BOT_LINK, name: "IronLog" } }); } catch (e) { $("mo-msg").textContent = "Не получилось открыть сторис: обнови Telegram."; } }; }
+  } catch (e) {}
+}
+$("mo-open").onclick = () => moOpen();
+$("mo-sheet").onclick = e => { if (e.target.id === "mo-sheet") $("mo-sheet").hidden = true; };
 
 // ---------- Joint workout: partners see each other's sets live ----------
 const SX = { s: null, timer: 0, pushT: 0, seen: {}, sheet: false };
