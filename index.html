@@ -5974,7 +5974,7 @@ const CARD = { url: null, blob: null, busy: false, for: null };
 async function cardPrepare(entry, recs) {
   if (CARD.for === entry.t) return;
   CARD.for = entry.t; CARD.url = null; CARD.blob = null;
-  const c = cardDraw(entry, recs);
+  const bgi = await boardAssets(), c = bgi ? boardWorkout(entry, recs, bgi) : cardDraw(entry, recs);
   const pv = $("dn-card-pv");
   if (pv) { pv.src = c.toDataURL("image/jpeg", 0.7); pv.hidden = false; }
   CARD.blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
@@ -6008,6 +6008,128 @@ async function cardSave() {
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { return; }
   if (TG && TG.app && TG.app.downloadFile && CARD.url) { try { TG.app.downloadFile({ url: CARD.url, file_name: "ironlog.jpg" }); return; } catch (e) {} }
   const a = document.createElement("a"); a.href = URL.createObjectURL(CARD.blob); a.download = "ironlog.jpg"; a.click();
+}
+
+
+// ---------- share cards on the chalkboard: the gym wall photo as background, numbers written in chalk ----------
+let BOARD_A = null;
+function boardAssets() {
+  if (!BOARD_A) BOARD_A = Promise.all([
+    new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = "img/board-story.jpg"; }),
+    document.fonts ? Promise.all([document.fonts.load('700 80px "IL Oswald"', "ДЕКАБРЬ IRON 0123"), document.fonts.load('500 40px "IL Caveat"', "итог месяца IronLog 0123")]).catch(() => null) : null
+  ]).then(r => r[0]).catch(() => { BOARD_A = null; return null; });
+  return BOARD_A;
+}
+// the dark board inside the photo (1080×1920): content lives in this box
+const BRD = { x: 162, y: 300, r: 936, b: 1440 };
+const CHALK = "#EEE9DC", CHALK2 = "rgba(238,233,220,.62)", CHALK_REC = "#F6D36B";
+function boardBase(img, acc) {
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0, W, H);
+  g.shadowColor = "rgba(255,255,255,.22)"; g.shadowBlur = 3;
+  hexLogo(g, BRD.x + 30, BRD.y + 30, 30, acc);
+  g.textBaseline = "middle"; g.font = '700 44px "IL Oswald",' + CARD_FONT; g.fillStyle = CHALK; g.fillText("IRON", BRD.x + 76, BRD.y + 32);
+  g.fillStyle = acc; g.fillText("LOG", BRD.x + 76 + g.measureText("IRON").width, BRD.y + 32);
+  g.textBaseline = "alphabetic";
+  // footer on the floor under the board
+  g.save(); g.shadowColor = "rgba(0,0,0,.85)"; g.shadowBlur = 10;
+  g.textAlign = "center"; g.fillStyle = CHALK; g.font = '500 42px "IL Caveat",' + CARD_FONT; g.fillText("записываю тренировки в IronLog", W / 2, 1838);
+  g.fillStyle = acc; g.font = '600 38px "IL Oswald",' + CARD_FONT; g.fillText("t.me/IronGymLog_bot", W / 2, 1888);
+  g.restore(); g.textAlign = "left";
+  return { c, g };
+}
+const OS = (w, px) => w + ' ' + px + 'px "IL Oswald",' + CARD_FONT, CV = (px) => '500 ' + px + 'px "IL Caveat",' + CARD_FONT;
+function chalkBox(g, x, y, w, h) {
+  g.save(); g.shadowBlur = 0; g.strokeStyle = "rgba(238,233,220,.38)"; g.lineWidth = 3; g.setLineDash([14, 9]);
+  g.beginPath(); g.moveTo(x + 2, y); g.lineTo(x + w, y + 3); g.lineTo(x + w - 2, y + h); g.lineTo(x, y + h - 2); g.closePath(); g.stroke(); g.restore();
+}
+function chalkRule(g, y) { g.save(); g.shadowBlur = 0; g.strokeStyle = "rgba(238,233,220,.22)"; g.lineWidth = 2; g.setLineDash([10, 10]); g.beginPath(); g.moveTo(BRD.x, y); g.lineTo(BRD.r, y + 2); g.stroke(); g.restore(); }
+function fitText(g, t, max) { let s = t; while (g.measureText(s + "…").width > max && s.length > 4) s = s.slice(0, -1); return s === t ? t : s.trim() + "…"; }
+function boardRows(g, list, y, maxY) {
+  list.forEach(r => {
+    if (y + 56 > maxY) return;
+    g.font = OS(600, 40); const vw = g.measureText(r.v).width;
+    g.font = OS(600, 34); const dw = r.d ? g.measureText(r.d).width + 22 : 0;
+    g.font = CV(44); g.fillStyle = CHALK; g.fillText(fitText(g, r.n, BRD.r - BRD.x - vw - dw - 30), BRD.x, y + 40);
+    g.textAlign = "right"; g.font = OS(600, 40); g.fillStyle = CHALK; g.fillText(r.v, BRD.r - dw, y + 40);
+    if (r.d) { g.font = OS(600, 34); g.fillStyle = r.dc || CHALK_REC; g.fillText(r.d, BRD.r, y + 40); }
+    g.textAlign = "left"; chalkRule(g, y + 60); y += 74;
+  });
+  return y;
+}
+function boardWorkout(entry, recs, img) {
+  const acc = CARD_ACC[styleOf() !== "std" ? styleOf() : S.accent || "green"] || CARD_ACC.green, st = cardStats(entry);
+  const { c, g } = boardBase(img, acc);
+  let y = BRD.y + 130;
+  const d = new Date(entry.t);
+  g.font = CV(48); g.fillStyle = CHALK2; g.fillText(d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }), BRD.x, y);
+  const [nm1, nm2] = nameParts(entry.n || "Тренировка");
+  y += 84; g.font = OS(700, 70); g.fillStyle = CHALK;
+  const words = String(nm1).toUpperCase().split(" "); let line = "", n = 0;
+  words.forEach(w => { const t = line ? line + " " + w : w; if (g.measureText(t).width > BRD.r - BRD.x && line && n < 1) { g.fillText(line, BRD.x, y); y += 76; line = w; n++; } else line = t; });
+  g.fillText(fitText(g, line, BRD.r - BRD.x), BRD.x, y);
+  if (nm2) { y += 58; g.font = CV(52); g.fillStyle = CHALK2; g.fillText(fitText(g, nm2, BRD.r - BRD.x), BRD.x, y); y -= 20; }
+  // big tonnage
+  y += 236;
+  const big = st.vol >= 1000 ? fmtKg(Math.round(st.vol / 100) / 10) : String(Math.round(st.vol));
+  g.font = OS(700, 230); g.fillStyle = CHALK; g.fillText(big, BRD.x - 6, y);
+  const bw = g.measureText(big).width; g.font = CV(110); g.fillStyle = acc; g.fillText(st.vol >= 1000 ? "т" : "кг", BRD.x + bw + 18, y);
+  g.font = CV(46); g.fillStyle = CHALK2; g.fillText("подняли за тренировку", BRD.x, y + 62);
+  // tiles
+  y += 110;
+  const tiles = [[st.dn + "/" + st.tot, "подходов"], [entry.dur ? entry.dur + " мин" : "—", "в зале"], [String(recs.length), plural(recs.length, "рекорд", "рекорда", "рекордов")]];
+  const tw = (BRD.r - BRD.x - 36) / 3;
+  tiles.forEach((t, i) => {
+    const x = BRD.x + i * (tw + 18); chalkBox(g, x, y, tw, 150);
+    g.font = OS(600, 62); g.fillStyle = i === 2 && recs.length ? CHALK_REC : CHALK; g.fillText(t[0], x + 24, y + 80);
+    g.font = CV(40); g.fillStyle = CHALK2; g.fillText(t[1], x + 24, y + 126);
+  });
+  // records or best sets
+  y += 230;
+  g.font = OS(600, 32); g.fillStyle = recs.length ? CHALK_REC : CHALK2;
+  g.fillText(recs.length ? "НОВЫЕ РЕКОРДЫ" : "ЛУЧШИЕ ПОДХОДЫ", BRD.x, y); chalkRule(g, y + 22); y += 22;
+  const list = recs.length ? recs.map(r => ({ n: r.n, v: fmtKg(r.w) + " × " + r.r, d: r.d.replace(" повт.", " пт").replace("новый 1ПМ", "1ПМ ↑") })) : st.best.map(b => ({ n: b.n, v: fmtKg(b.w) + " × " + b.r }));
+  boardRows(g, list, y, BRD.b);
+  return c;
+}
+function boardMonth(st, img) {
+  const acc = CARD_ACC[styleOf() !== "std" ? styleOf() : S.accent || "green"] || CARD_ACC.green;
+  const { c, g } = boardBase(img, acc);
+  let y = BRD.y + 136;
+  g.font = CV(52); g.fillStyle = CHALK2; g.fillText("итог месяца", BRD.x, y);
+  y += 104; g.font = OS(700, 104); g.fillStyle = CHALK; g.fillText((MONTHS[st.m] + " " + st.y).toUpperCase(), BRD.x - 4, y);
+  // 2×2 tiles
+  y += 44;
+  const tiles = [[String(st.n), plural(st.n, "тренировка", "тренировки", "тренировок")], [st.vol >= 1000 ? fmtKg(Math.round(st.vol / 100) / 10) + " т" : Math.round(st.vol) + " кг", "поднято"], [st.mins ? Math.round(st.mins / 6) / 10 + " ч" : "—", "в зале"], [String(st.prs), plural(st.prs, "рекорд", "рекорда", "рекордов")]];
+  const tw = (BRD.r - BRD.x - 18) / 2;
+  tiles.forEach((t, i) => {
+    const x = BRD.x + (i % 2) * (tw + 18), yy = y + Math.floor(i / 2) * 146; chalkBox(g, x, yy, tw, 130);
+    g.font = OS(600, 64); g.fillStyle = i === 3 && st.prs ? CHALK_REC : CHALK; g.fillText(t[0], x + 24, yy + 74);
+    g.font = CV(38); g.fillStyle = CHALK2; g.fillText(t[1], x + 24, yy + 114);
+  });
+  // calendar of the month
+  y += 146 * 2 + 40;
+  g.font = OS(600, 30); g.fillStyle = CHALK2; g.fillText("ДНИ В ЗАЛЕ", BRD.x, y); y += 20;
+  const nd = new Date(st.y, st.m + 1, 0).getDate(), off = (new Date(st.y, st.m, 1).getDay() + 6) % 7, cw = (BRD.r - BRD.x) / 7, rh = 50;
+  g.textAlign = "center";
+  for (let dd = 1; dd <= nd; dd++) {
+    const k = off + dd - 1, cx = BRD.x + (k % 7) * cw + cw / 2, cy = y + 30 + Math.floor(k / 7) * rh, on = st.days.has(dd);
+    g.save(); g.shadowBlur = 0; g.beginPath(); g.arc(cx, cy, 21, 0, 7);
+    if (on) { g.fillStyle = acc; g.globalAlpha = 0.9; g.fill(); } else { g.strokeStyle = "rgba(238,233,220,.25)"; g.lineWidth = 2; g.stroke(); }
+    g.restore();
+    g.font = OS(600, 22); g.fillStyle = on ? "#11160F" : "rgba(238,233,220,.5)"; g.fillText(String(dd), cx, cy + 8);
+  }
+  g.textAlign = "left";
+  y += 30 + Math.ceil((off + nd) / 7) * rh;
+  // strength growth, then weight
+  const list = st.gain.map(r => ({ n: r.n, v: "1ПМ " + fmtKg(Math.round(r.e)), d: "+" + fmtKg(Math.round(r.d)) + " кг", dc: acc }));
+  if (st.wt && st.wt.a != null) list.push({ n: "Вес тела", v: fmtKg(Math.round(st.wt.a * 10) / 10) + " → " + fmtKg(Math.round(st.wt.b * 10) / 10), d: signed(Math.round((st.wt.b - st.wt.a) * 10) / 10) + " кг", dc: acc });
+  if (list.length && y + 110 < BRD.b + 40) {
+    g.font = OS(600, 30); g.fillStyle = CHALK2; g.fillText(st.gain.length ? "РОСТ СИЛЫ" : "ТЕЛО", BRD.x, y + 24); chalkRule(g, y + 44);
+    boardRows(g, list, y + 44, BRD.b + 40);
+  }
+  return c;
 }
 
 // ---------- Month summary: a 1080×1920 picture for the team chat and stories ----------
@@ -6102,7 +6224,8 @@ async function moOpen(y, m) {
   if (y === undefined) { const n = new Date(); [y, m] = n.getDate() <= 7 && ms.length > 1 ? ms[1] : ms[0]; }
   MO.y = y; MO.m = m; MO.blob = null; MO.url = null; const key = MO.key = y + "-" + m;
   const i = ms.findIndex(x => x[0] === y && x[1] === m), st = monthStats(y, m);
-  const c = monthDraw(st), a = TG && TG.app;
+  const bgi = await boardAssets(); if (MO.key !== key) return;
+  const c = bgi ? boardMonth(st, bgi) : monthDraw(st), a = TG && TG.app;
   $("mo-body").innerHTML = '<div class="mo-nav"><button type="button" id="mo-prev" aria-label="Прошлый месяц"' + (i >= ms.length - 1 ? " disabled" : "") + '>‹</button><div class="sx-h" style="margin:0">' + MONTHS[m] + ' ' + y + '</div><button type="button" id="mo-next" aria-label="Следующий месяц"' + (i <= 0 ? " disabled" : "") + '>›</button></div>' +
     '<img class="mo-pv" alt="Итог месяца: картинка" src="' + c.toDataURL("image/jpeg", 0.72) + '">' +
     '<p class="hint" id="mo-msg" style="margin:8px 0 0">' + (st.n ? "В " + MONTHS_P[m] + " — " + st.n + " " + plural(st.n, "тренировка", "тренировки", "тренировок") + "." : "В этом месяце тренировок ещё нет.") + '</p>' +
