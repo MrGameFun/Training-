@@ -157,7 +157,7 @@ button { cursor: pointer; border: none; background: none; }
 /* Today block */
 .today {
   background: var(--acc);
-  color: #fff;
+  color: var(--on);
   border-radius: var(--radius);
   padding: 18px;
   margin-bottom: 20px;
@@ -213,7 +213,7 @@ button { cursor: pointer; border: none; background: none; }
 }
 .week-dot.done {
   background: var(--acc);
-  color: #fff;
+  color: var(--on);
 }
 .week-dot.today {
   box-shadow: 0 0 0 2px var(--acc-fg);
@@ -371,7 +371,7 @@ button { cursor: pointer; border: none; background: none; }
 .chk.on {
   background: var(--acc);
   border-color: var(--acc);
-  color: #fff;
+  color: var(--on);
 }
 
 /* Action buttons */
@@ -393,7 +393,7 @@ button { cursor: pointer; border: none; background: none; }
 .btn.pri {
   background: var(--acc);
   border-color: var(--acc);
-  color: #fff;
+  color: var(--on);
 }
 .btn:disabled { opacity: .4; }
 .btn-sm {
@@ -542,7 +542,7 @@ button { cursor: pointer; border: none; background: none; }
   width: calc(100% - 32px);
   max-width: 448px;
   background: var(--acc);
-  color: #fff;
+  color: var(--on);
   border-radius: 16px;
   padding: 12px 16px;
   display: flex;
@@ -555,7 +555,7 @@ button { cursor: pointer; border: none; background: none; }
 .rest-bar .btns { display: flex; gap: 8px; }
 .rest-bar button {
   background: rgba(255,255,255,.22);
-  color: #fff;
+  color: var(--on);
   padding: 8px 12px;
   border-radius: 10px;
   font-size: 13px;
@@ -580,7 +580,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 }
 .pf-chips{display:flex;gap:8px;margin-bottom:14px}
 .pf-chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:6px 12px;border-radius:999px;font-weight: 600; font-size: 13px;font-family:inherit;cursor:pointer}
-.pf-chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.pf-chip.on{background:var(--acc);border-color:var(--acc);color: var(--on)}
 .pf-sel{width:100%;padding:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font-weight: 600; font-size: 14px;font-family:inherit;margin-bottom:10px}
 .mf-wrap{display:flex;gap:16px;align-items:center}
 .mf-wrap svg{flex:none;width:130px;height:130px;color:var(--ink)}
@@ -661,7 +661,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .set-row .chk svg { opacity: .45; }
 .set-row.cur .chk { border-color: var(--acc-fg); color: var(--acc-fg); }
 .set-row.cur .chk svg { opacity: .9; }
-.set-row .chk.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.set-row .chk.on { background: var(--acc); border-color: var(--acc); color: var(--on); }
 .set-row .chk.on svg { opacity: 1; }
 .set-row .stp { display: flex; gap: 6px; }
 .set-row .stp button { flex: 1; min-width: 0; padding: 9px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer; }
@@ -765,7 +765,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .today2 .pv { margin: 10px 0 0; font-size: 13px; }
 .today2 .pv div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
 .today2 .pv span:last-child { color: var(--mute); text-align: right; }
-.td-start { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--acc); color: #fff; border: 0; border-radius: 999px; padding: 6px 6px 6px 18px; font-family: inherit; font-weight: 700; font-size: 16px; cursor: pointer; min-height: 52px; }
+.td-start { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--acc); color: var(--on); border: 0; border-radius: 999px; padding: 6px 6px 6px 18px; font-family: inherit; font-weight: 700; font-size: 16px; cursor: pointer; min-height: 52px; }
 .td-start > svg { width: 20px; height: 20px; flex: none; }
 .td-start span { flex: 1; text-align: left; }
 .td-arrow { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; flex: none; }
@@ -776,7 +776,7 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .sec-right { font-size: 14px; color: var(--mute); font-weight: 600; }
 .link { background: transparent; border: 0; color: var(--acc-fg); font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer; padding: 6px 0; }
 .week-dot { width: 40px; height: 40px; }
-.week-dot.done { background: var(--acc); border-color: var(--acc); color: #fff; }
+.week-dot.done { background: var(--acc); border-color: var(--acc); color: var(--on); }
 .wt2-row { display: flex; align-items: center; gap: 12px; }
 .wt2-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--acc-soft); color: var(--acc-fg); display: flex; align-items: center; justify-content: center; }
 .wt2-ic svg { width: 24px; height: 24px; }
@@ -870,7 +870,7 @@ body.resting #view-active{padding-bottom:96px}
 .cs-c.rest{background:var(--bg);border:1px solid var(--line)}
 .cs-c.gym{border:2px dashed var(--acc-fg);color:var(--acc-fg)}
 .cs-c.gym.miss{border-color:var(--line);color:var(--mute)}
-.cs-c.done{background:var(--acc);border:0;color:#fff;opacity:1}
+.cs-c.done{background:var(--acc);border:0;color: var(--on);opacity:1}
 .cs-c.now{outline:2px solid var(--ink);outline-offset:2px}
 .cs-foot{margin-top:10px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .cs-foot svg{width:14px;height:14px}
@@ -897,7 +897,7 @@ body.resting #view-active{padding-bottom:96px}
 .mc-e{pointer-events:none}
 .mc-work{background:color-mix(in srgb,var(--mute) 12%,transparent);color:var(--mute)}
 .mc-plan{border-color:var(--acc-fg);color:var(--acc-fg)}
-.mc-done{background:var(--acc);color:#fff}
+.mc-done{background:var(--acc);color: var(--on)}
 .mc-done b{font-weight:800}
 .mc-away{background:repeating-linear-gradient(135deg,color-mix(in srgb,#f59e0b 22%,transparent) 0 5px,transparent 5px 10px);color:#f59e0b}
 .mc-miss{border-color:color-mix(in srgb,#ef4444 55%,transparent);border-style:dashed;color:var(--mute)}
@@ -911,7 +911,7 @@ body.resting #view-active{padding-bottom:96px}
 .mc-leg .l-done{background:var(--acc)}.mc-leg .l-plan{border-color:var(--acc-fg)}.mc-leg .l-work{background:color-mix(in srgb,var(--mute) 25%,transparent)}
 .mc-leg .l-away{background:color-mix(in srgb,#f59e0b 45%,transparent)}.mc-leg .l-miss{border:1px dashed #ef4444}
 .mc-ov::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:3px;background:#f59e0b}
-.btn-sm.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn-sm.pri{background:var(--acc);color: var(--on);border-color:var(--acc)}
 .mc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .mc-acts .btn-sm{min-height:40px}
 .mc-note{font-size:12px;color:var(--mute)}
@@ -919,7 +919,7 @@ body.resting #view-active{padding-bottom:96px}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .dn-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-.dn-ic{width:56px;height:56px;flex:none;border-radius:18px;background:var(--acc);color:#fff;display:grid;place-items:center}
+.dn-ic{width:56px;height:56px;flex:none;border-radius:18px;background:var(--acc);color: var(--on);display:grid;place-items:center}
 .dn-ic svg{width:30px;height:30px}
 .dn-title{font-size:22px;font-weight:800;line-height:1.2}
 .dn-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -942,7 +942,7 @@ body.resting #view-active{padding-bottom:96px}
 #view-progress .header{align-items:center}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
 .seg button{height:34px;padding:0 12px;border-radius:999px;font-size:13px;color:var(--mute);font-weight:600}
-.seg button.on{background:var(--acc);color:#fff}
+.seg button.on{background:var(--acc);color: var(--on)}
 .pg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
 .pg-tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
 .pg-tile b{display:block;font-size:22px;font-weight:800;line-height:1.2}
@@ -986,7 +986,7 @@ body.resting #view-active{padding-bottom:96px}
 .co-title{font-size:17px;font-weight:800;line-height:1.3}
 .co-text{font-size:14px;line-height:1.45;margin-top:6px;opacity:.9}
 .co-btns{display:flex;gap:8px;margin-top:12px}
-.co-act{flex:2;min-height:44px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;font-size:14px}
+.co-act{flex:2;min-height:44px;border-radius:999px;background:var(--acc);color: var(--on);font-weight:700;font-size:14px}
 .coach.warn .co-act{background:#F59E0B;color:#1a1407}
 .co-hide{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--mute)}
 .ta-card svg.ta{display:block;width:100%;max-width:260px;height:auto;margin:6px auto 0}
@@ -1197,7 +1197,7 @@ body.tg .header{padding-top:4px}
 .onb-seg button{flex:1;height:40px}
 .chips7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:14px}
 .chips7 button{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
-.chips7 button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chips7 button.on{background:var(--acc);border-color:var(--acc);color: var(--on)}
 .onb-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 14px;margin-bottom:14px}
 .stp2{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:15px}
 .stp2+.stp2{border-top:1px solid var(--line)}
@@ -1224,6 +1224,46 @@ body.tg .fr-back:not(.lv-back){display:none}
 #fr-back{display:none}
 .fr-av{position:relative;width:38px;height:38px;border-radius:50%;flex:none;background:var(--acc-soft);color:var(--acc-fg);display:grid;place-items:center;font-weight:800;font-size:15px;overflow:hidden;margin-right:2px}
 .fr-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* styles */
+:root[data-style="steel"][data-theme] { --bg:#111214; --card:#1B1C1F; --ink:#ECEAE5; --mute:#9A978F; --line:#2C2D31; --acc:#FF5A1F; --acc-fg:#FF7A47; --acc-soft:#2E1E16; --on:#fff; color-scheme:dark; }
+:root[data-style="gold"][data-theme] { --bg:#0B0A08; --card:#16140F; --ink:#F2EDE2; --mute:#A39C8C; --line:#2A261D; --acc:#D9B46A; --acc-fg:#E6C27A; --acc-soft:#2A2316; --on:#17130A; color-scheme:dark; }
+:root[data-style="volt"][data-theme] { --bg:#0C1020; --card:#121831; --ink:#EEF0F7; --mute:#9AA0B8; --line:#1F2742; --acc:#C8FF3A; --acc-fg:#C8FF3A; --acc-soft:#1E2A1C; --on:#0C1020; color-scheme:dark; }
+:root[data-style="chalk"][data-theme] { --bg:#F4F2EC; --card:#FFFFFF; --ink:#16181D; --mute:#5E6068; --line:#E3E0D8; --acc:#2B59FF; --acc-fg:#1D43D6; --acc-soft:#E6ECFF; --on:#fff; color-scheme:light; }
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.sty{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px;min-height:60px;color:inherit}
+.sty.on{border-color:var(--acc-fg);box-shadow:0 0 0 1px var(--acc-fg)}
+.sty-pv{position:relative;width:40px;height:40px;border-radius:10px;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(127,127,127,.3)}
+.sty-pv b{font-size:14px;font-weight:800}
+.sty-pv i{position:absolute;right:4px;bottom:4px;width:10px;height:10px;border-radius:50%}
+.sty-t{display:flex;flex-direction:column;min-width:0}
+.sty-t b{font-size:14px}.sty-t span{font-size:12px;color:var(--mute);line-height:1.25}
+/* profile */
+.pf-head{padding:16px}
+.pf-who{display:flex;align-items:center;gap:14px}
+.pf-av{position:relative;width:64px;height:64px;border-radius:50%;flex:none;background:var(--acc-soft);color:var(--acc-fg);display:grid;place-items:center;font-size:26px;font-weight:800;overflow:hidden;box-shadow:0 0 0 2px var(--acc-fg)}
+.pf-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pf-id{display:flex;flex-direction:column;min-width:0}
+.pf-id b{font-size:22px;line-height:1.2}
+.pf-id span{color:var(--mute);font-size:14px;margin-top:2px}
+.pf-bar{height:8px;border-radius:4px;background:var(--line);margin-top:14px;overflow:hidden}
+.pf-bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:4px;transition:width .4s}
+.pf-bar-t{font-size:12px;color:var(--mute);margin-top:6px}
+.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.pf-stats div{background:var(--bg);border-radius:12px;padding:10px 8px;text-align:center}
+.pf-stats b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.pf-stats span{font-size:12px;color:var(--mute)}
+.pf-menu{padding:4px 0}
+.pf-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;min-height:56px;text-align:left;color:inherit;border-bottom:1px solid var(--line)}
+.pf-row:last-child{border-bottom:0}
+.pf-ic{width:36px;height:36px;border-radius:10px;background:var(--acc-soft);color:var(--acc-fg);display:grid;place-items:center;flex:none}
+.pf-ic svg{width:20px;height:20px}
+.pf-rt{flex:1;font-weight:600;font-size:16px}
+.pf-rh{color:var(--mute);font-size:13px;text-align:right;max-width:45%}
+.pf-chev{width:18px;height:18px;color:var(--mute);flex:none}
+.pf-subh{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.pf-subh h2{font-size:24px}
+.pf-bk{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);margin-left:-8px}
+.pf-bk svg{width:24px;height:24px}
 .lib-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 0 14px;color:inherit;font:inherit;min-height:56px}
 .lib-entry .le-ic{width:40px;height:40px;border-radius:12px;background:var(--acc-soft);color:var(--acc-fg);display:grid;place-items:center;flex:none}
 .lib-entry .le-ic svg{width:22px;height:22px}
@@ -1617,14 +1657,23 @@ body.tg .fr-back:not(.lv-back){display:none}
 
   <!-- PROFILE -->
   <div class="view" id="view-profile">
-    <div class="header">
-      <div>
-        <h1>Профиль</h1>
-        <div class="sub">Настройки и данные</div>
-      </div>
+    <div id="pf-main">
+    <div class="pf-head card">
+      <div class="pf-who"><span class="pf-av" id="pf-av" aria-hidden="true"></span><div class="pf-id"><b id="pf-name">Профиль</b><span id="pf-rank"></span></div></div>
+      <div class="pf-bar" id="pf-barw"><i id="pf-bar"></i></div>
+      <div class="pf-bar-t" id="pf-bar-t"></div>
+      <div class="pf-stats" id="pf-stats"></div>
     </div>
-
-    <div class="section-title">Мой график</div>
+    <div class="pf-menu card">
+      <button class="pf-row" type="button" data-pf="sched"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="pf-rt">Мой график</span><span class="pf-rh" id="pfh-sched"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="pf-row" type="button" data-pf="team"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.2c3.2 0 5.5 2 5.5 5.3"/></svg></span><span class="pf-rt">Команда</span><span class="pf-rh" id="pfh-team"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="pf-row" type="button" data-pf="rm"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h7"/></svg></span><span class="pf-rt">Калькулятор 1ПМ</span><span class="pf-rh" id="pfh-rm"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="pf-row" type="button" data-pf="bk"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 01-.5-9 6 6 0 0111.5 1.5A3.5 3.5 0 0117.5 18H7z"/></svg></span><span class="pf-rt">Резервная копия</span><span class="pf-rh" id="pfh-bk"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="pf-row" type="button" data-pf="look"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 010 17" fill="currentColor"/></svg></span><span class="pf-rt">Оформление</span><span class="pf-rh" id="pfh-look"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    </div>
+    <div class="pf-sub" id="pf-sched" hidden>
+      <div class="pf-subh"><button class="pf-bk" type="button" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Мой график</h2></div>
     <div class="card">
       <div class="sched-row"><b id="sched-sum">График не задан</b><button class="btn-sm" id="sched-edit" type="button">Изменить</button></div>
       <button class="btn" id="away-edit" type="button" style="width:100%;margin:10px 0 4px">✈️ Отъезд или пауза</button>
@@ -1633,9 +1682,9 @@ body.tg .fr-back:not(.lv-back){display:none}
       <div class="result" id="calendarResult"></div>
     </div>
 
-    <button class="btn pri invite" id="invite-btn" type="button">Друзья и соревнование</button>
-
-    <div class="section-title">Резервная копия</div>
+    </div>
+    <div class="pf-sub" id="pf-bk" hidden>
+      <div class="pf-subh"><button class="pf-bk" type="button" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Резервная копия</h2></div>
     <div class="card">
       <div class="bk-srv" id="bk-srv" hidden>
         <div class="bk-srv-row"><span class="bk-srv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 01-.5-9 6 6 0 0111.5 1.5A3.5 3.5 0 0117.5 18H7z"/><path d="M9.5 13l2 2 3.5-3.5"/></svg></span><div><b>Копия на сервере</b><span id="bk-srv-t">Сохраняется сама после каждого изменения</span></div></div>
@@ -1654,7 +1703,9 @@ body.tg .fr-back:not(.lv-back){display:none}
       <p class="hint tg-sync" id="tg-sync" hidden></p>
     </div>
 
-    <div class="section-title">Максимум на 1 раз (1ПМ)</div>
+    </div>
+    <div class="pf-sub" id="pf-rm" hidden>
+      <div class="pf-subh"><button class="pf-bk" type="button" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Калькулятор 1ПМ</h2></div>
     <div class="card">
       <p class="hint">Какой вес ты поднял бы на 1 повтор, если сделал, например, 60 кг × 8. Формула Эпли, ориентир.</p>
       <div class="fields">
@@ -1665,23 +1716,31 @@ body.tg .fr-back:not(.lv-back){display:none}
       <div class="result" id="maxResult"></div>
     </div>
 
-    <div class="section-title">Оформление</div>
+    </div>
+    <div class="pf-sub" id="pf-look" hidden>
+      <div class="pf-subh"><button class="pf-bk" type="button" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Оформление</h2></div>
+    <div class="section-title">Стиль</div>
+    <div class="styles" id="styles"></div>
+    <div id="std-look">
+    <div class="section-title">Стандартный стиль</div>
     <div class="card">
       <div class="setting-row">
-        <label>Тема</label>
+        <label>Светлая или тёмная</label>
         <button class="btn-sm" id="theme-toggle">Системная</button>
       </div>
     </div>
 
     <div class="card">
-      <div class="setting-row"><label>Цвет акцента</label></div>
+      <div class="setting-row" id="acc-row"><label>Цвет акцента</label></div>
       <div class="swatches" id="swatches"></div>
       <div class="setting-row" style="margin-top:14px">
         <label>Чёрный фон для OLED <span class="hint" style="display:block;margin:2px 0 0">Работает в тёмной теме</span></label>
         <button class="btn-sm" id="oled-toggle" type="button">Выкл</button>
       </div>
     </div>
+    </div>
 
+    </div>
     <p class="footer-note">IronLog</p>
   </div>
 
@@ -2063,8 +2122,27 @@ const R = () => {
 };
 const altsFor = n => Array.isArray(S.alts[n]) ? S.alts[n] : (ALT[n] || libAlts(n));
 
-// Theme
+// Theme. A style (Сталь, Мел, Вольт, Золото) is a full palette with its own light/dark; "std" = the theme + accent below.
+const STYLES = [
+  ["std", "Стандарт", "Твой цвет и тема", "#15803D", "#1a1d24", "#f3f4f6"],
+  ["steel", "Сталь", "Графит и оранжевый", "#FF5A1F", "#1B1C1F", "#ECEAE5"],
+  ["gold", "Золото", "Чёрный и золото", "#D9B46A", "#16140F", "#F2EDE2"],
+  ["volt", "Вольт", "Ночь и лайм", "#C8FF3A", "#121831", "#EEF0F7"],
+  ["chalk", "Мел", "Светлая, синий акцент", "#2B59FF", "#FFFFFF", "#16181D"],
+];
+const styleOf = () => STYLES.some(x => x[0] === S.style) ? S.style : "std";
 function applyTheme() {
+  const st = styleOf();
+  if (st !== "std") { document.documentElement.setAttribute("data-style", st); document.documentElement.setAttribute("data-theme", st === "chalk" ? "light" : "dark"); }
+  else document.documentElement.removeAttribute("data-style");
+  if (st !== "std") { if ($("std-look")) $("std-look").hidden = true; }
+  else if ($("std-look")) $("std-look").hidden = false;
+  const sl = $("styles");
+  if (sl) {
+    sl.innerHTML = STYLES.map(x => '<button type="button" class="sty' + (x[0] === st ? " on" : "") + '" data-sty="' + x[0] + '" aria-pressed="' + (x[0] === st) + '"><span class="sty-pv" style="background:' + x[4] + ';color:' + x[5] + '"><i style="background:' + x[3] + '"></i><b>Aa</b></span><span class="sty-t"><b>' + x[1] + '</b><span>' + x[2] + '</span></span></button>').join("");
+    sl.querySelectorAll(".sty").forEach(b => b.onclick = () => { S.style = b.dataset.sty === "std" ? undefined : b.dataset.sty; save(); applyTheme(); applyLook(); pfHints(); });
+  }
+  if (st !== "std") return;
   if (S.theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
   else if (S.theme === "light") document.documentElement.setAttribute("data-theme", "light");
   else document.documentElement.removeAttribute("data-theme");
@@ -2074,11 +2152,12 @@ function applyTheme() {
 const ACCENTS = [["green", "Зелёный", "#166534"], ["blue", "Синий", "#1d4ed8"], ["purple", "Фиолетовый", "#6d28d9"], ["orange", "Оранжевый", "#c2410c"]];
 function applyLook() {
   const r = document.documentElement;
-  if (S.accent && S.accent !== "green") r.setAttribute("data-accent", S.accent); else r.removeAttribute("data-accent");
-  if (S.oled) r.setAttribute("data-oled", "1"); else r.removeAttribute("data-oled");
-  const a = ACCENTS.find(x => x[0] === (S.accent || "green")) || ACCENTS[0];
+  const std = styleOf() === "std";
+  if (std && S.accent && S.accent !== "green") r.setAttribute("data-accent", S.accent); else r.removeAttribute("data-accent");
+  if (std && S.oled) r.setAttribute("data-oled", "1"); else r.removeAttribute("data-oled");
+  const a = ACCENTS.find(x => x[0] === (S.accent || "green")) || ACCENTS[0], sty = STYLES.find(x => x[0] === styleOf());
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.setAttribute("content", a[2]);
+  if (m) m.setAttribute("content", sty[0] !== "std" ? sty[4] : a[2]);
   const sw = $("swatches");
   if (sw) {
     sw.innerHTML = "";
@@ -2121,6 +2200,7 @@ function showView(name) {
   if (name === "active") renderActive();
   if (name === "done") renderDone();
   if (name === "friends") renderFriends();
+  if (name === "profile") { pfOpen(""); renderProfile(); }
 }
 
 document.querySelectorAll(".nav-item").forEach(btn => {
@@ -2545,8 +2625,9 @@ function recentRecords(n) {
   }));
   return ev.sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, n);
 }
+const PF_OF = { bk: "bk", maxWeight: "rm", "month-cal": "sched" };
 function goProfile(id) {
-  showView("profile");
+  showView("profile"); pfOpen(PF_OF[id] || "");
   setTimeout(() => { const e = $(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
 }
 function plannedWorkout(date) {
@@ -4692,10 +4773,66 @@ function drawCalendar(silent) {
 }
 $("sched-edit").onclick = () => openSchedEditor(false);
 $("open-lib").onclick = () => showView("library");
+// ---------- Profile: header + menu, each item opens its own screen ----------
+function pfOpen(k) {
+  const main = $("pf-main"); if (!main) return;
+  main.hidden = !!k;
+  document.querySelectorAll(".pf-sub").forEach(x => x.hidden = x.id !== "pf-" + k);
+  if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; } else window.scrollTo(0, 0);
+  if (!k) pfHints();
+}
+document.querySelectorAll(".pf-row").forEach(b => b.onclick = () => {
+  const k = b.dataset.pf;
+  if (k === "team") { if (typeof frOn === "function" && frOn() && FR.ready) showView("friends"); else invite(); return; }
+  pfOpen(k);
+});
+document.querySelectorAll(".pf-bk").forEach(b => b.onclick = () => pfOpen(""));
+function pfStats() {
+  let vol = 0, mins = 0, nd = 0;
+  S.h.forEach(h => { if (h.dur) { mins += h.dur; nd++; } h.e.forEach(x => x[1].forEach(t => { if (t[2]) vol += setVol(x[0], t[0], t[1]); })); });
+  // workouts without a recorded duration are counted at the average of the recorded ones (or 75 min)
+  const avg = nd ? mins / nd : 75, hrs = Math.round((mins + (S.h.length - nd) * avg) / 60);
+  return { n: S.h.length, hrs, vol };
+}
+function pfHints() {
+  const set = (k, t) => { const e = $("pfh-" + k); if (e) e.textContent = t || ""; };
+  const nx = sched() ? nextGymDates(1, new Date(Date.now() + 864e5 * (S.h.some(h => new Date(h.t).toDateString() === new Date().toDateString()) ? 1 : 0)))[0] : null;
+  set("sched", !sched() ? "не задан" : nx ? (+dayOnly(nx) === +dayOnly(new Date()) ? "зал сегодня" : "зал " + ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][nx.getDay()] + " " + nx.getDate()) : "");
+  const sty = STYLES.find(x => x[0] === styleOf());
+  set("look", sty[0] === "std" ? (S.theme === "dark" ? "тёмная" : S.theme === "light" ? "светлая" : "системная") : sty[1]);
+  const bt = $("bk-srv-t"), srv = $("bk-srv");
+  set("bk", srv && !srv.hidden && bt ? (/сегодня|только что|мин/.test(bt.textContent) ? "на сервере ✓" : "на сервере") : "вручную");
+  set("team", typeof FR !== "undefined" && FR.groups && FR.groups.length ? (FR.groups.find(x => x.id === FR.gid) || FR.groups[0]).name : "");
+}
+async function renderProfile() {
+  const u = (() => { try { return TG.app.initDataUnsafe.user || {}; } catch (e) { return {}; } })();
+  const nm = u.first_name || "Атлет";
+  $("pf-name").textContent = nm;
+  const av = $("pf-av");
+  av.innerHTML = homeEsc(nm.charAt(0).toUpperCase());
+  const ph = u.photo_url || S.myAv;
+  if (ph && /^https:\/\//.test(ph)) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = ph; av.appendChild(im); }
+  const st = pfStats(), first = S.h.length ? new Date(Math.min(...S.h.map(h => new Date(h.t).getTime()).filter(isFinite))) : null;
+  $("pf-stats").innerHTML = '<div><b>' + st.n + '</b><span>' + plural(st.n, "тренировка", "тренировки", "тренировок") + '</span></div><div><b>' + st.hrs + ' ч</b><span>в зале</span></div><div><b>' + fmtT(st.vol) + '</b><span>тоннаж</span></div>';
+  const setBar = (p, rank, t) => { $("pf-rank").textContent = rank; $("pf-bar").style.width = Math.max(0, Math.min(100, p)) + "%"; $("pf-bar-t").textContent = t; };
+  setBar(0, first ? "В зале с " + first.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + (first.getFullYear() !== new Date().getFullYear() ? " " + first.getFullYear() : "") : "Первая тренировка впереди", "");
+  $("pf-barw").hidden = true;
+  pfHints();
+  if (typeof frOn !== "function" || !frOn() || !FR.ready || !FR.groups.length) return;
+  try {
+    const d = await frLoad("season", 0), me = d.me, R0 = d.ranks, cur = R0[me.rank];
+    const lo = cur.min || 0, hi = me.next;
+    $("pf-barw").hidden = false;
+    setBar(hi ? (me.pts - lo) / (hi - lo) * 100 : 100, cur.icon + " " + cur.name + " · " + me.pts + " " + plural(me.pts, "очко", "очка", "очков"),
+      hi ? "До ранга «" + R0[me.rank + 1].name + "» " + me.toNext + " " + plural(me.toNext, "очко", "очка", "очков") + " · сезон «" + d.season.name + "», осталось " + d.season.daysLeft + " дн." : "Высший ранг сезона «" + d.season.name + "»");
+    const mine = (d.rows || []).find(r => r.me);
+    if (mine && mine.av && !u.photo_url && S.myAv !== mine.av) { S.myAv = mine.av; save(); if (!av.querySelector("img")) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = mine.av; av.appendChild(im); } }
+  } catch (e) {}
+}
 $("lib-count").textContent = LIB.length + " упражнений · техника и фото";
 $("lv-back").onclick = () => showView("workouts");
 // the cycle card on Home opens the month calendar
-$("cyc").onclick = e => { if (e.target.closest("button,a")) return; MC.off = 0; MC.sel = null; showView("profile"); setTimeout(() => { const c = $("month-cal"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); };
+$("cyc").onclick = e => { if (e.target.closest("button,a")) return; MC.off = 0; MC.sel = null; showView("profile"); pfOpen("sched"); setTimeout(() => { const c = $("month-cal"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); };
 $("cyc").style.cursor = "pointer";
 $("away-edit").onclick = awayOpen;
 $("away-sheet").onclick = e => { if (e.target.id === "away-sheet") $("away-sheet").hidden = true; };
@@ -4728,9 +4865,9 @@ function startTravel() {
   if (!W.some(w => w.id === "tv")) { ensurePlan(); const c = CATALOG.find(w => w.id === "tv"); W.push(JSON.parse(JSON.stringify({ id: c.id, n: c.n, m: c.m, e: c.e }))); save(); }
   startWorkout("tv");
 }
-$("invite-btn").onclick = () => { if (typeof frOn === "function" && frOn() && FR.ready) showView("friends"); else invite(); };
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {} });
+
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {} });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -4752,6 +4889,7 @@ function applyBackup(o) {
     if (Array.isArray(o.wt)) S.wt = o.wt.filter(x => x && typeof x.d === "string" && isFinite(+x.kg));
     if (o.goal !== undefined) S.goal = (o.goal && isFinite(+o.goal.kg)) ? o.goal : null;
     if (o.accent) S.accent = o.accent;
+    if (o.style) S.style = o.style;
     if (o.oled !== undefined) S.oled = !!o.oled;
     if (Array.isArray(o.away)) S.away = o.away;
     if (o.cap && typeof o.cap === "object") S.cap = o.cap;
@@ -5160,7 +5298,7 @@ function frSetGroups(gs, pick) {
 }
 
 // ---------- Workout card for Telegram stories (1080×1920), also sent by the bot's inline mode ----------
-const CARD_ACC = { green: "#4ADE80", blue: "#60A5FA", purple: "#A78BFA", orange: "#FB923C" };
+const CARD_ACC = { green: "#4ADE80", blue: "#60A5FA", purple: "#A78BFA", orange: "#FB923C", steel: "#FF7A47", gold: "#E6C27A", volt: "#C8FF3A", chalk: "#6D8BFF" };
 const CARD_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
 function cardStats(entry) {
   let tot = 0, dn = 0, vol = 0;
@@ -5175,7 +5313,7 @@ function cardStats(entry) {
 function cardDraw(entry, recs) {
   const W = 1080, H = 1920, c = document.createElement("canvas");
   c.width = W; c.height = H;
-  const g = c.getContext("2d"), acc = CARD_ACC[S.accent || "green"] || CARD_ACC.green, st = cardStats(entry);
+  const g = c.getContext("2d"), acc = CARD_ACC[styleOf() !== "std" ? styleOf() : S.accent || "green"] || CARD_ACC.green, st = cardStats(entry);
   const F = (w, px) => w + " " + px + "px " + CARD_FONT;
   // background
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0E1411"); bg.addColorStop(1, "#060807");
