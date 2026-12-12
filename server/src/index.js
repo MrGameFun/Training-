@@ -346,7 +346,7 @@ const ROUTES = {
     if (day.n >= FEEDBACK_PER_DAY) bad("too_many");
     const t = Date.now();
     await db.prepare("INSERT INTO feedback (user_id, text, t) VALUES (?, ?, ?)").bind(user.id, text, t).run();
-    const admin = +env.ADMIN_ID || 0;
+    const admin = await adminId(env, db);
     if (admin) await tg(env, "sendMessage", { chat_id: admin, parse_mode: "HTML", disable_web_page_preview: true,
       text: "💬 <b>Отзыв</b> от " + esc(user.name) + (user.username ? " (@" + esc(user.username) + ")" : "") + "\n\n" + esc(text) }).catch(e => console.error(e));
     return { ok: true, t };
@@ -733,9 +733,7 @@ async function onUpdate(env, upd, origin) {
   }
 
   if (cmd === "stats" && priv) {
-    // пока владелец не указан (ADMIN_ID в wrangler.toml), бот подсказывает твой ID, чтобы его туда вписать
-    if (!env.ADMIN_ID) { await send(env, chatId, "Статистика ещё не настроена. Твой Telegram ID: <code>" + me.id + "</code>", false); return; }
-    if (+env.ADMIN_ID !== me.id) { await send(env, chatId, HELP); return; }
+    if (!isAdmin(env, me)) { await send(env, chatId, HELP); return; }
     await send(env, chatId, await statsText(db, now), false);
     return;
   }
@@ -807,6 +805,15 @@ async function onUpdate(env, upd, origin) {
     return;
   }
   if (priv) await send(env, chatId, HELP);
+}
+
+// ---------- владелец: ADMIN_ID (число) или ADMIN_USERNAME (ник без @) в wrangler.toml ----------
+const isAdmin = (env, u) => env.ADMIN_ID ? +env.ADMIN_ID === u.id : !!(env.ADMIN_USERNAME && u.username && u.username.toLowerCase() === String(env.ADMIN_USERNAME).toLowerCase());
+async function adminId(env, db) {
+  if (env.ADMIN_ID) return +env.ADMIN_ID;
+  if (!env.ADMIN_USERNAME) return 0;
+  const r = await db.prepare("SELECT id FROM users WHERE lower(username) = lower(?) ORDER BY seen DESC LIMIT 1").bind(env.ADMIN_USERNAME).first();
+  return r ? r.id : 0;
 }
 
 // ---------- статистика для владельца (/stats) ----------

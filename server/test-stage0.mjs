@@ -1,7 +1,7 @@
-// Этап 0: визиты, отзывы, /stats (мок Telegram на :9999; .dev.vars: BOT_TOKEN=test:token, TG_API=http://127.0.0.1:9999, DEV=1, ADMIN_ID=777)
+// Этап 0: визиты, отзывы, /stats (мок Telegram на :9999; .dev.vars: BOT_TOKEN=test:token, TG_API=http://127.0.0.1:9999, DEV=1, ADMIN_USERNAME=Boss_Test)
 import http from "node:http";
 import { createHmac, createHash } from "node:crypto";
-const BASE = "http://127.0.0.1:8787", TOKEN = "test:token", ADMIN = { id: 777, first_name: "Админ" };
+const BASE = "http://127.0.0.1:8787", TOKEN = "test:token", ADMIN = { id: 777, first_name: "Админ", username: "boss_test" };
 const sent = [];
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => { sent.push({ m: req.url.split("/").pop(), ...JSON.parse(b || "{}") }); res.setHeader("Content-Type", "application/json"); res.end('{"ok":true,"result":{}}'); }); }).listen(9999);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -17,6 +17,7 @@ const hook = upd => fetch(BASE + "/tg", { method: "POST", headers: { "Content-Ty
 const msg = (from, text) => ({ message: { message_id: 1, from, chat: { id: from.id, type: "private" }, text } });
 let fails = 0; const ok = (c, m, x) => { console.log(c ? "ok  " : "FAIL", m); if (!c) { fails++; if (x) console.log(JSON.stringify(x).slice(0, 600)); } };
 
+await call(ADMIN, "/me");
 const U = { id: Math.floor(Math.random() * 1e6) * 10 + 5000, first_name: "Тест", username: "tester" };
 let [s, j] = await call(U, "/me"); ok(s === 200 && j.premium === false && j.premiumUntil === null, "me → premium false");
 [s, j] = await call(U, "/feedback", { text: "x" }); ok(s === 400 && j.error === "empty", "feedback too short rejected");

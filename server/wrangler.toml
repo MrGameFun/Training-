@@ -10,6 +10,10 @@ database_name = "ironlog"
 database_id = "aa7a1cea-33d6-46fe-b368-39c6856d3dcb"
 migrations_dir = "migrations"
 
+[vars]
+# владелец: ему приходят отзывы и доступна команда /stats
+ADMIN_USERNAME = "MrGameFun"
+
 [observability]
 enabled = true
 
