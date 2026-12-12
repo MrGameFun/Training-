@@ -4272,6 +4272,7 @@ function addWeight(raw, dateIso, msgEl) {
   if (dday(d) > new Date()) { msgEl.textContent = "Дата не может быть в будущем."; return false; }
   const i = S.wt.findIndex(x => x.d === d);
   if (i >= 0) S.wt[i].kg = kg; else S.wt.push({ d, kg });
+  if (S.wDel) S.wDel = S.wDel.filter(x => x !== d);
   S.wt.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
   save();
   msgEl.textContent = "Записано: " + fmtKg(kg) + " кг";
@@ -4334,7 +4335,7 @@ function renderWeight() {
     del.type = "button";
     del.textContent = "×";
     del.setAttribute("aria-label", "Удалить запись " + shortDate(p.date));
-    del.onclick = () => { S.wt = S.wt.filter(x => x.d !== p.d); save(); renderWeight(); renderHome(); };
+    del.onclick = () => { S.wDel = (S.wDel || []).concat(p.d).slice(-300); S.wt = S.wt.filter(x => x.d !== p.d); save(); renderWeight(); renderHome(); };
     row.append(tx, del);
     list.appendChild(row);
   });
@@ -5188,7 +5189,7 @@ function renderProgress() {
       del.className = "btn-sm";
       del.style.marginTop = "8px";
       del.textContent = "Удалить";
-      del.onclick = () => { S.h.splice(idx, 1); save(); renderProgress(); };
+      del.onclick = () => { const k = hKey(S.h[idx]); S.hDel = (S.hDel || []).concat(k).slice(-300); S.h.splice(idx, 1); save(); renderProgress(); };
       det.appendChild(del);
       hl.appendChild(det);
     });
@@ -5577,6 +5578,23 @@ function cloudPush() {
     });
   }, 1500);
 }
+const hKey = h => new Date(h.t).getTime();
+function cloudMerge(o) {
+  const dels = new Set([...(o.hDel || []), ...(S.hDel || [])].map(Number)), have = new Set(o.h.map(hKey));
+  let added = 0;
+  S.h.forEach(h => { const k = hKey(h); if (isFinite(k) && !have.has(k) && !dels.has(k)) { o.h.push(h); have.add(k); added++; } });
+  const n0 = o.h.length;
+  o.h = o.h.filter(h => !dels.has(hKey(h)));
+  if (o.h.length !== n0) added++;
+  o.h.sort((a, b) => hKey(a) - hKey(b));
+  o.hDel = [...dels].slice(-300);
+  o.wt = Array.isArray(o.wt) ? o.wt : [];
+  const wDel = new Set([...(o.wDel || []), ...(S.wDel || [])]), wd = new Set(o.wt.map(x => x && x.d));
+  (S.wt || []).forEach(x => { if (x && !wd.has(x.d) && !wDel.has(x.d)) { o.wt.push(x); added++; } });
+  o.wt = o.wt.filter(x => x && !wDel.has(x.d)); o.wDel = [...wDel].slice(-300);
+  o.wt.sort((a, b) => a.d < b.d ? -1 : 1);
+  return added;
+}
 function cloudPull() {
   const cs = TG.app.CloudStorage;
   cs.getItem("meta", (err, v) => {
@@ -5597,7 +5615,10 @@ function cloudPull() {
       try {
         const data = keys.map(k => (vals && vals[k]) || "").join(""), o = JSON.parse(data);
         if (!o || !Array.isArray(o.h)) throw 0;
-        localStorage.setItem(K, data);
+        // merge, never replace: a workout or weigh-in that exists only on this phone survives an older copy from another device
+        const added = cloudMerge(o);
+        if (added) o._ts = Date.now();
+        localStorage.setItem(K, JSON.stringify(o));
         try { sessionStorage.setItem("tgPulled", String(m.ts)); } catch (e) {}
         location.reload();
       } catch (e) { TG.err = "Не удалось прочитать данные из облака"; tgSyncNote(); }
@@ -6373,7 +6394,9 @@ function frPayload() {
     if (t >= from && isFinite(t)) { const sc = scores.get(h) || { pts: 0 }; workouts.push({ t, n: h.n || "Тренировка", sets, vol: Math.round(vol), dur: h.dur || null, prs, pts: sc.pts, pv: PTSV }); }
   });
   let next = ""; try { next = getNextWorkout().n || ""; } catch (e) {}
-  return { from, workouts: workouts.slice(-300), records: records.slice(-500), sched: sched(), next, tz: -new Date().getTimezoneOffset(), away: (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 864e5))).slice(0, 20) };
+  // what this device sent before and no longer has (deleted or moved to another date) — only that may be removed on the server
+  const ws = workouts.slice(-300), have = new Set(ws.map(w => w.t)), del = (S.frSent || []).filter(t => t >= from && !have.has(t));
+  return { sv: 2, from, del, workouts: ws, records: records.slice(-500), sched: sched(), next, tz: -new Date().getTimezoneOffset(), away: (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 864e5))).slice(0, 20) };
 }
 let _frSyncing = null;
 async function frSync(force) {
@@ -6381,7 +6404,7 @@ async function frSync(force) {
   const p = frPayload(), sig = String(hsig(JSON.stringify(p)));
   if (!force && frLocal().sig === sig) return;
   if (_frSyncing) return _frSyncing;
-  _frSyncing = frCall("/sync", p).then(() => { frLocalSet({ sig }); FR.data = {}; if (currentView === "friends") renderFriends(); frHome(); }).catch(() => {}).finally(() => { _frSyncing = null; });
+  _frSyncing = frCall("/sync", p).then(() => { frLocalSet({ sig }); S.frSent = p.workouts.map(w => w.t); save(); FR.data = {}; if (currentView === "friends") renderFriends(); frHome(); }).catch(() => {}).finally(() => { _frSyncing = null; });
   return _frSyncing;
 }
 

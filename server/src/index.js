@@ -425,9 +425,13 @@ const ROUTES = {
     const sc = body.sched && typeof body.sched === "object" ? JSON.stringify(cleanSched(body.sched)) : null;
     const st = [
       db.prepare("UPDATE users SET sched = COALESCE(?1, sched), next = COALESCE(?2, next), tz = COALESCE(?3, tz), away = COALESCE(?5, away) WHERE id = ?4").bind(sc, clean(body.next, 60) || null, body.tz == null ? null : Math.round(num(body.tz, -720, 840)), user.id, cleanAway(body.away)),
-      db.prepare("DELETE FROM workouts WHERE user_id = ? AND t >= ?").bind(user.id, from),
-      db.prepare("DELETE FROM records WHERE user_id = ? AND t >= ?").bind(user.id, from),
     ];
+    // слияние, а не замена: телефон со свежей историей и старый ноутбук не затирают друг друга.
+    // Удаляем только то, что это устройство само раньше отправило и потом убрало (del), и пересчитываем рекорды тех тренировок, что пришли.
+    const del = Array.isArray(body.del) ? [...new Set(body.del.slice(0, 300).map(t => Math.round(num(t, 0, now + 864e5))).filter(t => t >= from))] : [];
+    const dW = db.prepare("DELETE FROM workouts WHERE user_id = ? AND t = ?"), dR = db.prepare("DELETE FROM records WHERE user_id = ? AND t = ?");
+    for (const t of del) st.push(dW.bind(user.id, t), dR.bind(user.id, t));
+    for (const w of ws) { const t = Math.round(num(w.t, 0, now + 864e5)); if (t >= from && !del.includes(t)) st.push(dR.bind(user.id, t)); }
     const wIns = db.prepare("INSERT OR REPLACE INTO workouts (user_id, t, name, sets, vol, dur, prs, pts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
     for (const w of ws) {
       const t = Math.round(num(w.t, 0, now + 864e5));

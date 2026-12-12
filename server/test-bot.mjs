@@ -139,7 +139,7 @@ ok(bm && bm.st.sd === 3 && bm.st.ex === "Присед" && !bm.done, "partner pro
   await call(A, "/goal", { group: g.id, target: 0, tz: 300 });
 }
 // сезоны (очки: новая версия приложения присылает pts, старая — считается по прежней формуле)
-await call(A, "/sync", { from, workouts: [{ t: now - 600e3, n: "Ноги", sets: 12, vol: 7000, prs: 1, pts: 23, pv: 2 }, { t: now - 864e5, n: "Спина", sets: 10, vol: 2000, prs: 0, pts: 999, pv: 2 }, { t: now - 2 * 864e5, n: "Старое", sets: 10, vol: 3000, prs: 1 }], records: [], tz: 300 });
+await call(A, "/sync", { from, del: [now - 3 * 864e5], workouts: [{ t: now - 600e3, n: "Ноги", sets: 12, vol: 7000, prs: 1, pts: 23, pv: 2 }, { t: now - 864e5, n: "Спина", sets: 10, vol: 2000, prs: 0, pts: 999, pv: 2 }, { t: now - 2 * 864e5, n: "Старое", sets: 10, vol: 3000, prs: 1 }], records: [], tz: 300 });
 [s, j] = await call(A, "/season?group=" + g.id); ok(s === 200 && /^Зима|^Весна|^Лето|^Осень/.test(j.season.name) && j.rows.length >= 2 && j.ranks.length === 5, "season view", j.season);
 ok(j.me.pts === 23 + 40 + 18, "points: app pts + cap 40 + legacy 10+5+3", j.me.pts);
 console.log("season:", j.season.name, "me:", JSON.stringify(j.me));
