@@ -1280,6 +1280,23 @@ body.tg .fr-back:not(.lv-back){display:none}
 .sg-n .tr{color:var(--ink);font-weight:600}
 .sg-detail{padding:6px 0 12px;border-bottom:1px solid var(--line)}
 .sg-more{width:100%;padding:12px 0 4px;color:var(--acc-fg);font-weight:600}
+.ph-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ph-lock{font-size:18px;opacity:.7}
+.ph-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.ph-grid:empty{display:none}
+.ph-th{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--line);padding:0;border:0}
+.ph-th img{width:100%;height:100%;object-fit:cover;display:block}
+.ph-th span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
+.ph-add{flex:1;text-align:center;cursor:pointer}
+.ph-cmp{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#000;touch-action:none;user-select:none}
+.ph-cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ph-cmp .ph-b{clip-path:inset(0 0 0 var(--x,50%))}
+.ph-cmp .ph-line{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.ph-cmp .ph-line::after{content:"⟷";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:16px}
+.ph-tag{position:absolute;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px}
+.ph-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.ph-sel select{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.ph-big{width:100%;border-radius:14px;display:block;max-height:60vh;object-fit:contain;background:#000}
 .lib-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 0 14px;color:inherit;font:inherit;min-height:56px}
 .lib-entry .le-ic{width:40px;height:40px;border-radius:12px;background:var(--acc-soft);color:var(--acc-fg);display:grid;place-items:center;flex:none}
 .lib-entry .le-ic svg{width:22px;height:22px}
@@ -1640,6 +1657,16 @@ body.tg .fr-back:not(.lv-back){display:none}
         <p class="hint" style="margin:8px 0 0">Срок можно не указывать: приложение оценит дату по вашему темпу.</p>
       </details>
     </div>
+    <div class="card" id="ph-card">
+      <div class="ph-top"><div><div class="hc-title">Фото прогресса</div><div class="hc-sub" id="ph-sub">Раз в месяц: одно место, свет и поза.</div></div><span class="ph-lock" title="Только на этом телефоне">🔒</span></div>
+      <div class="ph-grid" id="ph-grid"></div>
+      <div class="wt-row">
+        <label class="btn pri ph-add" for="ph-file">Добавить фото</label>
+        <input type="file" id="ph-file" accept="image/*" hidden>
+        <button class="btn" id="ph-cmp" type="button">Сравнить</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">Фото хранятся только на этом телефоне: не уходят на сервер, друзьям и в облако. При смене телефона их нужно сохранить заранее.</p>
+    </div>
     </div>
 
     <div class="pg-p" data-p="mysh">
@@ -1776,6 +1803,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 
 <div class="sx-sheet" id="sx-sheet" hidden><div class="sx-card" id="sx-body"></div></div>
 <div class="sx-sheet" id="cat-sheet" hidden><div class="sx-card" id="cat-body"></div></div>
+<div class="sx-sheet" id="ph-sheet" hidden><div class="sx-card" id="ph-body"></div></div>
 <div class="sx-sheet" id="away-sheet" hidden><div class="sx-card" id="away-body"></div></div>
 
 <!-- Bottom Navigation -->
@@ -2985,6 +3013,98 @@ function firstHint(nm) {
   if (/штанг|Становая|Румынская тяга$|Фронтальный присед|Т-грифа/.test(nm) && !/гантел/.test(nm)) return "Первый раз: начни с пустого грифа (20 кг) — 1–2 разминочных подхода, потом прибавляй по 5 кг, пока последние повторы не станут тяжёлыми с запасом 1–2." + tail;
   if (isDb(nm)) return "Первый раз: начни с лёгких гантелей, 4–8 кг, и прибавляй, пока последние повторы не станут тяжёлыми с запасом 1–2. Вес пиши для одной гантели." + tail;
   return "Первый раз: начни с лёгкого веса на стеке и прибавляй по одной плите, пока последние повторы не станут тяжёлыми с запасом 1–2." + tail;
+}
+// ---------- progress photos: kept only on this device (IndexedDB), never synced ----------
+const PH = { db: null, list: [], urls: {} };
+function phDB() {
+  if (PH.db) return Promise.resolve(PH.db);
+  return new Promise((res, rej) => {
+    let r; try { r = indexedDB.open("ironlog-photos", 1); } catch (e) { return rej(e); }
+    r.onupgradeneeded = () => r.result.createObjectStore("p", { keyPath: "id" });
+    r.onsuccess = () => { PH.db = r.result; res(PH.db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function phTx(mode, fn) { return phDB().then(db => new Promise((res, rej) => { const t = db.transaction("p", mode), st = t.objectStore("p"); const out = fn(st); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); })); }
+async function phLoad() {
+  try { const all = await phTx("readonly", st => st.getAll()); PH.list = (all || []).sort((a, b) => b.t - a.t); } catch (e) { PH.list = []; }
+  return PH.list;
+}
+function phUrl(p) { if (!PH.urls[p.id]) PH.urls[p.id] = URL.createObjectURL(p.blob); return PH.urls[p.id]; }
+function phShrink(file) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? res(b) : rej(new Error("blob")), "image/jpeg", 0.84);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("img")); };
+    im.src = u;
+  });
+}
+const phDate = t => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: new Date(t).getFullYear() !== new Date().getFullYear() ? "numeric" : undefined }).replace(".", "");
+const phKg = t => { const k = bodyKgAt(t); return k ? fmtKg(k) + " кг" : ""; };
+async function renderPhotos() {
+  const g = $("ph-grid"); if (!g) return;
+  await phLoad();
+  g.innerHTML = PH.list.slice(0, 9).map(p => '<button type="button" class="ph-th" data-id="' + p.id + '" aria-label="Фото ' + phDate(p.t) + '"><img alt="" src="' + phUrl(p) + '"><span>' + phDate(p.t) + '</span></button>').join("");
+  g.querySelectorAll(".ph-th").forEach(b => b.onclick = () => phView(b.dataset.id));
+  const n = PH.list.length, last = PH.list[0];
+  const days = last ? Math.floor((Date.now() - last.t) / 864e5) : 0;
+  $("ph-sub").textContent = !n ? "Раз в месяц: одно место, свет и поза — лучше утром." : n + " " + plural(n, "фото", "фото", "фото") + " · последнее " + phDate(last.t) + (days >= 28 ? " · прошёл месяц, пора новое" : "");
+  $("ph-cmp").hidden = n < 2;
+}
+$("ph-file").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    const blob = await phShrink(f), t = f.lastModified && Math.abs(Date.now() - f.lastModified) < 400 * 864e5 ? f.lastModified : Date.now();
+    await phTx("readwrite", st => st.put({ id: "p" + Date.now(), t, blob }));
+    buzz("set"); renderPhotos();
+  } catch (err) { alert("Не удалось сохранить фото. Попробуй другое."); }
+};
+function phClose() { $("ph-sheet").hidden = true; }
+$("ph-sheet").onclick = e => { if (e.target.id === "ph-sheet") phClose(); };
+function phView(id) {
+  const p = PH.list.find(x => x.id === id); if (!p) return;
+  $("ph-body").innerHTML = '<div class="sx-h">' + phDate(p.t) + (phKg(p.t) ? ' · ' + phKg(p.t) : '') + '</div><img class="ph-big" alt="Фото прогресса" src="' + phUrl(p) + '">' +
+    '<label class="onb-l" style="margin-top:10px">Дата снимка<input type="date" id="ph-date" value="' + ymd(p.t) + '"></label>' +
+    '<div class="sx-acts"><button class="btn" id="ph-x" type="button">Закрыть</button><button class="btn" id="ph-save" type="button">Сохранить</button><button class="btn" id="ph-del" type="button">Удалить</button></div>';
+  $("ph-sheet").hidden = false;
+  $("ph-x").onclick = phClose;
+  $("ph-date").onchange = async () => { const v = $("ph-date").value; if (!v) return; const [y, m, d] = v.split("-").map(Number); p.t = new Date(y, m - 1, d, 9).getTime(); await phTx("readwrite", st => st.put(p)); renderPhotos(); phView(p.id); };
+  $("ph-save").onclick = () => phExport([p]);
+  $("ph-del").onclick = async () => { if (!confirm("Удалить это фото? Вернуть его будет нельзя.")) return; await phTx("readwrite", st => st.delete(p.id)); if (PH.urls[p.id]) { URL.revokeObjectURL(PH.urls[p.id]); delete PH.urls[p.id]; } phClose(); renderPhotos(); };
+}
+async function phExport(list) {
+  const files = list.map(p => new File([p.blob], "ironlog-" + ymd(p.t) + ".jpg", { type: "image/jpeg" }));
+  try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: "Фото прогресса" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  files.forEach(f => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); });
+}
+$("ph-cmp").onclick = () => phCompare();
+function phCompare(aId, bId) {
+  const L = PH.list; if (L.length < 2) return;
+  const a = L.find(x => x.id === aId) || L[L.length - 1], b = L.find(x => x.id === bId) || L[0];
+  const opts = sel => L.map(p => '<option value="' + p.id + '"' + (p.id === sel ? " selected" : "") + '>' + phDate(p.t) + (phKg(p.t) ? " · " + phKg(p.t) : "") + '</option>').join("");
+  const days = Math.round(Math.abs(b.t - a.t) / 864e5), ka = bodyKgAt(a.t), kb = bodyKgAt(b.t);
+  let sum = days + " " + plural(days, "день", "дня", "дней");
+  if (ka && kb && Math.abs(kb - ka) >= 0.05) sum += " · вес " + signed(Math.round((kb - ka) * 10) / 10) + " кг";
+  $("ph-body").innerHTML = '<div class="sx-h">Было и стало</div><div class="hint" style="margin-bottom:6px">' + sum + ' · двигай ползунок</div>' +
+    '<div class="ph-sel"><select id="ph-a" aria-label="Было">' + opts(a.id) + '</select><select id="ph-b" aria-label="Стало">' + opts(b.id) + '</select></div>' +
+    '<div class="ph-cmp" id="ph-cmpbox"><img alt="Было" src="' + phUrl(a) + '"><img class="ph-b" alt="Стало" src="' + phUrl(b) + '"><div class="ph-line"></div><span class="ph-tag" style="left:8px">Было</span><span class="ph-tag" style="right:8px">Стало</span></div>' +
+    '<input type="range" id="ph-rng" min="0" max="100" value="50" aria-label="Граница между фото" style="width:100%;margin-top:12px">' +
+    '<div class="sx-acts"><button class="btn" id="ph-x" type="button">Закрыть</button><button class="btn" id="ph-all" type="button">Сохранить все фото</button></div>';
+  $("ph-sheet").hidden = false;
+  const box = $("ph-cmpbox"), set = v => { box.style.setProperty("--x", v + "%"); $("ph-rng").value = v; };
+  $("ph-rng").oninput = e => set(e.target.value);
+  const drag = e => { const r = box.getBoundingClientRect(); set(Math.max(0, Math.min(100, Math.round((e.clientX - r.left) / r.width * 100)))); };
+  box.onpointerdown = e => { box.setPointerCapture(e.pointerId); drag(e); box.onpointermove = drag; };
+  box.onpointerup = box.onpointercancel = () => { box.onpointermove = null; };
+  $("ph-a").onchange = $("ph-b").onchange = () => phCompare($("ph-a").value, $("ph-b").value);
+  $("ph-x").onclick = phClose;
+  $("ph-all").onclick = () => phExport(PH.list.slice().reverse());
 }
 // Workouts list
 function wIcon(w) {
@@ -4741,6 +4861,7 @@ function renderProgress() {
   $("mf-card").hidden = mm !== "load";
   $("pg-sum").innerHTML = '<span><b>' + inP.length + '</b> ' + plural(inP.length, "тренировка", "тренировки", "тренировок") + '</span><span><b>' + (vol ? fmtT(vol) : "0") + '</b> тоннаж</span><span><b>' + prP + '</b> ' + plural(prP, "рекорд", "рекорда", "рекордов") + '</span>';
   renderStrengthList(pFrom);
+  renderPhotos();
   renderRecovery();
   if (mm !== "rec") $("rec-map").hidden = true;
   renderMuscleFocus();
