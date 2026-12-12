@@ -910,6 +910,11 @@ body.resting #view-active{padding-bottom:96px}
 .mc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid transparent}
 .mc-leg .l-done{background:var(--acc)}.mc-leg .l-plan{border-color:var(--acc-fg)}.mc-leg .l-work{background:color-mix(in srgb,var(--mute) 25%,transparent)}
 .mc-leg .l-away{background:color-mix(in srgb,#f59e0b 45%,transparent)}.mc-leg .l-miss{border:1px dashed #ef4444}
+.mc-ov::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:3px;background:#f59e0b}
+.btn-sm.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.mc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mc-acts .btn-sm{min-height:40px}
+.mc-note{font-size:12px;color:var(--mute)}
 .mc-up{font-size:12px;color:var(--mute);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
@@ -2463,8 +2468,19 @@ function dayInfo(date) {
   let kind;
   if (sc.mode === "week") kind = sc.gym.includes(pos) ? "gym" : "rest";
   else kind = pos < sc.off ? (sc.gym.includes(pos) ? "gym" : "rest") : "work";
+  const ov = S.dayPlan && S.dayPlan[ymd(date)];
+  const base = kind;
+  if (ov === "gym" || ov === "rest") kind = ov;
   if (S.away && S.away.length && awayOf(date)) kind = "away";
-  return { kind, pos, len, k, start, sc };
+  return { kind, pos, len, k, start, sc, ov: ov && ov !== base ? ov : null, base };
+}
+// a day the person marked by hand: "gym" or "rest" over what the schedule says
+function setDayPlan(key, v) {
+  S.dayPlan = S.dayPlan || {};
+  if (v) S.dayPlan[key] = v; else delete S.dayPlan[key];
+  const old = ymd(new Date(Date.now() - 90 * 864e5));
+  Object.keys(S.dayPlan).forEach(k => { if (k < old) delete S.dayPlan[k]; });
+  save(); drawMonthCal(); renderHome();
 }
 function parseOff() { const sc = sched(); return sc ? schedAnchor(sc) : null; }
 function planFor(date) {
@@ -4606,7 +4622,9 @@ function drawMonthCal() {
     else if (kind === "work") cls += " mc-work";
     if (kind === "gym" && hs) planned++;
     if (isT) cls += " mc-today";
+    if (di && di.ov) cls += " mc-ov";
     if (MC.sel === key) cls += " mc-sel";
+    if (!sub && di && di.ov === "rest" && !past) sub = "отдых";
     cells.push('<button type="button" class="' + cls + '" data-k="' + key + '" aria-label="' + dt.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + '"><b>' + d + '</b><i>' + sub + '</i></button>');
   }
   const title = base.toLocaleDateString("ru-RU", { month: "long", year: "numeric" }).replace(" г.", "");
@@ -4620,17 +4638,25 @@ function drawMonthCal() {
     else if (di && di.kind === "gym") { const w = plannedWorkout(dt); txt = dt < dayOnly(new Date()) ? "День зала пропущен" + (w ? " · был запланирован «" + homeEsc(w.n) + "»" : "") : "План: <b>" + homeEsc(w ? w.n : "тренировка") + "</b>"; }
     else if (di && di.kind === "work") txt = "Рабочий день";
     else txt = di ? "День отдыха" : "Тренировок нет";
-    info = '<div class="mc-info"><span>' + lab.charAt(0).toUpperCase() + lab.slice(1) + '</span>' + txt + '</div>';
+    let acts = "";
+    if (di && di.kind !== "away" && dt >= dayOnly(new Date()) && !hs) {
+      const k2 = ymd(dt);
+      acts = '<div class="mc-acts">' + (di.kind === "gym" ? '<button type="button" class="btn-sm" data-dp="rest" data-key="' + k2 + '">Не пойду</button>' : '<button type="button" class="btn-sm pri" data-dp="gym" data-key="' + k2 + '">Пойду в зал</button>') +
+        (di.ov ? '<button type="button" class="btn-sm" data-dp="" data-key="' + k2 + '">Как по графику</button>' : '') + '</div>';
+      if (di.ov) txt += '<br><span class="mc-note">Отмечено вручную — по графику ' + (di.base === "gym" ? "день зала" : di.base === "work" ? "рабочий день" : "отдых") + '</span>';
+    }
+    info = '<div class="mc-info"><span>' + lab.charAt(0).toUpperCase() + lab.slice(1) + '</span>' + txt + acts + '</div>';
   }
   const sum = sched() ? done + " " + plural(done, "тренировка", "тренировки", "тренировок") + " · дней зала по графику: " + planned + (missed ? " · пропущено " + missed : "") : done + " " + plural(done, "тренировка", "тренировки", "тренировок");
   box.innerHTML = '<div class="mc-head"><button type="button" class="mc-nav" id="mc-prev" aria-label="Прошлый месяц">‹</button><b>' + title.charAt(0).toUpperCase() + title.slice(1) + '</b><button type="button" class="mc-nav" id="mc-next" aria-label="Следующий месяц"' + (MC.off >= 2 ? " disabled" : "") + '>›</button></div>' +
     '<div class="mc-grid mc-wd"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>' +
     '<div class="mc-grid">' + cells.join("") + '</div>' + info +
     '<div class="mc-sum">' + sum + '</div>' +
-    '<div class="mc-leg"><span><i class="l-done"></i>сделано</span><span><i class="l-plan"></i>по плану</span>' + (sched() ? '<span><i class="l-work"></i>работа</span>' : '') + '<span><i class="l-away"></i>отъезд</span><span><i class="l-miss"></i>пропуск</span></div>';
+    '<div class="mc-leg"><span><i class="l-done"></i>сделано</span><span><i class="l-plan"></i>по плану</span>' + (sched() ? '<span><i class="l-work"></i>работа</span>' : '') + '<span><i class="l-away"></i>отъезд</span><span><i class="l-miss"></i>пропуск</span></div>' + (sched() ? '<div class="mc-sum">Нажми на день, чтобы отметить «пойду в зал» или «не пойду».</div>' : '');
   $("mc-prev").onclick = () => { MC.off--; MC.sel = null; drawMonthCal(); };
   $("mc-next").onclick = () => { if (MC.off < 2) { MC.off++; MC.sel = null; drawMonthCal(); } };
   box.querySelectorAll(".mc-d[data-k]").forEach(b => b.onclick = () => { MC.sel = MC.sel === b.dataset.k ? null : b.dataset.k; drawMonthCal(); });
+  box.querySelectorAll("[data-dp]").forEach(b => b.onclick = () => setDayPlan(b.dataset.key, b.dataset.dp));
 }
 function drawCalendar(silent) {
   const out = $("calendarResult"), sm = $("sched-sum");
@@ -4691,7 +4717,7 @@ function startTravel() {
 }
 $("invite-btn").onclick = () => { if (typeof frOn === "function" && frOn() && FR.ready) showView("friends"); else invite(); };
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled, away: S.away || [], cap: S.cap || {} });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {} });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -4716,6 +4742,7 @@ function applyBackup(o) {
     if (o.oled !== undefined) S.oled = !!o.oled;
     if (Array.isArray(o.away)) S.away = o.away;
     if (o.cap && typeof o.cap === "object") S.cap = o.cap;
+    if (o.dayPlan && typeof o.dayPlan === "object") S.dayPlan = o.dayPlan;
     canonAll();
     save();
     applyLook();
