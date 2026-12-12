@@ -2,6 +2,6 @@
   "name": "ironlog-api",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node test.mjs && node test-bot.mjs" },
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node test.mjs && node test-bot.mjs && node test-stage0.mjs" },
   "devDependencies": { "wrangler": "^4" }
 }

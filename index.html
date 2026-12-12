@@ -1678,6 +1678,7 @@ body.tg .fr-back:not(.lv-back){display:none}
       <button class="pf-row" type="button" data-pf="rm"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h7"/></svg></span><span class="pf-rt">Калькулятор 1ПМ</span><span class="pf-rh" id="pfh-rm"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="bk"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 01-.5-9 6 6 0 0111.5 1.5A3.5 3.5 0 0117.5 18H7z"/></svg></span><span class="pf-rt">Резервная копия</span><span class="pf-rh" id="pfh-bk"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="look"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 010 17" fill="currentColor"/></svg></span><span class="pf-rt">Оформление</span><span class="pf-rh" id="pfh-look"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="pf-row" type="button" data-pf="fb"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5h15a1 1 0 011 1v9a1 1 0 01-1 1H10l-4.5 3.5V16.5h-1a1 1 0 01-1-1v-9a1 1 0 011-1z"/><path d="M8 10h8M8 13h5"/></svg></span><span class="pf-rt">Идея или проблема</span><span class="pf-rh" id="pfh-fb"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
     </div>
     <div class="pf-sub" id="pf-sched" hidden>
@@ -1709,6 +1710,16 @@ body.tg .fr-back:not(.lv-back){display:none}
       <p class="hint" id="bn" style="margin-top:8px">Экспорт → сохрани текст. Для переноса вставь и нажми Импорт.</p>
       </details>
       <p class="hint tg-sync" id="tg-sync" hidden></p>
+    </div>
+
+    </div>
+    <div class="pf-sub" id="pf-fb" hidden>
+      <div class="pf-subh"><button class="pf-bk" type="button" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Идея или проблема</h2></div>
+    <div class="card">
+      <p class="hint">Что сломалось, чего не хватает, что бесит — пиши как есть. Сообщение придёт разработчику в Telegram.</p>
+      <textarea id="fb-text" rows="5" maxlength="2000" placeholder="Например: хочу видеть график жима за полгода" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:15px;margin-top:10px" aria-label="Сообщение"></textarea>
+      <button class="btn pri" id="fb-send" type="button" style="width:100%;margin-top:10px">Отправить</button>
+      <p class="hint" id="fb-msg" style="margin-top:8px"></p>
     </div>
 
     </div>
@@ -5303,6 +5314,7 @@ async function frBoot() {
   try {
     const me = await frCall("/me");
     frSetGroups(me.groups);
+    FR.premium = !!me.premium;
     FR.ready = true;
   } catch (e) { FR.err = frErr(e); }
   if (FR.ready) bkBoot();
@@ -5589,6 +5601,22 @@ function countUp(el, delay) {
   };
   requestAnimationFrame(step);
 }
+
+// ---------- Feedback: idea or problem → developer's Telegram ----------
+function fbInit() {
+  const btn = $("fb-send"), ta = $("fb-text"), m = $("fb-msg");
+  if (!btn) return;
+  btn.onclick = async () => {
+    const text = ta.value.trim();
+    if (text.length < 3) { m.textContent = "Напиши хотя бы пару слов."; return; }
+    if (typeof frOn !== "function" || !frOn() || !FR.ready) { m.textContent = "Отправка работает, когда IronLog открыт в Telegram через @IronGymLog_bot."; return; }
+    btn.disabled = true; m.textContent = "Отправляю…";
+    try { await frCall("/feedback", { text }); ta.value = ""; m.textContent = "Спасибо! Сообщение отправлено 🙌"; }
+    catch (e) { m.textContent = e && e.message === "too_many" ? "Сегодня уже много сообщений — попробуй завтра." : "Не отправилось, попробуй ещё раз."; }
+    finally { btn.disabled = false; }
+  };
+}
+fbInit();
 
 // ---------- Server backup: the whole history, same format as manual export ----------
 let _bkT = 0, _bkBusy = false;

@@ -14,6 +14,7 @@ const PTS_MAX = 40;
 const PTS_SQL = `CASE WHEN w.pts IS NULL THEN ${PTS.workout} + w.prs * ${PTS.record} + w.vol / 1000.0 * ${PTS.tonne} ELSE MIN(w.pts, ${PTS_MAX}) END`;
 const REACTS = ["🔥", "💪", "👏"];
 const BACKUP_MAX = 1500000;
+const FEEDBACK_MAX = 2000, FEEDBACK_PER_DAY = 5;
 const SESSION_TTL = 5 * 3600e3;
 // Сезоны = времена года (зима дек–фев …). Ранг — по очкам за сезон (та же формула, что в таблице месяца).
 const RANKS = [
@@ -62,6 +63,7 @@ async function seasonView(db, gid, meId, tz, now = Date.now()) {
   };
 }
 const DEF_TZ = 300; // UTC+5, Павлодар
+const dayKey = t => new Date(t + DEF_TZ * 60000).toISOString().slice(0, 10);
 const REMIND_HOUR = 10, SUMMARY_HOUR = 10;
 const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
 const MONTHS_G = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
@@ -328,7 +330,26 @@ function monthRange(now, tz, shift = 0) {
 const ROUTES = {
   "GET /me": async ({ db, user }) => {
     await touch(db, user);
-    return { user, groups: await myGroups(db, user.id) };
+    // аналитика: один визит на человека в день (день по времени Павлодара)
+    await db.prepare("INSERT OR IGNORE INTO visits (user_id, day) VALUES (?, ?)").bind(user.id, dayKey(Date.now())).run();
+    const p = await db.prepare("SELECT premium_until FROM users WHERE id = ?").bind(user.id).first();
+    const until = p && p.premium_until || 0;
+    return { user, groups: await myGroups(db, user.id), premium: until > Date.now(), premiumUntil: until || null };
+  },
+
+  // Отзыв или сообщение о проблеме из приложения: сохраняем и пересылаем владельцу в Telegram
+  "POST /feedback": async ({ env, db, user, body }) => {
+    await touch(db, user);
+    const text = typeof body.text === "string" ? body.text.trim().slice(0, FEEDBACK_MAX) : "";
+    if (text.length < 3) bad("empty");
+    const day = await db.prepare("SELECT COUNT(*) AS n FROM feedback WHERE user_id = ? AND t > ?").bind(user.id, Date.now() - 864e5).first();
+    if (day.n >= FEEDBACK_PER_DAY) bad("too_many");
+    const t = Date.now();
+    await db.prepare("INSERT INTO feedback (user_id, text, t) VALUES (?, ?, ?)").bind(user.id, text, t).run();
+    const admin = +env.ADMIN_ID || 0;
+    if (admin) await tg(env, "sendMessage", { chat_id: admin, parse_mode: "HTML", disable_web_page_preview: true,
+      text: "💬 <b>Отзыв</b> от " + esc(user.name) + (user.username ? " (@" + esc(user.username) + ")" : "") + "\n\n" + esc(text) }).catch(e => console.error(e));
+    return { ok: true, t };
   },
 
   "POST /groups": async ({ db, user, body }) => {
@@ -711,6 +732,14 @@ async function onUpdate(env, upd, origin) {
     return;
   }
 
+  if (cmd === "stats" && priv) {
+    // пока владелец не указан (ADMIN_ID в wrangler.toml), бот подсказывает твой ID, чтобы его туда вписать
+    if (!env.ADMIN_ID) { await send(env, chatId, "Статистика ещё не настроена. Твой Telegram ID: <code>" + me.id + "</code>", false); return; }
+    if (+env.ADMIN_ID !== me.id) { await send(env, chatId, HELP); return; }
+    await send(env, chatId, await statsText(db, now), false);
+    return;
+  }
+
   if (cmd === "link") {
     if (priv) { await send(env, chatId, "Эта команда для общего чата: добавь меня в чат с друзьями и напиши там /link КОД.", false); return; }
     const code = arg.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -778,6 +807,33 @@ async function onUpdate(env, upd, origin) {
     return;
   }
   if (priv) await send(env, chatId, HELP);
+}
+
+// ---------- статистика для владельца (/stats) ----------
+export async function statsText(db, now) {
+  const D = 864e5, d = n => dayKey(now - n * D);
+  const one = async (sql, ...a) => (await db.prepare(sql).bind(...a).first()).n;
+  const total = await one("SELECT COUNT(*) AS n FROM users WHERE ? > 0", 1);
+  const new7 = await one("SELECT COUNT(*) AS n FROM users WHERE created > ?", now - 7 * D);
+  const today = await one("SELECT COUNT(DISTINCT user_id) AS n FROM visits WHERE day = ?", d(0));
+  const wau = await one("SELECT COUNT(DISTINCT user_id) AS n FROM visits WHERE day > ?", d(7));
+  const mau = await one("SELECT COUNT(DISTINCT user_id) AS n FROM visits WHERE day > ?", d(30));
+  const w7 = await one("SELECT COUNT(*) AS n FROM workouts WHERE t > ?", now - 7 * D);
+  const wUsers = await one("SELECT COUNT(DISTINCT user_id) AS n FROM workouts WHERE t > ?", now - 7 * D);
+  // удержание: из тех, кто пришёл 4–8 недель назад, сколько открывали приложение за последние 7 дней
+  const cohort = await one("SELECT COUNT(*) AS n FROM users WHERE created > ? AND created <= ?", now - 56 * D, now - 28 * D);
+  const kept = await one("SELECT COUNT(*) AS n FROM users u WHERE u.created > ? AND u.created <= ? AND EXISTS (SELECT 1 FROM visits v WHERE v.user_id = u.id AND v.day > ?)", now - 56 * D, now - 28 * D, d(7));
+  const fb = await one("SELECT COUNT(*) AS n FROM feedback WHERE t > ?", now - 7 * D);
+  const prem = await one("SELECT COUNT(*) AS n FROM users WHERE premium_until > ?", now);
+  const { results: days } = await db.prepare("SELECT day, COUNT(*) AS n FROM visits WHERE day > ? GROUP BY day ORDER BY day").bind(d(7)).all();
+  const byDay = days.map(x => x.day.slice(8) + "." + x.day.slice(5, 7) + " — " + x.n).join("\n");
+  return "📊 <b>IronLog · статистика</b>\n\n" +
+    "Пользователей всего: <b>" + total + "</b> (новых за 7 дней: " + new7 + ")\n" +
+    "Открывали сегодня: <b>" + today + "</b>\nЗа 7 дней: <b>" + wau + "</b> · за 30 дней: <b>" + mau + "</b>\n" +
+    "Тренировок за 7 дней: <b>" + w7 + "</b> (у " + wUsers + " чел.)\n" +
+    "Удержание 4–8 нед.: " + (cohort ? "<b>" + Math.round(kept / cohort * 100) + "%</b> (" + kept + " из " + cohort + ")" : "пока не из кого считать") + "\n" +
+    "Отзывов за 7 дней: " + fb + "\nPremium: " + prem +
+    (byDay ? "\n\nПо дням:\n" + byDay : "");
 }
 
 function dayLabel(t, tz, now) {
