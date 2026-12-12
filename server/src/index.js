@@ -49,7 +49,7 @@ async function seasonView(db, gid, meId, tz, now = Date.now()) {
   const { results: mem } = await db.prepare("SELECT user_id FROM members WHERE group_id = ?").bind(gid).all();
   const { results: past } = await db.prepare("SELECT s.user_id, s.rank, s.season FROM season_results s WHERE s.season = ?").bind(seasonOf(now, tz, -1).key).all();
   const pastBy = new Map(past.map(x => [x.user_id, x.rank]));
-  const rows = mem.map(x => pts.get(x.user_id)).filter(Boolean).map(r => ({ name: r.name, pts: r.pts, workouts: r.workouts, vol: Math.round(r.vol), records: r.records, rank: r.rank, last: pastBy.has(r.id) ? pastBy.get(r.id) : null, me: r.id === meId }));
+  const rows = mem.map(x => pts.get(x.user_id)).filter(Boolean).map(r => ({ name: r.name, pts: r.pts, workouts: r.workouts, vol: Math.round(r.vol), records: r.records, rank: r.rank, last: pastBy.has(r.id) ? pastBy.get(r.id) : null, me: r.id === meId, uid: r.id }));
   rows.sort((a, b) => b.pts - a.pts || b.workouts - a.workouts);
   const me = pts.get(meId) || { pts: 0, rank: 0 };
   const league = [...pts.values()].filter(r => r.rank === me.rank && r.pts > 0).sort((a, b) => b.pts - a.pts);
@@ -94,6 +94,8 @@ export default {
         if (!r) return new Response("not found", { status: 404, headers: cors });
         return new Response(new Uint8Array(r.data), { headers: { ...cors, "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable" } });
       }
+      const am = /^\/av\/(\d{1,15})\/([0-9a-f]{16})\.jpg$/.exec(url.pathname);
+      if (am && req.method === "GET") return await avatar(env, ctx, req, +am[1], am[2], cors);
       if (url.pathname === "/__cron" && env.DEV === "1") { await runCron(env, +url.searchParams.get("now") || Date.now()); return json({ ok: true }); }
       const user = await auth(req, env);
       if (!user) return json({ error: "auth" }, 401);
@@ -121,6 +123,29 @@ async function hmac(key, data) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(data)));
 }
 const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+// ---------- аватарки: фото профиля Telegram через сервер (токен бота наружу не уходит) ----------
+// Ссылка подписана, чтобы нельзя было перебирать чужие id.
+async function avSig(env, id) { return hex(await hmac("ironlog-avatar:" + (env.BOT_TOKEN || ""), String(id))).slice(0, 16); }
+async function avUrl(env, origin, id) { return origin + "/av/" + id + "/" + await avSig(env, id) + ".jpg"; }
+async function avatar(env, ctx, req, id, sig, cors) {
+  if (sig !== await avSig(env, id)) return new Response("bad", { status: 403, headers: cors });
+  const cache = caches.default, key = new Request(new URL(req.url).origin + "/av/" + id + "/" + sig + ".jpg");
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const none = () => new Response("none", { status: 404, headers: { ...cors, "Cache-Control": "public, max-age=21600" } });
+  const ph = await tg(env, "getUserProfilePhotos", { user_id: id, limit: 1 });
+  const sizes = ph.ok && ph.result && ph.result.photos && ph.result.photos[0];
+  if (!sizes || !sizes.length) { const r = none(); ctx.waitUntil(cache.put(key, r.clone())); return r; }
+  const pick = sizes.find(x => x.width >= 160) || sizes[sizes.length - 1];
+  const f = await tg(env, "getFile", { file_id: pick.file_id });
+  if (!f.ok || !f.result || !f.result.file_path) return none();
+  const img = await fetch((env.TG_API || "https://api.telegram.org") + "/file/bot" + env.BOT_TOKEN + "/" + f.result.file_path);
+  if (!img.ok) return none();
+  const r = new Response(await img.arrayBuffer(), { headers: { ...cors, "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" } });
+  ctx.waitUntil(cache.put(key, r.clone()));
+  return r;
+}
+
 // Секрет вебхука выводится из токена бота — тот же расчёт делает GitHub Actions при регистрации вебхука.
 export async function hookSecret(env) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ironlog-webhook:" + (env.BOT_TOKEN || "")));
@@ -379,11 +404,11 @@ const ROUTES = {
     return { ok: true };
   },
 
-  "GET /board": async ({ db, user, url }) => {
+  "GET /board": async ({ env, db, user, url }) => {
     const g = await memberOf(db, user.id, +url.searchParams.get("group"));
     const [from, to] = range(url);
     const rows = await boardRows(db, g.id, from, to, user.id);
-    rows.forEach(r => delete r.id);
+    for (const r of rows) { r.av = await avUrl(env, url.origin, r.id); delete r.id; }
     const mr = monthRange((from + to) / 2, 0);
     const goal = await teamGoal(db, g.id, { ...mr, from, to });
     goal.owner = g.owner === user.id;
@@ -506,10 +531,12 @@ const ROUTES = {
     return { none: true };
   },
 
-  "GET /season": async ({ db, user, url }) => {
+  "GET /season": async ({ env, db, user, url }) => {
     const g = await memberOf(db, user.id, +url.searchParams.get("group"));
     const u = await db.prepare("SELECT tz FROM users WHERE id = ?").bind(user.id).first();
-    return { group: g, ...(await seasonView(db, g.id, user.id, u && u.tz != null ? u.tz : DEF_TZ)) };
+    const v = await seasonView(db, g.id, user.id, u && u.tz != null ? u.tz : DEF_TZ);
+    for (const r of v.rows) { r.av = await avUrl(env, url.origin, r.uid); delete r.uid; }
+    return { group: g, ...v };
   },
 
   "GET /feed": async ({ db, user, url }) => {

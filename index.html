@@ -1220,7 +1220,15 @@ body.tg .header{padding-top:4px}
 .fr-home .fr-txt span{font-size:13px;color:var(--mute)}
 .fr-back{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
 .fr-back svg{width:20px;height:20px}
-body.tg .fr-back{display:none}
+body.tg .fr-back:not(.lv-back){display:none}
+#fr-back{display:none}
+.fr-av{position:relative;width:38px;height:38px;border-radius:50%;flex:none;background:var(--acc-soft);color:var(--acc-fg);display:grid;place-items:center;font-weight:800;font-size:15px;overflow:hidden;margin-right:2px}
+.fr-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lib-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 0 14px;color:inherit;font:inherit;min-height:56px}
+.lib-entry .le-ic{width:40px;height:40px;border-radius:12px;background:var(--acc-soft);color:var(--acc-fg);display:grid;place-items:center;flex:none}
+.lib-entry .le-ic svg{width:22px;height:22px}
+.lib-entry .le-t{flex:1;display:flex;flex-direction:column}
+.lib-entry .le-t span{font-size:13px;color:var(--mute)}
 .fr-chips{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
 .fr-chip{flex:none;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:13px}
 .fr-chip.on{border-color:var(--acc-fg);color:var(--acc-fg)}
@@ -1416,6 +1424,7 @@ body.tg .fr-back{display:none}
       </div>
       <button class="icon-btn" id="btn-add-workout" title="Добавить">+</button>
     </div>
+    <button class="lib-entry" id="open-lib" type="button"><span class="le-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg></span><span class="le-t"><b>Справочник упражнений</b><span id="lib-count">Техника, фото и замены</span></span><span aria-hidden="true">›</span></button>
     <div id="workouts-list"></div>
   </div>
 
@@ -1426,6 +1435,7 @@ body.tg .fr-back{display:none}
         <h1>Упражнения</h1>
         <div class="sub" id="lv-sub"></div>
       </div>
+      <button class="fr-back lv-back" id="lv-back" type="button" aria-label="Назад к программам"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     </div>
     <input id="lv-search" class="lib-search" placeholder="Поиск упражнения" aria-label="Поиск упражнения">
     <div class="pf-chips lib-chips" id="lv-chips"></div>
@@ -1692,9 +1702,9 @@ body.tg .fr-back{display:none}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6.5 6.5h11v11h-11zM3 10h3M18 10h3M3 14h3M18 14h3M10 3v3M14 3v3M10 18v3M14 18v3"/></svg>
       Программы
     </button>
-    <button class="nav-item" data-view="library">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>
-      Упражнения
+    <button class="nav-item" data-view="friends">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.2c3.2 0 5.5 2 5.5 5.3"/></svg>
+      Друзья
     </button>
     <button class="nav-item" data-view="progress">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19V5M10 19V9M16 19v-6M22 19V7"/></svg>
@@ -4681,6 +4691,9 @@ function drawCalendar(silent) {
   return nxt ? planFor(nxt) : null;
 }
 $("sched-edit").onclick = () => openSchedEditor(false);
+$("open-lib").onclick = () => showView("library");
+$("lib-count").textContent = LIB.length + " упражнений · техника и фото";
+$("lv-back").onclick = () => showView("workouts");
 // the cycle card on Home opens the month calendar
 $("cyc").onclick = e => { if (e.target.closest("button,a")) return; MC.off = 0; MC.sel = null; showView("profile"); setTimeout(() => { const c = $("month-cal"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); };
 $("cyc").style.cursor = "pointer";
@@ -5629,10 +5642,15 @@ async function frGoalEdit(g) {
     renderFriends();
   } catch (e) { alert("Менять цель может только создатель команды."); }
 }
+// Telegram profile photo (through our server), the first letter while it loads or if there is none
+function frAv(r) {
+  const l = homeEsc((r.name || "?").trim().charAt(0).toUpperCase());
+  return '<span class="fr-av" aria-hidden="true">' + l + (r.av && /^https?:\/\//.test(r.av) ? '<img src="' + homeEsc(r.av) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
+}
 function frBoardHTML(rows) {
   if (!rows.length) return '<p class="hint">Пусто</p>';
   const top = Math.max(1, rows[0].pts);
-  return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span><div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' +
+  return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' +
     r.workouts + " " + plural(r.workouts, "тренировка", "тренировки", "тренировок") + " · " + fmtT(r.vol) + " · " + r.records + " " + plural(r.records, "рекорд", "рекорда", "рекордов") +
     '</div><div class="fr-bar">' + (r.pts ? '<i style="width:' + Math.round(r.pts / top * 100) + '%"></i>' : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("");
 }
@@ -5644,7 +5662,7 @@ function frSeasonHTML(d) {
     '<div class="fr-bar ss-bar"><i style="width:' + Math.round(frac * 100) + '%"></i></div>' +
     '<div class="hint" style="margin-top:8px">' + (nx ? 'До ранга «' + nx.icon + ' ' + nx.name + '» — ' + me.toNext + ' ' + plural(me.toNext, "очко", "очка", "очков") : 'Высший ранг сезона!') +
     (me.leaguePos ? '<br>Лига «' + cur.name + '»: ' + me.leaguePos + '-е место из ' + me.leagueSize + ' среди всех атлетов IronLog' : '') + '</div></div>' +
-    '<div class="card">' + (d.rows.length ? d.rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span><div class="fr-who"><div class="fr-nm">' + R[r.rank].icon + ' ' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' + R[r.rank].name + ' · ' + r.workouts + ' ' + plural(r.workouts, "тренировка", "тренировки", "тренировок") + ' · ' + fmtT(r.vol) + (r.last !== null && r.last !== undefined ? ' · прошлый сезон: ' + R[r.last].icon : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("") : '<p class="hint">Пусто</p>') + '</div>' +
+    '<div class="card">' + (d.rows.length ? d.rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + R[r.rank].icon + ' ' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' + R[r.rank].name + ' · ' + r.workouts + ' ' + plural(r.workouts, "тренировка", "тренировки", "тренировок") + ' · ' + fmtT(r.vol) + (r.last !== null && r.last !== undefined ? ' · прошлый сезон: ' + R[r.last].icon : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("") : '<p class="hint">Пусто</p>') + '</div>' +
     '<p class="hint">Сезон длится 3 месяца (зима, весна, лето, осень). Ранги: ' + R.map(r => r.icon + ' ' + r.name + (r.min ? ' от ' + r.min : '')).join(", ") + '. В конце сезона бот пришлёт итоги, а ранг сохранится.</p></div>';
 }
 function frWhen(t) {
