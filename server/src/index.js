@@ -203,6 +203,7 @@ async function memberOf(db, userId, groupId) {
   if (!r) throw new HttpError(403, "not_member");
   return r;
 }
+async function sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join(""); }
 function newCode() {
   return [...crypto.getRandomValues(new Uint8Array(6))].map(x => CODE_ABC[x % CODE_ABC.length]).join("");
 }
@@ -390,6 +391,41 @@ const ROUTES = {
     if (!id) throw new Error("code collision");
     await db.prepare("INSERT INTO members (group_id, user_id, joined) VALUES (?, ?, ?)").bind(id, user.id, Date.now()).run();
     return { id, groups: await myGroups(db, user.id) };
+  },
+
+  // ---- поделиться программой: только названия тренировок и упражнений со схемами, без весов и истории ----
+  "POST /plan": async ({ db, user, body }) => {
+    await touch(db, user);
+    const ws = (Array.isArray(body.plan) ? body.plan : []).slice(0, 14).map(w => ({
+      n: clean(w && w.n, 60) || "Тренировка", m: clean(w && w.m, 120),
+      e: (Array.isArray(w && w.e) ? w.e : []).slice(0, 25).map(x => [clean(x && x[0], 80), clean(x && x[1], 24)]).filter(x => x[0])
+    })).filter(w => w.e.length);
+    if (!ws.length) bad("empty_plan");
+    const name = clean(body.name, 60) || "Программа", data = JSON.stringify(ws), sig = await sha(name + "\n" + data);
+    const old = await db.prepare("SELECT code FROM shared_plans WHERE owner = ? AND sig = ?").bind(user.id, sig).first();
+    let code = old && old.code;
+    if (!code) {
+      code = "P" + newCode() + newCode().slice(0, 2);
+      await db.prepare("INSERT INTO shared_plans (code, owner, name, data, sig, created) VALUES (?, ?, ?, ?, ?, ?)").bind(code, user.id, name, data, sig, Date.now()).run();
+    }
+    return { code, link: APP_LINK + "?startapp=p_" + code };
+  },
+  "POST /plan/get": async ({ db, user, body }) => {
+    const code = clean(body.code, 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const r = await db.prepare("SELECT p.code, p.name, p.data, p.takes, p.owner, u.name AS author FROM shared_plans p LEFT JOIN users u ON u.id = p.owner WHERE p.code = ?").bind(code).first();
+    if (!r) bad("no_plan");
+    return { code: r.code, name: r.name, author: r.author || "", mine: r.owner === user.id, takes: r.takes, plan: JSON.parse(r.data) };
+  },
+  "POST /plan/take": async ({ env, ctx, db, user, body }) => {
+    await touch(db, user);
+    const code = clean(body.code, 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const r = await db.prepare("SELECT owner, name FROM shared_plans WHERE code = ?").bind(code).first();
+    if (!r) bad("no_plan");
+    if (r.owner !== user.id && await once(db, "take:" + code + ":" + user.id)) {
+      await db.prepare("UPDATE shared_plans SET takes = takes + 1 WHERE code = ?").bind(code).run();
+      ctx.waitUntil(send(env, r.owner, "📋 <b>" + esc(user.name) + "</b> взял твою программу «" + esc(r.name) + "».", false).catch(() => {}));
+    }
+    return { ok: true };
   },
 
   "POST /groups/join": async ({ env, ctx, db, user, body }) => {
@@ -1063,6 +1099,19 @@ async function onInline(env, q, origin) {
   const tz = u && u.tz != null ? u.tz : DEF_TZ, mr = monthRange(now, tz);
   const results = [];
   const kb = { inline_keyboard: [[{ text: "Открыть IronLog", url: APP_LINK }]] };
+  // «поделиться программой»: приложение открывает inline-режим с запросом p_КОД
+  const pq = /^p_([A-Za-z0-9]{6,12})$/.exec((q.query || "").trim());
+  if (pq) {
+    const pl = await db.prepare("SELECT p.code, p.name, p.data, u.name AS author FROM shared_plans p LEFT JOIN users u ON u.id = p.owner WHERE p.code = ?").bind(pq[1].toUpperCase()).first();
+    if (pl) {
+      const ws = JSON.parse(pl.data), nEx = ws.reduce((a, w) => a + w.e.length, 0);
+      results.push({ type: "article", id: "plan" + pl.code, title: "Программа «" + pl.name + "»", description: ws.length + " " + plural(ws.length, "тренировка", "тренировки", "тренировок") + " · " + nEx + " " + plural(nEx, "упражнение", "упражнения", "упражнений"),
+        input_message_content: { message_text: "📋 <b>" + esc(pl.name) + "</b>" + (pl.author ? " · от " + esc(pl.author) : "") + "\n\n" +
+          ws.map(w => "<b>" + esc(w.n) + "</b>" + (w.m ? " — " + esc(w.m) : "") + "\n" + w.e.slice(0, 12).map(x => "• " + esc(x[0]) + (x[1] ? " " + esc(x[1]) : "")).join("\n") + (w.e.length > 12 ? "\n…" : "")).join("\n\n").slice(0, 3500) +
+          "\n\nВеса у каждого свои — приложение подскажет и будет вести прогрессию.", parse_mode: "HTML" },
+        reply_markup: { inline_keyboard: [[{ text: "📋 Взять программу", url: APP_LINK + "?startapp=p_" + pl.code }]] } });
+    }
+  }
   const { results: cards } = await db.prepare("SELECT id, t, n, vol, recs, dur FROM cards WHERE user_id = ? ORDER BY created DESC LIMIT 3").bind(uid).all();
   cards.forEach((c, i) => {
     const link = origin + "/card/" + c.id + ".jpg";

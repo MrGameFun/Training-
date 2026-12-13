@@ -1617,6 +1617,27 @@ body.tg .fr-back:not(.lv-back){display:none}
 /* «Доска»: неактивные элементы контрастнее */
 :root[data-style^="board"] .btn:disabled{opacity:.55}
 :root[data-style^="board"] .set-row:not(.cur):not(.done) input{color:var(--ink);opacity:.75}
+
+.pl-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.pl-share{font-size:14px;font-weight:700;color:var(--acc-fg);text-transform:none;letter-spacing:0}
+.pl-undo{display:block;margin:-4px 0 10px;font-size:13px;color:var(--mute)}
+.pl-lab{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--mute);margin:0 0 12px}
+.pl-lab input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+.pl-ws{display:flex;flex-direction:column;gap:6px}
+.pl-w{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.pl-w input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.pl-w span{display:flex;flex-direction:column;font-size:13px;color:var(--mute)}.pl-w b{font-size:15px;color:var(--ink)}
+.pl-link{padding:12px;border-radius:12px;background:var(--bg);border:1px dashed var(--line);font-size:14px;word-break:break-all;user-select:all}
+.pl-acts .btn{flex:1}
+.pl-pv{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.pl-pv summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.pl-pv summary::-webkit-details-marker{display:none}
+.pl-pv summary span{font-size:13px;color:var(--mute)}
+.pl-pv ol{margin:10px 0 2px;padding-left:20px;font-size:14px;line-height:1.5}
+.pl-pv em{font-style:normal;color:var(--mute);font-size:13px}
+:root[data-style^="board"] .pl-share{font-family:var(--st);text-transform:uppercase;letter-spacing:.06em;font-size:13px;font-weight:600}
+:root[data-style^="board"] .pl-w,:root[data-style^="board"] .pl-pv,:root[data-style^="board"] .pl-link,:root[data-style^="board"] .pl-lab input{border-radius:3px}
+:root[data-style^="board"] .pl-pv summary b,:root[data-style^="board"] .pl-w b{font-family:var(--st);text-transform:uppercase;letter-spacing:.02em;font-weight:600}
 </style>
 </head>
 <body>
@@ -2040,6 +2061,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 
 <div class="sx-sheet" id="sx-sheet" hidden><div class="sx-card" id="sx-body"></div></div>
 <div class="sx-sheet" id="cat-sheet" hidden><div class="sx-card" id="cat-body"></div></div>
+<div class="sx-sheet" id="pl-sheet" hidden><div class="sx-card" id="pl-body"></div></div>
 <div class="sx-sheet" id="mo-sheet" hidden><div class="sx-card" id="mo-body"></div></div>
 <div class="sx-sheet" id="ph-sheet" hidden><div class="sx-card" id="ph-body"></div></div>
 <div class="sx-sheet" id="away-sheet" hidden><div class="sx-card" id="away-body"></div></div>
@@ -3425,7 +3447,10 @@ function exCount(n) {
 let catG = "Все", catShow = false;
 function renderWorkouts() {
   const list = $("workouts-list");
-  list.innerHTML = '<div class="section-title">Мой план</div>';
+  list.innerHTML = '<div class="section-title pl-head"><span>Мой план</span><button type="button" class="link pl-share" id="pl-share">Поделиться</button></div>' +
+    (S.planPrev && Date.now() - S.planPrev.t < 30 * 864e5 ? '<button type="button" class="link pl-undo" id="pl-undo">Вернуть прежний план</button>' : '');
+  $("pl-share").onclick = plShare;
+  if ($("pl-undo")) $("pl-undo").onclick = plUndo;
   W.forEach(w => {
     const el = document.createElement("div");
     el.className = "w-card pg";
@@ -5995,6 +6020,8 @@ async function frBoot() {
   const sxm = /^s_([A-Za-z0-9]{6})$/.exec(sp);
   if (FR.ready) sxBoot(sxm && !FR.sxTried ? sxm[1] : null);
   if (sxm) FR.sxTried = true;
+  const pm = /^p_([A-Za-z0-9]{6,12})$/.exec(sp);
+  if (pm && FR.ready && !FR.planTried) { FR.planTried = true; plOpen(pm[1]); }
   const m = /^g_([A-Za-z0-9]{6})$/.exec(sp);
   if (m && !FR.joinTried) {
     FR.joinTried = true;
@@ -6272,6 +6299,85 @@ function boardMonth(st, img) {
   return c;
 }
 
+
+// ---------- share a program: only workout and exercise names with set schemes, never weights or history ----------
+const plEsc = homeEsc;
+function plClose() { $("pl-sheet").hidden = true; }
+$("pl-sheet").onclick = e => { if (e.target.id === "pl-sheet") plClose(); };
+function plMyName() { try { const u = TG.app.initDataUnsafe.user; return u.first_name || u.username || ""; } catch (e) { return ""; } }
+function plShare() {
+  const nm = S.planName || ("Программа" + (plMyName() ? " от " + plMyName() : ""));
+  $("pl-body").innerHTML = '<div class="sx-h">Поделиться программой</div>' +
+    '<p class="hint" style="margin:0 0 12px">Уйдут только тренировки, упражнения и схемы подходов. Твои веса и история останутся у тебя.</p>' +
+    '<label class="pl-lab">Название<input id="pl-name" maxlength="60" value="' + plEsc(nm) + '"></label>' +
+    '<div class="pl-lab">Какие тренировки</div><div class="pl-ws">' +
+    W.map((w, i) => '<label class="pl-w"><input type="checkbox" data-i="' + i + '" checked><span><b>' + plEsc(w.n) + '</b>' + exCount(w.e.length) + '</span></label>').join("") + '</div>' +
+    '<p class="hint" id="pl-msg" style="margin:10px 0 0"></p>' +
+    '<div class="sx-acts"><button class="btn" type="button" id="pl-x">Закрыть</button><button class="btn pri" type="button" id="pl-go">Создать ссылку</button></div>';
+  $("pl-sheet").hidden = false;
+  $("pl-x").onclick = plClose;
+  $("pl-go").onclick = async () => {
+    const pick = [...document.querySelectorAll("#pl-body .pl-w input:checked")].map(x => W[+x.dataset.i]).filter(Boolean);
+    if (!pick.length) { $("pl-msg").textContent = "Отметь хотя бы одну тренировку."; return; }
+    if (!frOn()) { $("pl-msg").textContent = "Делиться можно из Telegram: открой приложение через бота @IronGymLog_bot."; return; }
+    const name = $("pl-name").value.trim() || nm;
+    S.planName = name; save();
+    $("pl-go").disabled = true; $("pl-msg").textContent = "Создаю ссылку…";
+    try {
+      const j = await frCall("/plan", { name, plan: pick.map(w => ({ n: w.n, m: w.m || "", e: w.e.map(x => [x[0], x[1]]) })) });
+      plShared(j, name, pick.length);
+    } catch (e) { $("pl-go").disabled = false; $("pl-msg").textContent = "Не получилось: " + (frErr(e) || "нет связи") + ". Попробуй ещё раз."; }
+  };
+}
+function plShared(j, name, n) {
+  const a = TG && TG.app;
+  $("pl-body").innerHTML = '<div class="sx-h">Ссылка готова</div>' +
+    '<p class="hint" style="margin:0 0 10px">«' + plEsc(name) + '» · ' + n + ' ' + plural(n, "тренировка", "тренировки", "тренировок") + '. Кто откроет ссылку, увидит программу и сможет добавить её себе.</p>' +
+    '<div class="pl-link" id="pl-link">' + plEsc(j.link) + '</div>' +
+    '<div class="sx-acts pl-acts">' +
+    (a && a.switchInlineQuery ? '<button class="btn pri" type="button" id="pl-chat">Отправить в чат</button>' : '') +
+    '<button class="btn" type="button" id="pl-copy">Скопировать</button></div>' +
+    '<div class="sx-acts"><button class="btn" type="button" id="pl-x">Готово</button></div>';
+  $("pl-x").onclick = plClose;
+  if ($("pl-chat")) $("pl-chat").onclick = () => { try { a.switchInlineQuery("p_" + j.code, ["users", "groups", "channels"]); } catch (e) {} };
+  $("pl-copy").onclick = async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(j.link); ok = true; } catch (e) {}
+    if (!ok) { const r = document.createRange(); r.selectNodeContents($("pl-link")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); try { ok = document.execCommand("copy"); } catch (e) {} }
+    $("pl-copy").textContent = ok ? "Скопировано ✓" : "Выдели и скопируй";
+  };
+}
+async function plOpen(code) {
+  $("pl-body").innerHTML = '<div class="sx-h">Программа</div><p class="hint">Загружаю…</p>';
+  $("pl-sheet").hidden = false;
+  let d;
+  try { d = await frCall("/plan/get", { code }); }
+  catch (e) { $("pl-body").innerHTML = '<div class="sx-h">Программа не найдена</div><p class="hint">Ссылка устарела или в ней ошибка. Попроси прислать её ещё раз.</p><div class="sx-acts"><button class="btn" type="button" id="pl-x">Закрыть</button></div>'; $("pl-x").onclick = plClose; return; }
+  const ws = d.plan || [], nEx = ws.reduce((a, w) => a + w.e.length, 0);
+  $("pl-body").innerHTML = '<div class="sx-h">' + plEsc(d.name) + '</div>' +
+    '<p class="hint" style="margin:0 0 10px">' + (d.author ? "от " + plEsc(d.author) + " · " : "") + ws.length + ' ' + plural(ws.length, "тренировка", "тренировки", "тренировок") + ' · ' + exCount(nEx) + (d.takes ? ' · взяли ' + d.takes + ' ' + plural(d.takes, "человек", "человека", "человек") : '') + '</p>' +
+    ws.map(w => '<details class="pl-pv"><summary><b>' + plEsc(w.n) + '</b><span>' + (w.m ? plEsc(w.m) + " · " : "") + exCount(w.e.length) + '</span><div class="g-tags">' + groupsOf(w).map(g => '<i>' + g + '</i>').join("") + '</div></summary>' +
+      '<ol>' + w.e.map(x => '<li>' + plEsc(x[0]) + (x[1] ? ' <em>' + plEsc(x[1]) + '</em>' : '') + '</li>').join("") + '</ol></details>').join("") +
+    (d.mine ? '<p class="hint" style="margin:10px 0 0">Это твоя программа — так её увидят друзья.</p>' : '<p class="hint" style="margin:10px 0 0">Веса у каждого свои: приложение подскажет стартовые и дальше поведёт прогрессию.</p>') +
+    '<p class="hint" id="pl-msg" style="margin:6px 0 0"></p>' +
+    '<div class="sx-acts pl-acts"><button class="btn" type="button" id="pl-add">Добавить к моему плану</button><button class="btn pri" type="button" id="pl-rep">Заменить мой план</button></div>' +
+    '<div class="sx-acts"><button class="btn" type="button" id="pl-x">Закрыть</button></div>';
+  $("pl-x").onclick = plClose;
+  const fresh = () => ws.map((w, i) => ({ id: "w" + Date.now().toString(36) + i, n: w.n, m: w.m || "", e: w.e.map(x => [x[0], x[1] || "3×10"]) }));
+  const done = (txt) => { if (!d.mine) frCall("/plan/take", { code: d.code }).catch(() => {}); save(); renderWorkouts(); renderHome(); $("pl-body").innerHTML = '<div class="sx-h">Готово ✓</div><p class="hint">' + txt + '</p><div class="sx-acts"><button class="btn pri" type="button" id="pl-x">К программам</button></div>'; $("pl-x").onclick = () => { plClose(); showView("workouts"); }; buzz("set"); };
+  $("pl-add").onclick = () => { ensurePlan(); const add = fresh(); W.push(...add); done("Добавил " + add.length + " " + plural(add.length, "тренировку", "тренировки", "тренировок") + " в конец твоего плана."); };
+  $("pl-rep").onclick = () => {
+    if (!confirm("Заменить твой план программой «" + d.name + "»? Прежний план можно будет вернуть в течение 30 дней. История тренировок не пострадает.")) return;
+    S.planPrev = { t: Date.now(), plan: S.plan ? JSON.parse(JSON.stringify(S.plan)) : null };
+    S.plan = fresh(); W = S.plan;
+    done("Теперь твой план — «" + d.name + "». Прежний можно вернуть в «Программах».");
+  };
+}
+function plUndo() {
+  if (!S.planPrev || !confirm("Вернуть план, который был до замены?")) return;
+  S.plan = S.planPrev.plan; W = S.plan || DEF; delete S.planPrev;
+  save(); renderWorkouts(); renderHome();
+}
 // ---------- Month summary: a 1080×1920 picture for the team chat and stories ----------
 const MONTHS_P = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
 function monthStats(y, m) {
