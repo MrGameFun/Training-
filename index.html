@@ -1638,6 +1638,16 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .pl-share{font-family:var(--st);text-transform:uppercase;letter-spacing:.06em;font-size:13px;font-weight:600}
 :root[data-style^="board"] .pl-w,:root[data-style^="board"] .pl-pv,:root[data-style^="board"] .pl-link,:root[data-style^="board"] .pl-lab input{border-radius:3px}
 :root[data-style^="board"] .pl-pv summary b,:root[data-style^="board"] .pl-w b{font-family:var(--st);text-transform:uppercase;letter-spacing:.02em;font-weight:600}
+
+/* узкие экраны (320–360px): неделя и шапка прогресса не вылезают за край */
+.week-day{min-width:0}
+.week-dot{max-width:100%;aspect-ratio:1;height:auto}
+@media (max-width:360px){
+  .week{gap:4px}
+  #view-progress .header{flex-wrap:wrap;row-gap:10px}
+  #pg-per{flex:1 1 100%}
+  #pg-per button{flex:1}
+}
 </style>
 </head>
 <body>
@@ -1725,7 +1735,7 @@ body.tg .fr-back:not(.lv-back){display:none}
       <div class="hc-sub" id="wt-home-sub" style="margin-top:10px"></div>
       <div class="wt-bar" id="wt-home-bar" hidden><i id="wt-home-fill"></i></div>
       <div class="wt-row">
-        <input id="wt-home-in" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="Вес, кг" aria-label="Вес сегодня, кг">
+        <input id="wt-home-in" type="text" inputmode="decimal" autocomplete="off" placeholder="Вес, кг" aria-label="Вес сегодня, кг">
         <button class="btn pri" id="wt-home-add" type="button">Записать</button>
       </div>
       <p class="hint" id="wt-home-msg" style="margin:8px 0 0"></p>
@@ -1891,7 +1901,7 @@ body.tg .fr-back:not(.lv-back){display:none}
       <div class="pf-chips gone" id="wt-chips"></div>
       <div id="wt-chart"></div>
       <div class="wt-row">
-        <input id="wt-in" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="Вес, кг" aria-label="Вес, кг">
+        <input id="wt-in" type="text" inputmode="decimal" autocomplete="off" placeholder="Вес, кг" aria-label="Вес, кг">
         <input id="wt-date" type="date" aria-label="Дата взвешивания" hidden>
         <button class="btn pri" id="wt-add" type="button">Записать</button>
       </div>
@@ -1904,7 +1914,7 @@ body.tg .fr-back:not(.lv-back){display:none}
         <summary>Цель по весу</summary>
         <label class="wt-lab" for="wt-goal">Цель по весу, кг</label>
         <div class="wt-row">
-          <input id="wt-goal" type="number" inputmode="decimal" step="0.1" placeholder="Например, 75">
+          <input id="wt-goal" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 75">
           <input id="wt-goal-date" type="date" aria-label="Срок цели (необязательно)">
         </div>
         <div class="wt-row">
@@ -2022,7 +2032,7 @@ body.tg .fr-back:not(.lv-back){display:none}
     <div class="card">
       <p class="hint">Какой вес ты поднял бы на 1 повтор, если сделал, например, 60 кг × 8. Формула Эпли, ориентир.</p>
       <div class="fields">
-        <label>Вес, кг<input type="number" id="maxWeight" min="0" step="0.5" placeholder="60"></label>
+        <label>Вес, кг<input type="text" inputmode="decimal" autocomplete="off" id="maxWeight" placeholder="60"></label>
         <label>Повторения<input type="number" id="maxReps" min="1" max="30" placeholder="8"></label>
       </div>
       <button class="btn pri" id="calcMax" style="width:100%">Рассчитать</button>
@@ -2652,10 +2662,18 @@ $("rest-skip").onclick = () => stopT(false);
 
 // Home
 const ROT = ["f1", "f2", "f3", "f4", "f5"];
+// what rotates: the built-in five when they are in the plan; otherwise (a program taken from a friend, an own plan) every workout in order.
+// Old A/B plans keep their calendar logic.
+function rotIds() {
+  const r = ROT.filter(id => W.some(w => w.id === id));
+  if (r.length) return r;
+  if (W.some(w => w.id === "dA" || w.id === "dB")) return [];
+  return W.length > 1 ? W.map(w => w.id) : [];
+}
 // upcoming order: the day done longest ago (or never) first; ties keep the rotation order after the last one.
 // Each pick moves to the end, so the queue simply repeats.
 function rotQueue() {
-  const rot = ROT.filter(id => W.some(w => w.id === id));
+  const rot = rotIds();
   let idx = -1;
   const last = {};
   S.h.forEach((h, i) => { if (rot.includes(h.id)) last[h.id] = i; });
@@ -2665,7 +2683,7 @@ function rotQueue() {
   return order.map((id, o) => ({ id, o, v: id in last ? last[id] : -1 })).sort((a, b) => a.v - b.v || a.o - b.o).map(x => x.id);
 }
 function getNextWorkout() {
-  const rot = ROT.filter(id => W.some(w => w.id === id));
+  const rot = rotIds();
   if (rot.length) {
     return W.find(w => w.id === rotQueue()[0]);
   }
@@ -2729,7 +2747,7 @@ function cycleData() {
   const start = di.start, end = new Date(start); end.setDate(start.getDate() + di.len);
   let w = 0, sets = 0;
   S.h.forEach(h => { const x = new Date(h.t); if (x >= start && x < end) { w++; h.e.forEach(e => e[1].forEach(t => { if (t[2]) sets++; })); } });
-  const rot = ROT.map(id => W.find(x => x.id === id)).filter(Boolean), pool = rot.length ? rot : W.slice(0, 2);
+  const rot = rotIds().map(id => W.find(x => x.id === id)).filter(Boolean), pool = rot.length ? rot : W.slice(0, 2);
   const total = pool.reduce((a, x) => a + x.e.reduce((b, e) => b + P(e[1]).n, 0), 0);
   const target = Math.max(1, Math.round(total / Math.max(1, pool.length)) * need);
   const counts = {};
@@ -3029,7 +3047,7 @@ function goProfile(id) {
   setTimeout(() => { const e = $(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
 }
 function plannedWorkout(date) {
-  const rot = ROT.filter(id => W.some(w => w.id === id));
+  const rot = rotIds();
   if (!rot.length) return null;
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -3156,7 +3174,7 @@ function todaySwap(next) {
   if (!S.h.length || !next) return null;
   const rec = recoveryData(), mine = restShare(next, rec);
   if (mine.k < 0.4 || mine.h < 6) return null;
-  const rot = ROT.filter(id => W.some(w => w.id === id)), pool = (rot.length ? rot.map(id => W.find(w => w.id === id)) : W).filter(w => w && w.id !== next.id && w.e.length >= 3);
+  const rot = rotIds(), pool = (rot.length ? rot.map(id => W.find(w => w.id === id)) : W).filter(w => w && w.id !== next.id && w.e.length >= 3);
   let best = null;
   pool.forEach(w => { const r = restShare(w, rec); if (r.k <= mine.k - 0.3 && (!best || r.k < best.r.k)) best = { w, r }; });
   if (!best) return null;
@@ -3785,13 +3803,13 @@ function renderActive() {
     num.textContent = (j + 1);
 
     const iw = document.createElement("input");
-    iw.type = "number";
+    iw.type = "text";
     iw.inputMode = "decimal";
     const bwEx = exKind(nm) === "bw" || exKind(nm) === "time", timedEx = exKind(nm) === "time";
     iw.placeholder = sugW(j) && isFinite(+sugW(j)) && +sugW(j) > 0 ? fmtKg(+sugW(j)) : bwEx ? "свой вес" : (sugW(j) || "кг");
     iw.value = t.w || (j === firstOpen && sugW(j) && +sugW(j) > 0 ? sugW(j) : "");
     iw.setAttribute("aria-label", "Вес, подход " + (j + 1));
-    iw.oninput = () => { (S.s[k] = S.s[k] || {}).w = iw.value; save(); if (j === firstOpen) drawPlates(nm, iw.value); };
+    iw.oninput = () => { (S.s[k] = S.s[k] || {}).w = iw.value.replace(",", ".").replace(/[^\d.]/g, ""); save(); if (j === firstOpen) drawPlates(nm, S.s[k].w); };
 
     const ir = document.createElement("input");
     ir.type = "number";
@@ -3831,7 +3849,7 @@ function renderActive() {
       POP = o.d ? k : "";
       if (o.d) buzz("set");
       if (o.d) {
-        if (!o.w) o.w = iw.value || (isFinite(parseFloat(String(iw.placeholder).replace(",", "."))) ? String(parseFloat(String(iw.placeholder).replace(",", "."))) : "");
+        if (!o.w) o.w = iw.value.replace(",", ".") || (isFinite(parseFloat(String(iw.placeholder).replace(",", "."))) ? String(parseFloat(String(iw.placeholder).replace(",", "."))) : "");
         if (!o.r) o.r = ir.value || (/^\d+$/.test(ir.placeholder) ? ir.placeholder : "");
         if (!S.ws) S.ws = {};
         if (!S.ws[w.id]) S.ws[w.id] = Date.now();
@@ -5395,7 +5413,7 @@ $("theme-toggle").onclick = () => {
 $("btn-theme").onclick = () => $("theme-toggle").click();
 
 $("calcMax").onclick = () => {
-  const weight = Number($("maxWeight").value), reps = Number($("maxReps").value), out = $("maxResult");
+  const weight = parseFloat(String($("maxWeight").value).replace(",", ".")), reps = Number($("maxReps").value), out = $("maxResult");
   if (!weight || !reps) { out.textContent = "Введи вес и повторения"; return; }
   const one = weight * (1 + reps / 30);
   out.innerHTML = `<strong>≈ ${one.toFixed(1)} кг</strong><br><span class="hint">Ориентир для 5×5: ${(Math.round(one * .75 / 2.5) * 2.5).toFixed(1)} кг (75%)</span>`;
@@ -5855,6 +5873,7 @@ function onbFinish() {
   onbClose();
   drawCalendar();
   showView("home");
+  if (FR.planAfterOnb) { const c = FR.planAfterOnb; FR.planAfterOnb = null; setTimeout(() => plOpen(c), 250); }
 }
 function onbRender() {
   const st = ONB.steps[ONB.step], d = ONB.draft, body = $("onb-body");
@@ -5905,8 +5924,8 @@ function onbRender() {
   } else if (st === "body") {
     const last = S.wt.length ? S.wt[S.wt.length - 1].kg : "";
     body.innerHTML = '<h2 class="onb-h">Вес и цель</h2><p class="onb-p">Можно пропустить. По весу приложение строит тренд и подсказывает, не уходит ли сила вместе с ним.</p>' +
-      '<label class="onb-l">Вес сейчас, кг<input type="number" inputmode="decimal" step="0.1" id="onb-w" value="' + last + '" placeholder="Например, 82"></label>' +
-      '<label class="onb-l">Цель, кг<input type="number" inputmode="decimal" step="0.1" id="onb-g" value="' + (S.goal ? S.goal.kg : "") + '" placeholder="Необязательно"></label><p class="hint" id="onb-msg"></p>';
+      '<label class="onb-l">Вес сейчас, кг<input type="text" inputmode="decimal" autocomplete="off" id="onb-w" value="' + last + '" placeholder="Например, 82"></label>' +
+      '<label class="onb-l">Цель, кг<input type="text" inputmode="decimal" autocomplete="off" id="onb-g" value="' + (S.goal ? S.goal.kg : "") + '" placeholder="Необязательно"></label><p class="hint" id="onb-msg"></p>';
   } else if (st === "ready") {
     const nx = getNextWorkout(), lb = nextTrainLabel();
     body.innerHTML = '<div class="onb-hero big">✓</div><h2 class="onb-h">Готово!</h2>' +
@@ -6021,7 +6040,8 @@ async function frBoot() {
   if (FR.ready) sxBoot(sxm && !FR.sxTried ? sxm[1] : null);
   if (sxm) FR.sxTried = true;
   const pm = /^p_([A-Za-z0-9]{6,12})$/.exec(sp);
-  if (pm && FR.ready && !FR.planTried) { FR.planTried = true; plOpen(pm[1]); }
+  // новичок пришёл по ссылке на программу: сначала короткая настройка, потом сама программа
+  if (pm && FR.ready && !FR.planTried) { FR.planTried = true; if ($("onb") && !$("onb").hidden) FR.planAfterOnb = pm[1]; else plOpen(pm[1]); }
   const m = /^g_([A-Za-z0-9]{6})$/.exec(sp);
   if (m && !FR.joinTried) {
     FR.joinTried = true;
