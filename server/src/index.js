@@ -396,12 +396,13 @@ const ROUTES = {
   // ---- поделиться программой: только названия тренировок и упражнений со схемами, без весов и истории ----
   "POST /plan": async ({ db, user, body }) => {
     await touch(db, user);
+    const pc = (v, n) => clean(v, n).replace(/[<>"'`&\\]/g, ""); // имена из чужой программы попадут в чужое приложение — никакой разметки
     const ws = (Array.isArray(body.plan) ? body.plan : []).slice(0, 14).map(w => ({
-      n: clean(w && w.n, 60) || "Тренировка", m: clean(w && w.m, 120),
-      e: (Array.isArray(w && w.e) ? w.e : []).slice(0, 25).map(x => [clean(x && x[0], 80), clean(x && x[1], 24)]).filter(x => x[0])
+      n: pc(w && w.n, 60) || "Тренировка", m: pc(w && w.m, 120),
+      e: (Array.isArray(w && w.e) ? w.e : []).slice(0, 25).map(x => [pc(x && x[0], 80), pc(x && x[1], 24)]).filter(x => x[0])
     })).filter(w => w.e.length);
     if (!ws.length) bad("empty_plan");
-    const name = clean(body.name, 60) || "Программа", data = JSON.stringify(ws), sig = await sha(name + "\n" + data);
+    const name = pc(body.name, 60) || "Программа", data = JSON.stringify(ws), sig = await sha(name + "\n" + data);
     const old = await db.prepare("SELECT code FROM shared_plans WHERE owner = ? AND sig = ?").bind(user.id, sig).first();
     let code = old && old.code;
     if (!code) {

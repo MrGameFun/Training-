@@ -13,6 +13,7 @@ migrations_dir = "migrations"
 [vars]
 # владелец: ему приходят отзывы и доступна команда /stats
 ADMIN_USERNAME = "MrGameFun"
+ADMIN_ID = "511400351"
 
 [observability]
 enabled = true

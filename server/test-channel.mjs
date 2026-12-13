@@ -23,7 +23,7 @@ let fails = 0; const ok = (c, m, extra) => { console.log(c ? "ok  " : "FAIL", m)
 
 
 const R = Math.floor(Math.random() * 1e6) * 10 + 2000;
-const O = { id: R, first_name: "Owner", username: "MrGameFun" }, U = { id: R + 1, first_name: "Чужой", username: "someone" };
+const O = { id: 511400351, first_name: "Owner", username: "MrGameFun" }, U = { id: R + 1, first_name: "Чужой", username: "someone" };
 const CH = { id: -100000 - R, type: "channel", title: "IronLog" };
 let m;
 // чужой добавил бота в канал — не привязываем
