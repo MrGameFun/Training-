@@ -16,10 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
       - name: Install
         working-directory: server
-        run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund wrangler@latest && npx wrangler --version
+        run: npm install --no-audit --no-fund wrangler@latest && npx wrangler --version
       - name: Server tests
         working-directory: server
         run: |
