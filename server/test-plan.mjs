@@ -41,4 +41,6 @@ await sleep(300); const m = take(); ok(m.some(x => x.chat_id === A.id && /взя
 // inline
 await hook({ inline_query: { id: "q1", from: B, query: "p_" + code, offset: "" } }); await sleep(400);
 const iq = take().find(x => x.m === "answerInlineQuery"); ok(iq && iq.results[0].id === "plan" + code && /Взять программу/.test(JSON.stringify(iq.results[0].reply_markup)), "inline plan card", iq && iq.results[0]);
+[s, j] = await call(A, "/plan", { name: "<img src=x onerror=alert(1)>", plan: [{ n: "<b>A</b>", e: [["Жим\"><script>", "3×5"]] }] });
+[s, j] = await call(B, "/plan/get", { code: j.code }); ok(!/[<>"]/.test(j.name + JSON.stringify(j.plan.map(w => [w.n, ...w.e.flat()])).replace(/\\?"/g, "")) && j.plan[0].e[0][0].startsWith("Жим"), "markup stripped from shared plans", j);
 mock.close(); process.exit(fails ? 1 : 0);

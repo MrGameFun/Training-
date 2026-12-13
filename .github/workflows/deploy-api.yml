@@ -10,7 +10,24 @@ permissions:
   contents: write
 
 jobs:
+  # Сначала все серверные тесты на локальной копии; при падении выкладки не будет
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Install
+        working-directory: server
+        run: npm install --no-audit --no-fund
+      - name: Server tests
+        working-directory: server
+        run: |
+          printf 'BOT_TOKEN=test:token\nTG_API=http://127.0.0.1:9999\nDEV=1\nADMIN_ID=777\nADMIN_USERNAME=Boss_Test\n' > .dev.vars
+          ./run-tests.sh
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Check secrets

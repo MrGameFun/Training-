@@ -1,0 +1,17 @@
+name: Check app
+
+on:
+  push:
+    paths: ["index.html", "sw.js", "js/**", "tools/check-app.mjs", ".github/workflows/check-app.yml"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Syntax, scripts order, offline cache, file links
+        run: node tools/check-app.mjs
