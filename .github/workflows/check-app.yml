@@ -12,6 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
       - name: Syntax, scripts order, offline cache, file links
         run: node tools/check-app.mjs
+      - name: Install browser for formula tests
+        working-directory: tools
+        run: npm init -y > /dev/null && npm install --no-audit --no-fund playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Formula tests in a real browser (volume, records, progression, plates, merge, restore, save failure)
+        run: node tools/test-calc.mjs

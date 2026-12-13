@@ -1648,6 +1648,14 @@ body.tg .fr-back:not(.lv-back){display:none}
   #pg-per{flex:1 1 100%}
   #pg-per button{flex:1}
 }
+
+.save-warn{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:500;background:#7F1D1D;color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:480px;margin:0 auto}
+.save-warn[hidden]{display:none}
+.save-warn span{font-size:13px;opacity:.9}
+.save-warn div{display:flex;gap:8px;margin-top:6px}
+.save-warn .btn-sm{background:rgba(255,255,255,.16);color:#fff;border:0}
+.bk-prev{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.bk-prev .btn-sm{width:100%}
 </style>
 </head>
 <body>
@@ -2014,6 +2022,7 @@ body.tg .fr-back:not(.lv-back){display:none}
       <p class="hint" id="bn" style="margin-top:8px">Экспорт → сохрани текст. Для переноса вставь и нажми Импорт.</p>
       </details>
       <p class="hint tg-sync" id="tg-sync" hidden></p>
+      <div class="bk-prev" id="bk-prev" hidden><p class="hint" id="bk-prev-t"></p><button class="btn-sm" id="bk-prev-go" type="button">Вернуть как было до восстановления</button></div>
     </div>
 
     </div>
@@ -2390,9 +2399,30 @@ let T = null, te = 0, restTotal = 90;
 
 const save = () => {
   if (BOOTED) S._ts = Date.now();
-  try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
+  let ok = true;
+  try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { ok = false; }
+  saveWarn(!ok);
   if (BOOTED) { cloudPush(); bkLater(); sxLater(); }
+  return ok;
 };
+// память браузера переполнена или недоступна: сказать один раз и держать плашку, пока сохранение снова не пройдёт
+let SAVE_BAD = false;
+function saveWarn(bad) {
+  if (bad === SAVE_BAD) return;
+  SAVE_BAD = bad;
+  let el = document.getElementById("save-warn");
+  if (!bad) { if (el) el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "save-warn"; el.className = "save-warn"; el.setAttribute("role", "alert");
+    el.innerHTML = '<b>Не получается сохранить на телефоне</b><span>Память браузера заполнена или недоступна — новые записи могут пропасть. Сделай резервную копию.</span><div><button type="button" class="btn-sm" id="sw-bk">Резервная копия</button><button type="button" class="btn-sm" id="sw-x" aria-label="Скрыть">Скрыть</button></div>';
+    document.body.appendChild(el);
+    el.querySelector("#sw-bk").onclick = () => { el.hidden = true; if (typeof goProfile === "function") goProfile("bk"); };
+    el.querySelector("#sw-x").onclick = () => { el.hidden = true; };
+  }
+  el.hidden = false;
+  buzz && buzz("warn");
+}
 const wk = () => W.find(x => x.id === cur) || W[0];
 const P = p => {
   const m = /(\d+)\s*×\s*(\d+)(?:[–-](\d+))?/.exec(p);
@@ -2925,7 +2955,7 @@ function exKind(nm) {
 // body weight typed into the "extra weight" field of a bodyweight exercise: "80" in leg raises means "my own weight", not +80 kg
 function bodyKgAt(t) {
   if (!S.wt || !S.wt.length) return 0;
-  const d = new Date(t).toISOString().slice(0, 10);
+  const d = ymd(t); // локальная дата: тренировка в 2 ночи по Павлодару — это всё ещё «сегодня», а не вчера по UTC
   let k = +S.wt[0].kg; S.wt.forEach(x => { if (x.d <= d) k = +x.kg; });
   return k;
 }
@@ -2954,7 +2984,8 @@ function setStr(nm, w, r) {
 // tonnage of one set: unilateral exercises are logged per side, so both sides count
 // two dumbbells at once: the weight is logged per dumbbell, so both count
 function pairOf(nm) { return /гантелей|гантелями|^Молотки|^Жим Арнольда|^Махи в стороны/.test(nm); }
-function setVol(nm, w, r) { w = +w; r = +r; if (exKind(nm) === "assist") { const b = bodyKgAt(Date.now()); return b > w && r > 0 ? (b - w) * r : 0; } return w > 0 && r > 0 ? w * r * (uniOf(nm) ? 2 : 1) * (pairOf(nm) ? 2 : 1) : 0; }
+// t — когда сделан подход: противовес гравитрона вычитается из веса тела на ту дату, а не на сегодня
+function setVol(nm, w, r, t) { w = +w; r = +r; if (exKind(nm) === "assist") { const b = bodyKgAt(t || Date.now()); return b > w && r > 0 ? (b - w) * r : 0; } return w > 0 && r > 0 ? w * r * (uniOf(nm) ? 2 : 1) * (pairOf(nm) ? 2 : 1) : 0; }
 function uniOf(nm) {
   if (/одной рукой|Концентрированные|Молотковые сгибания на блоке/.test(nm)) return "руку";
   if (/сплит|Болгар|Выпад|Шаги на платформу|Отведение ноги|на одной ноге|одной ногой/i.test(nm)) return "ногу";
@@ -3298,7 +3329,7 @@ function renderHome() {
     lb.innerHTML = '<p class="hint" style="margin:0">Здесь появится ваша последняя тренировка.</p>';
   } else {
     let tot = 0, dn = 0, vol = 0;
-    h.e.forEach(x => x[1].forEach(t => { tot++; if (t[2]) { dn++; vol += setVol(x[0], t[0], t[1]); } }));
+    h.e.forEach(x => x[1].forEach(t => { tot++; if (t[2]) { dn++; vol += setVol(x[0], t[0], t[1], h.t); } }));
     const pseudo = { e: h.e.map(x => [x[0], Math.max(1, x[1].filter(t => t[2]).length) + "×1"]) };
     const prs = prOf(h);
     lb.innerHTML = '<div class="lw"><div class="lw-main">' +
@@ -4135,7 +4166,7 @@ function finishWorkout() {
   });
   save();
   frSync(true);
-  const vol = h => { let v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2]) v += setVol(x[0], t[0], t[1]); })); return v; };
+  const vol = h => { let v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2]) v += setVol(x[0], t[0], t[1], h.t); })); return v; };
   DONE = { entry, recs, vol: vol(entry), prevVol: prevSame ? vol(prevSame) : 0 };
   showView("done");
 }
@@ -4537,7 +4568,7 @@ function renderStat3() {
     if (new Date(h.t).getTime() < from) return;
     wk++;
     prs += prOf(h);
-    h.e.forEach(x => x[1].forEach(t => { if (t[2]) vol += setVol(x[0], t[0], t[1]); }));
+    h.e.forEach(x => x[1].forEach(t => { if (t[2]) vol += setVol(x[0], t[0], t[1], h.t); }));
   });
   $("s3-w").textContent = wk;
   $("s3-wl").textContent = plural(wk, "тренировка", "тренировки", "тренировок");
@@ -5312,7 +5343,7 @@ function renderProgress() {
   // volume
   let vol = 0;
   inP.forEach(h => h.e.forEach(x => x[1].forEach(t => {
-    if (t[2]) vol += setVol(x[0], t[0], t[1]);
+    if (t[2]) vol += setVol(x[0], t[0], t[1], h.t);
   })));
   $("st-volume").textContent = vol ? fmtT(vol) : "0";
   $("st-hint").hidden = !(inP.length && vol === 0);
@@ -5464,7 +5495,7 @@ function drawMonthCal() {
   if (MC.sel) {
     const dt = new Date(MC.sel), hs = byDay[MC.sel], di = dayInfo(dt), lab = dt.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
     let txt;
-    if (hs) txt = hs.map(h => { let n = 0, v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2]) { n++; v += setVol(x[0], t[0], t[1]); } })); return "<b>" + homeEsc(h.n) + "</b> ✓ · " + n + " " + plural(n, "подход", "подхода", "подходов") + (v ? " · " + fmtT(v) : "") + (h.dur ? " · " + h.dur + " мин" : ""); }).join("<br>");
+    if (hs) txt = hs.map(h => { let n = 0, v = 0; h.e.forEach(x => x[1].forEach(t => { if (t[2]) { n++; v += setVol(x[0], t[0], t[1], h.t); } })); return "<b>" + homeEsc(h.n) + "</b> ✓ · " + n + " " + plural(n, "подход", "подхода", "подходов") + (v ? " · " + fmtT(v) : "") + (h.dur ? " · " + h.dur + " мин" : ""); }).join("<br>");
     else if (di && di.kind === "away") txt = "Отъезд — день не считается пропуском";
     else if (di && di.kind === "gym" && dt < dayOnly(new Date()) && (cycDone[di.k] || 0) >= needIn(di)) txt = "Отдых — тренировки цикла сделаны в другие дни";
     else if (di && di.kind === "gym") { const w = plannedWorkout(dt); txt = dt < dayOnly(new Date()) ? "День зала пропущен" + (w ? " · был запланирован «" + homeEsc(w.n) + "»" : "") : "План: <b>" + homeEsc(w ? w.n : "тренировка") + "</b>"; }
@@ -5530,7 +5561,7 @@ document.querySelectorAll(".pf-row").forEach(b => b.onclick = () => {
 document.querySelectorAll(".pf-bk").forEach(b => b.onclick = () => pfOpen(""));
 function pfStats() {
   let vol = 0, mins = 0, nd = 0;
-  S.h.forEach(h => { if (h.dur) { mins += h.dur; nd++; } h.e.forEach(x => x[1].forEach(t => { if (t[2]) vol += setVol(x[0], t[0], t[1]); })); });
+  S.h.forEach(h => { if (h.dur) { mins += h.dur; nd++; } h.e.forEach(x => x[1].forEach(t => { if (t[2]) vol += setVol(x[0], t[0], t[1], h.t); })); });
   // workouts without a recorded duration are counted at the average of the recorded ones (or 75 min)
   const avg = nd ? mins / nd : 75, hrs = Math.round((mins + (S.h.length - nd) * avg) / 60);
   return { n: S.h.length, hrs, vol };
@@ -5620,9 +5651,23 @@ $("cp").onclick = () => {
     navigator.clipboard.writeText(t.value).then(() => $("bn").textContent = "Скопировано", () => $("bn").textContent = "Выделено, скопируй вручную");
   } catch (e) { $("bn").textContent = "Выделено, скопируй вручную"; }
 };
+// проверка копии: битые записи отбрасываем, а не ломаем ими историю
+function cleanHistory(h) {
+  return (Array.isArray(h) ? h : []).filter(x => x && typeof x === "object" && isFinite(new Date(x.t).getTime()) && Array.isArray(x.e)).map(x => ({
+    ...x, n: String(x.n || "Тренировка"),
+    e: x.e.filter(y => Array.isArray(y) && typeof y[0] === "string" && Array.isArray(y[1]))
+      .map(y => { const z = [y[0], y[1].filter(t => Array.isArray(t)).map(t => [String(t[0] == null ? "" : t[0]).replace(",", "."), String(t[1] == null ? "" : t[1]), !!t[2]])]; if (y[2]) z.push(y[2]); return z; })
+  })).sort((a, b) => new Date(a.t) - new Date(b.t));
+}
+const BK_PREV = "trk2-before-restore";
 function applyBackup(o) {
     if (!o || !Array.isArray(o.h)) throw 0;
-    S.h = o.h;
+    const h = cleanHistory(o.h);
+    if (o.h.length && !h.length) throw 0;
+    // снимок «как было» перед заменой: вернуть можно в течение двух недель
+    try { localStorage.setItem(BK_PREV, JSON.stringify({ t: Date.now(), s: S })); } catch (e) {}
+    applyBackup.skipped = o.h.length - h.length;
+    S.h = h;
     if (Array.isArray(o.plan) && o.plan.length) { S.plan = o.plan; W = S.plan; }
     else if (o.plan === null) { S.plan = null; W = DEF; }
     if (o.alts) S.alts = o.alts;
@@ -5637,17 +5682,33 @@ function applyBackup(o) {
     if (o.cap && typeof o.cap === "object") S.cap = o.cap;
     if (o.dayPlan && typeof o.dayPlan === "object") S.dayPlan = o.dayPlan;
     canonAll();
-    save();
+    if (!save()) { try { localStorage.removeItem(BK_PREV); } catch (e) {} save(); } // снимок не влез — важнее сохранить восстановленное
     applyLook();
     renderWeight();
     renderProgress();
     renderHome();
-    return o.h.length;
+    return h.length;
 }
+function bkPrevRead() { try { const o = JSON.parse(localStorage.getItem(BK_PREV) || "null"); return o && o.s && Array.isArray(o.s.h) && Date.now() - o.t < 14 * 864e5 ? o : null; } catch (e) { return null; } }
+function bkPrevNote() {
+  const o = bkPrevRead(), box = $("bk-prev"); if (!box) return;
+  box.hidden = !o;
+  if (o) $("bk-prev-t").textContent = "Перед восстановлением " + new Date(o.t).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + " сохранились прежние данные: " + o.s.h.length + " " + plural(o.s.h.length, "тренировка", "тренировки", "тренировок") + ".";
+}
+$("bk-prev-go").onclick = () => {
+  const o = bkPrevRead(); if (!o || !confirm("Вернуть данные, которые были до восстановления? Текущие заменятся ими.")) return;
+  Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o.s);
+  W = Array.isArray(S.plan) && S.plan.length ? S.plan : DEF;
+  try { localStorage.removeItem(BK_PREV); } catch (e) {}
+  canonAll(); save(); applyLook(); renderWeight(); renderProgress(); renderHome(); bkPrevNote();
+  $("bn").textContent = "Вернул данные, как было до восстановления.";
+};
+bkPrevNote();
 $("im").onclick = () => {
   try {
     const n = applyBackup(JSON.parse($("bk").value));
-    $("bn").textContent = "Загружено: " + n + " тренировок";
+    $("bn").textContent = "Загружено: " + n + " " + plural(n, "тренировка", "тренировки", "тренировок") + (applyBackup.skipped ? ", пропущено повреждённых: " + applyBackup.skipped : "") + ". Прежние данные можно вернуть ниже.";
+    bkPrevNote();
   } catch (e) {
     $("bn").textContent = "Не удалось прочитать. Вставь данные из экспорта целиком.";
   }
@@ -6243,7 +6304,8 @@ async function bkRestore() {
     if (!r.data) throw new Error("empty");
     const n = applyBackup(JSON.parse(r.data));
     frLocalSet({ bks: String(hsig(JSON.stringify(expo()))) + ":" + JSON.stringify(expo()).length });
-    if (m) m.textContent = "Восстановлено: " + n + " " + plural(n, "тренировка", "тренировки", "тренировок");
+    if (m) m.textContent = "Восстановлено: " + n + " " + plural(n, "тренировка", "тренировки", "тренировок") + (applyBackup.skipped ? ", пропущено повреждённых: " + applyBackup.skipped : "") + ". Прежние данные можно вернуть ниже.";
+    bkPrevNote();
   } catch (e) { if (m) m.textContent = "Не получилось восстановить, попробуй позже."; }
 }
 function bkNote() {
@@ -6317,7 +6379,7 @@ function frPayload() {
     let sets = 0, vol = 0, prs = 0;
     h.e.forEach(x => {
       let best = null;
-      x[1].forEach(s => { const w = +s[0], r = +s[1]; if (s[2]) { sets++; if (w > 0 && r > 0) { vol += setVol(x[0], w, r); if (exKind(x[0]) === "assist") return; const e = w * (1 + r / 30); if (!best || e > best.e) best = { e, w, r }; } } });
+      x[1].forEach(s => { const w = +s[0], r = +s[1]; if (s[2]) { sets++; if (w > 0 && r > 0) { vol += setVol(x[0], w, r, h.t); if (exKind(x[0]) === "assist") return; const e = w * (1 + r / 30); if (!best || e > best.e) best = { e, w, r }; } } });
       if (!best) return;
       const prev = run[x[0]];
       if (prev && best.e > prev + 0.01) { prs++; if (t >= from) records.push({ t, ex: x[0], w: best.w, r: best.r, e: Math.round(best.e * 10) / 10, d: Math.round((best.e - prev) * 10) / 10 }); }

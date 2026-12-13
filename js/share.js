@@ -10,7 +10,7 @@ function cardStats(entry) {
   const best = [];
   entry.e.forEach(x => {
     let b = null;
-    x[1].forEach(t => { tot++; if (t[2]) { dn++; const w = +t[0], r = +t[1]; if (w > 0 && r > 0) { vol += setVol(x[0], w, r); const e = w * (1 + r / 30); if (!b || e > b.e) b = { n: x[0], w, r, e }; } } });
+    x[1].forEach(t => { tot++; if (t[2]) { dn++; const w = +t[0], r = +t[1]; if (w > 0 && r > 0) { vol += setVol(x[0], w, r, entry.t); const e = w * (1 + r / 30); if (!b || e > b.e) b = { n: x[0], w, r, e }; } } });
     if (b) best.push(b);
   });
   return { tot, dn, vol, best: best.sort((a, b) => b.e - a.e) };
@@ -344,7 +344,7 @@ function monthStats(y, m) {
   const hs = S.h.filter(h => { const t = new Date(h.t).getTime(); return t >= from && t < to; });
   let vol = 0, sets = 0, mins = 0, prs = 0;
   const days = new Set();
-  hs.forEach(h => { days.add(new Date(h.t).getDate()); mins += +h.dur || 0; prs += prOf(h); h.e.forEach(x => x[1].forEach(t => { if (t[2]) { sets++; vol += setVol(x[0], t[0], t[1]); } })); });
+  hs.forEach(h => { days.add(new Date(h.t).getDate()); mins += +h.dur || 0; prs += prOf(h); h.e.forEach(x => x[1].forEach(t => { if (t[2]) { sets++; vol += setVol(x[0], t[0], t[1], h.t); } })); });
   const ss = strengthSeries(), gain = [];
   Object.keys(ss).forEach(n => {
     const before = ss[n].filter(p => p.d.getTime() < from), inM = ss[n].filter(p => p.d.getTime() >= from && p.d.getTime() < to);

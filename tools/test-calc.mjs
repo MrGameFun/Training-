@@ -1,0 +1,76 @@
+// Проверка формул в настоящем браузере: тоннаж, рекорды, прогрессия, блины, слияние истории, восстановление копии,
+// сбой сохранения. Данные синтетические. Запуск: node tools/test-calc.mjs (нужен пакет playwright и chromium).
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { chromium } from "playwright";
+const ROOT = process.cwd(), TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
+const srv = createServer(async (q, r) => {
+  const p = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/^\/+/, "") || "index.html";
+  try { const b = await readFile(join(ROOT, p)); r.writeHead(200, { "content-type": TYPES[extname(p)] || "application/octet-stream" }); r.end(b); } catch { r.writeHead(404); r.end(); }
+}).listen(0);
+const url = "http://127.0.0.1:" + srv.address().port + "/";
+let fails = 0;
+const ok = (c, m, x) => { console.log((c ? "ok   " : "FAIL ") + m + (c ? "" : "  → " + JSON.stringify(x))); if (!c) fails++; };
+const day = (s, h = 12) => new Date(s + "T" + String(h).padStart(2, "0") + ":00:00").toISOString();
+const H = (t, e, id = "f1", n = "Тест") => ({ id, n, t: day(t), e });
+const STATE = {
+  onb: 1, libV: 3, s: {}, alt: {}, style: "board",
+  wt: [{ d: "2026-11-01", kg: 90 }, { d: "2026-12-01", kg: 80 }],
+  h: [
+    H("2026-11-10", [["Жим штанги лёжа", [["60", "8", true], ["60", "8", true], ["60", "8", true]]]]),
+    H("2026-11-15", [["Жим штанги лёжа", [["60", "10", true], ["60", "10", true], ["60", "10", true]]]]),
+    H("2026-11-20", [["Подтягивания в гравитроне", [["30", "10", true]]], ["Жим гантелей лёжа", [["20", "10", true]]], ["Выпады с гантелями", [["10", "10", true]]]]),
+  ],
+};
+const b = await chromium.launch(), pg = await b.newPage({ timezoneId: "Asia/Almaty" }), errs = []; // UTC+5, как в Павлодаре
+pg.on("pageerror", e => errs.push(String(e).slice(0, 200)));
+pg.on("dialog", d => d.accept());
+await pg.addInitScript(s => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("trk2", s); sessionStorage.setItem("seeded", "1"); } }, JSON.stringify(STATE));
+await pg.goto(url); await pg.waitForTimeout(800);
+const ev = (f, a) => pg.evaluate(f, a);
+
+// тоннаж
+ok(await ev(() => setVol("Жим штанги лёжа", 60, 10)) === 600, "штанга: вес × повторы");
+ok(await ev(() => setVol("Жим гантелей лёжа", 20, 10)) === 400, "гантели парой: ×2");
+ok(await ev(() => setVol("Выпады с гантелями", 10, 10)) === 400, "выпады с гантелями: пара × на каждую ногу");
+ok(await ev(() => setVol("Подтягивания в гравитроне", 30, 10, new Date("2026-11-20T12:00").getTime())) === 600, "гравитрон: (вес тела 90 на дату − противовес 30) × 10");
+ok(await ev(() => setVol("Подтягивания в гравитроне", 30, 10, new Date("2026-12-10T12:00").getTime())) === 500, "гравитрон позже: вес тела 80 → (80 − 30) × 10");
+ok(await ev(() => setVol("Жим штанги лёжа", "", 10) + setVol("Жим штанги лёжа", 60, 0)) === 0, "пустой вес или 0 повторов → 0");
+// вес тела по местной дате
+ok(await ev(() => bodyKgAt(new Date("2026-12-01T00:30:00").getTime())) === 80, "вес тела в 00:30 местного времени берётся за этот день, не за вчера по UTC");
+ok(await ev(() => bodyKgAt(new Date("2026-10-01T12:00").getTime())) === 90, "до первого взвешивания — первое значение");
+// рекорды
+ok(await ev(() => prOf(S.h[1])) >= 1, "больше повторов с тем же весом — рекорд");
+// прогрессия
+const q = await ev(() => Q("Жим штанги лёжа", "3×8-10"));
+ok(q.kind === "up" && q.w === 62.5, "все подходы по верхней границе → +2,5 кг", q);
+const q2 = await ev(() => { const h = S.h[1]; h.e[0][2] = 3; const r = Q("Жим штанги лёжа", "3×8-10"); delete h.e[0][2]; return r; });
+ok(q2.kind === "push" && q2.w === 60, "«тяжело» после верхней границы → закрепить вес", q2);
+// блины
+ok(JSON.stringify(await ev(() => platesOf(82.5).map(p => p[0]))) === "[25,5,1.25]", "82,5 кг: гриф 20 + 25 + 5 + 1,25 на сторону");
+ok(await ev(() => platesOf(61)) === null, "вес, который не собрать блинами, не рисуется");
+ok(JSON.stringify(await ev(() => platesOf(20))) === "[]", "20 кг: пустой гриф");
+// слияние истории из облака Telegram
+const m = await ev(() => { const o = { h: [S.h[0]], wt: [] }; const before = S.h.length; const add = cloudMerge(o); return [add > 0, o.h.length === before, o.wt.length === 2]; });
+ok(m.every(Boolean), "облако: тренировки и вес только с этого телефона не теряются", m);
+const d2 = await ev(() => { S.hDel = [new Date(S.h[0].t).getTime()]; const o = { h: S.h.map(x => ({ ...x })), wt: [] }; cloudMerge(o); S.hDel = []; return o.h.length; });
+ok(d2 === 2, "облако: удалённая тренировка не воскресает", d2);
+// восстановление копии: битые записи отсеиваются, прежние данные можно вернуть
+const r = await ev(() => {
+  const n0 = S.h.length;
+  const n = applyBackup({ h: [{ t: "2026-12-05T10:00:00Z", n: "Из копии", e: [["Присед со штангой", [["100", "5", 1]]]] }, { t: "мусор", e: [] }, null, { t: "2026-12-06T10:00:00Z", e: "не массив" }] });
+  const prev = bkPrevRead();
+  return [n, applyBackup.skipped, S.h[0].e[0][1][0][2] === true, !!prev && prev.s.h.length === n0, n0];
+});
+ok(r[0] === 1 && r[1] === 3 && r[2] && r[3], "восстановление: 1 запись из 4, 3 битых пропущено, снимок «до» сохранён", r);
+await pg.click("#bk-prev-go").catch(() => ev(() => document.getElementById("bk-prev-go").click()));
+await pg.waitForTimeout(200);
+ok(await ev(() => S.h.length) === r[4], "«Вернуть как было» возвращает прежнюю историю");
+// сбой сохранения
+const w = await ev(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; const res = save(); Storage.prototype.setItem = o; const vis = !document.getElementById("save-warn").hidden; save(); return [res, vis, document.getElementById("save-warn").hidden]; });
+ok(w[0] === false && w[1] && w[2], "переполнение памяти: save() сообщает о сбое, плашка видна и пропадает после удачного сохранения", w);
+ok(!errs.length, "без ошибок JS", errs);
+await b.close(); srv.close();
+console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
+process.exit(fails ? 1 : 0);
