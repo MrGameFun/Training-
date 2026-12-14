@@ -771,6 +771,17 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .td-start span { flex: 1; text-align: left; }
 .td-arrow { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; flex: none; }
 .td-arrow svg { width: 20px; height: 20px; }
+.dn-fb .fbq { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fbq-b { padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: transparent; color: inherit; font: 600 13px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.fbq-own { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fbq-own textarea { width: 100%; box-sizing: border-box; border-radius: 10px; border: 1.5px solid var(--line); background: transparent; color: inherit; padding: 10px; font: 15px/1.35 inherit; font-family: inherit; }
+.fbq-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+:root[data-style^="board"] .fbq-b,:root[data-style^="board"] .fbq-own textarea{border-radius:3px;border-style:dashed;border-color:rgba(238,233,220,.4)}
+.home-more-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 14px 0 4px; padding: 12px; background: transparent; border: 1.5px dashed var(--line); border-radius: 12px; color: var(--mute); font: 600 14px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.home-more-btn svg { width: 18px; height: 18px; transition: transform .2s; }
+.home-more-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.home-more > :first-child { margin-top: 6px; }
+:root[data-style^="board"] .home-more-btn{border-radius:3px;border-color:rgba(238,233,220,.35);font-family:var(--hw);font-weight:500;font-size:19px}
 .td-other { width: 100%; background: transparent; border: 0; color: var(--mute); font-weight: 600; font-size: 13px; font-family: inherit; padding: 12px 0 0; cursor: pointer; text-align: center; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 12px; }
 .sec-title { font-size: 19px; font-weight: 800; }
@@ -1675,12 +1686,6 @@ body.tg .fr-back:not(.lv-back){display:none}
       </div>
     </div>
 
-    <div class="stat3 nf">
-      <div class="s3 a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><div><b id="s3-w">0</b><span id="s3-wl">тренировок за месяц</span></div></div>
-      <div class="s3 b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 0-6 5.5-6 11a6 6 0 0012 0c0-4-3.5-6.5-6-11z"/><path d="M12 19a2.5 2.5 0 01-2.5-2.5c0-1.8 2.5-3.5 2.5-3.5s2.5 1.7 2.5 3.5A2.5 2.5 0 0112 19z"/></svg><div><b id="s3-t">0</b><span id="s3-tl">кг поднято</span></div></div>
-      <div class="s3 c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg><div><b id="s3-r">0</b><span id="s3-rl">рекордов</span></div></div>
-    </div>
-
     <div class="card home-card" id="resume-block" hidden>
       <div class="hc-title">Продолжить тренировку</div>
       <div class="hc-sub" id="resume-sub"></div>
@@ -1709,14 +1714,14 @@ body.tg .fr-back:not(.lv-back){display:none}
       <button class="td-other" id="qa-other" type="button">Выбрать другую тренировку</button>
     </div>
 
-    <div id="coach"></div>
+    <div class="sec-head nf"><h2 class="sec-title">Неделя</h2><span class="sec-right" id="week-right"></span></div>
+    <div class="week nf" id="week-progress"></div>
+    <div class="week-info nf" id="week-info"></div>
+    <div class="card home-card cyc-card nf" id="cyc" hidden></div>
 
     <button class="card home-card fr-live-card" id="fr-live" type="button" hidden></button>
-    <div class="card home-card fr-home" id="fr-home" hidden>
-      <div class="fr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg></div>
-      <div class="fr-txt"><b id="fr-home-t">Соревнование с друзьями</b><span id="fr-home-s">Таблица месяца и лента рекордов</span></div>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--mute)"><path d="M9 6l6 6-6 6"/></svg>
-    </div>
+
+    <div id="coach"></div>
 
     <div class="card home-card howto only-fresh" id="howto">
       <div class="hc-title">Как это работает</div>
@@ -1728,10 +1733,19 @@ body.tg .fr-back:not(.lv-back){display:none}
       <button class="btn" id="howto-fr" type="button" style="width:100%;margin-top:10px">Позвать друзей</button>
     </div>
 
-    <div class="sec-head nf"><h2 class="sec-title">Неделя</h2><span class="sec-right" id="week-right"></span></div>
-    <div class="week nf" id="week-progress"></div>
-    <div class="week-info nf" id="week-info"></div>
-    <div class="card home-card cyc-card nf" id="cyc" hidden></div>
+    <button class="home-more-btn nf" id="home-more-btn" type="button" aria-expanded="false" aria-controls="home-more"><span>Ещё: вес, статистика, рекорды</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="home-more nf" id="home-more" hidden>
+    <div class="stat3 nf">
+      <div class="s3 a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><div><b id="s3-w">0</b><span id="s3-wl">тренировок за месяц</span></div></div>
+      <div class="s3 b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c0 0-6 5.5-6 11a6 6 0 0012 0c0-4-3.5-6.5-6-11z"/><path d="M12 19a2.5 2.5 0 01-2.5-2.5c0-1.8 2.5-3.5 2.5-3.5s2.5 1.7 2.5 3.5A2.5 2.5 0 0112 19z"/></svg><div><b id="s3-t">0</b><span id="s3-tl">кг поднято</span></div></div>
+      <div class="s3 c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg><div><b id="s3-r">0</b><span id="s3-rl">рекордов</span></div></div>
+    </div>
+
+    <div class="card home-card fr-home" id="fr-home" hidden>
+      <div class="fr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4"/></svg></div>
+      <div class="fr-txt"><b id="fr-home-t">Соревнование с друзьями</b><span id="fr-home-s">Таблица месяца и лента рекордов</span></div>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--mute)"><path d="M9 6l6 6-6 6"/></svg>
+    </div>
 
     <div class="card home-card wt2 nf" id="wt-home">
       <div class="wt2-row">
@@ -1749,7 +1763,10 @@ body.tg .fr-back:not(.lv-back){display:none}
       <p class="hint" id="wt-home-msg" style="margin:8px 0 0"></p>
     </div>
 
-    
+    <div class="sec-head nf"><h2 class="sec-title">Последние результаты</h2><button class="link" id="res-all" type="button">Все результаты →</button></div>
+    <div class="card home-card nf" id="last-block" style="cursor:pointer"></div>
+    <div class="card home-card nf" id="rec-home"></div>
+    </div>
 
     <div class="gone"><div class="bk-banner" id="bk-block" hidden>
       <div class="bk-text" id="bk-sub"></div>
@@ -1757,9 +1774,6 @@ body.tg .fr-back:not(.lv-back){display:none}
       <button class="btn-sm" id="btn-bk-later" type="button">Позже</button>
     </div></div>
 
-    <div class="sec-head nf"><h2 class="sec-title">Последние результаты</h2><button class="link" id="res-all" type="button">Все результаты →</button></div>
-    <div class="card home-card nf" id="last-block" style="cursor:pointer"></div>
-    <div class="card home-card nf" id="rec-home"></div>
   </div>
 
   <!-- WORKOUTS -->
@@ -1872,6 +1886,7 @@ body.tg .fr-back:not(.lv-back){display:none}
     <div class="card home-card sx-done" id="dn-sx" hidden></div>
     <div class="card home-card cyc-card" id="dn-cyc" hidden></div>
     <div class="card home-card dn-next" id="dn-next"></div>
+    <div class="card home-card dn-fb" id="dn-fb" hidden></div>
     <div class="dn-bk" id="dn-bk" hidden><span id="dn-bk-t"></span><button class="link" id="dn-bk-go" type="button">Сохранить копию</button></div>
   </div>
 
@@ -3112,6 +3127,7 @@ function stallOf(nm, pts, now) {
 }
 function coachTips() {
   const tips = [], now = Date.now();
+  if (S.h.length && !S.wt.length && !(S.tipHide && S.tipHide["wt-first"] > now)) tips.push({ id: "wt-first", kind: "info", tag: "Вес", title: "Запиши свой вес", text: "Одна цифра раз в неделю, и приложение покажет, не уходит ли сила вместе с весом.", act: "Записать", hideDays: 14, fn: () => { S.homeMore = true; homeMoreSet(true); setTimeout(() => { const i = $("wt-home-in"); if (i) { i.scrollIntoView({ behavior: "smooth", block: "center" }); i.focus(); } }, 80); } });
   const m = strengthSeries();
   // 1. stalled lifts: no growth over the last 3 sessions
   const stalls = [];
@@ -3215,6 +3231,7 @@ function todaySwap(next) {
 }
 function renderHome() {
   document.body.classList.toggle("fresh", !S.h.length);
+  homeMoreSet(!!S.homeMore);
   const aw = awayOf(new Date());
   $("away-card").hidden = !aw;
   if (aw) {
@@ -3366,6 +3383,13 @@ function renderHome() {
   } catch (e) {}
   { const d = new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }); $("home-sub").textContent = d.charAt(0).toUpperCase() + d.slice(1); }
 }
+function homeMoreSet(open) {
+  const m = $("home-more"), b = $("home-more-btn");
+  if (!m || !b) return;
+  m.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false");
+  b.querySelector("span").textContent = open ? "Свернуть" : "Ещё: вес, статистика, рекорды";
+}
+$("home-more-btn").onclick = () => { S.homeMore = !S.homeMore; save(); homeMoreSet(S.homeMore); };
 $("today-meta-btn").onclick = () => { const pv = $("today-pv"); pv.hidden = !pv.hidden; $("today-meta-btn").classList.toggle("open", !pv.hidden); };
 $("res-all").onclick = () => showView("progress");
 $("wt-home-go").onclick = () => { showView("progress"); setTimeout(() => { const e = $("wt-card"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); };
@@ -4173,6 +4197,7 @@ function finishWorkout() {
 let DONE = null;
 const fmtT = v => v >= 1000 ? fmtKg(v / 1000) + " т" : Math.round(v) + " кг";
 function renderDone() {
+  try { fbQuick(); } catch (e) {}
   if (!DONE) { showView("home"); return; }
   const { entry, recs, vol, prevVol } = DONE;
   let tot = 0, dn = 0;
@@ -5902,7 +5927,7 @@ function defaultShiftGym(off) { const g = []; for (let i = 0; i < off; i += 2) g
 function onbOpen(only) {
   ONB.only = !!only;
   ONB.draft = draftFrom();
-  ONB.steps = only ? ["sched"] : ["hello", "level", "sched", "body", "ready"];
+  ONB.steps = only ? ["sched"] : ["hello", "sched"];
   ONB.step = 0;
   $("onb").hidden = false;
   onbRender();
@@ -5942,14 +5967,19 @@ function onbRender() {
   $("onb-skip").hidden = ONB.only || st === "ready";
   $("onb-back").textContent = ONB.step === 0 ? (ONB.only ? "Отмена" : "Назад") : "Назад";
   $("onb-back").style.visibility = ONB.step === 0 && !ONB.only ? "hidden" : "visible";
-  $("onb-next").textContent = st === "ready" ? "Поехали" : ONB.only ? "Сохранить" : st === "hello" ? "Начать" : "Дальше";
+  $("onb-next").textContent = st === "ready" || (!ONB.only && ONB.step === ONB.steps.length - 1) ? "Поехали" : ONB.only ? "Сохранить" : "Дальше";
   if (st === "hello") {
     const nm = tgName();
+    d.lvl = d.lvl || "new"; d.dur = d.dur || 60;
+    const opt = (k, v, t, sub) => '<button type="button" class="onb-opt' + (d[k] === v ? " on" : "") + '" data-' + k + '="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>';
     body.innerHTML = '<div class="onb-hero">' + $("view-home").querySelector(".brand").outerHTML + '</div>' +
       '<h2 class="onb-h">' + (nm ? "Привет, " + homeEsc(nm) + "!" : "Привет!") + '</h2>' +
-      '<p class="onb-p">IronLog — дневник тренировок для зала. Подставляет веса с прошлого раза, считает рекорды и подсказывает, когда пора прибавить.</p>' +
-      '<p class="onb-p">А ещё можно соревноваться с друзьями: таблица месяца, сезоны и рекорды прямо в Telegram.</p>' +
-      '<p class="onb-p">Настроим под тебя за минуту: опыт, график и вес.</p>';
+      '<p class="onb-p">Дневник для зала: подставит веса с прошлого раза и подскажет, когда прибавить. Два вопроса — и можно идти тренироваться.</p>' +
+      '<div class="onb-opts">' + opt("lvl", "new", "Только начинаю", "До полугода в зале: 3 подхода по 8–10") + opt("lvl", "exp", "Есть опыт", "Силовые схемы 5×5 и 4×6–8") + '</div>' +
+      '<p class="onb-p" style="margin-bottom:6px">Сколько времени на тренировку?</p>' +
+      '<div class="seg onb-seg">' + [45, 60, 90].map(m => '<button type="button" data-dur="' + m + '" class="' + (d.dur === m ? "on" : "") + '">' + (m === 90 ? "90+" : m) + ' мин</button>').join("") + '</div>';
+    body.querySelectorAll("[data-lvl]").forEach(b => b.onclick = () => { d.lvl = b.dataset.lvl; onbRender(); });
+    body.querySelectorAll("[data-dur]").forEach(b => b.onclick = () => { d.dur = +b.dataset.dur; onbRender(); });
   } else if (st === "level") {
     d.lvl = d.lvl || "new"; d.dur = d.dur || 60;
     const opt = (k, v, t, sub) => '<button type="button" class="onb-opt' + (d[k] === v ? " on" : "") + '" data-' + k + '="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>';
@@ -6006,8 +6036,8 @@ $("onb-next").onclick = () => {
     if (w && !addWeight(w, "", $("onb-msg"))) return;
     if (g) { const gk = parseFloat(String(g).replace(",", ".")); if (isFinite(gk) && gk >= 30 && gk <= 300) { const cur = S.wt.length ? +S.wt[S.wt.length - 1].kg : gk; S.goal = { kg: gk, date: "", start: cur }; save(); } }
   }
-  if (st === "level") { S.lvl = d.lvl; S.dur = d.dur; applyLevel(d.lvl, d.dur); save(); }
-  if (st === "ready") { onbFinish(); return; }
+  if (st === "level" || st === "hello") { S.lvl = d.lvl; S.dur = d.dur; applyLevel(d.lvl, d.dur); save(); }
+  if (st === "ready" || ONB.step === ONB.steps.length - 1) { onbFinish(); return; }
   ONB.step++;
   onbRender();
 };
@@ -6272,6 +6302,32 @@ function fbInit() {
   };
 }
 fbInit();
+// one-tap feedback after a workout: at most once in 10 days, only where it can be sent
+const FB_QUICK = ["Всё удобно", "Неудобно вводить вес и повторы", "Не нашёл нужное упражнение", "Что-то тормозит или глючит"];
+function fbQuick() {
+  const box = $("dn-fb");
+  if (!box) return;
+  const can = typeof frOn === "function" && frOn() && FR.ready;
+  if (!can || (S.fbAsk && Date.now() - S.fbAsk < 10 * 864e5)) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = '<div class="hc-title">Как тебе приложение сегодня?</div><div class="hc-sub">Один тап — и разработчик узнает. Без имён в общих чатах.</div>' +
+    '<div class="fbq">' + FB_QUICK.map((t, i) => '<button type="button" class="fbq-b" data-i="' + i + '">' + homeEsc(t) + '</button>').join("") + '<button type="button" class="fbq-b" data-own="1">Написать своё…</button></div>' +
+    '<div class="fbq-own" hidden><textarea id="fbq-ta" rows="3" maxlength="1000" placeholder="Что неудобно или чего не хватает?"></textarea><button type="button" class="btn pri" id="fbq-send">Отправить</button></div>' +
+    '<div class="fbq-foot"><button type="button" class="link" id="fbq-no">Не сейчас</button><span class="hint" id="fbq-msg"></span></div>';
+  const msg = $("fbq-msg");
+  const done = () => { S.fbAsk = Date.now(); save(); };
+  const send = async text => {
+    msg.textContent = "Отправляю…";
+    try { await frCall("/feedback", { text }); done(); box.innerHTML = '<div class="hc-title">Спасибо!</div><div class="hc-sub">Отзыв дошёл. Если что-то срочное — пиши боту @IronGymLog_bot.</div>'; }
+    catch (e) { msg.textContent = e && e.message === "too_many" ? "Сегодня уже много сообщений." : "Не отправилось, попробуй ещё раз."; }
+  };
+  box.querySelectorAll(".fbq-b").forEach(b => b.onclick = () => {
+    if (b.dataset.own) { box.querySelector(".fbq-own").hidden = false; $("fbq-ta").focus(); return; }
+    send("[после тренировки] " + FB_QUICK[+b.dataset.i]);
+  });
+  $("fbq-send").onclick = () => { const t = $("fbq-ta").value.trim(); if (t.length < 3) { msg.textContent = "Пара слов, пожалуйста."; return; } send("[после тренировки] " + t); };
+  $("fbq-no").onclick = () => { done(); box.hidden = true; };
+}
 
 // ---------- Server backup: the whole history, same format as manual export ----------
 let _bkT = 0, _bkBusy = false;

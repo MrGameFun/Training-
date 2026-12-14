@@ -65,6 +65,7 @@ async function seasonView(db, gid, meId, tz, now = Date.now()) {
 const DEF_TZ = 300; // UTC+5, Павлодар
 const dayKey = t => new Date(t + DEF_TZ * 60000).toISOString().slice(0, 10);
 const REMIND_HOUR = 10, SUMMARY_HOUR = 10;
+const LAPSE_DAYS = 5, FIRST_NUDGE_DAYS = 3;
 const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
 const MONTHS_G = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const MONTHS_P = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
@@ -746,7 +747,7 @@ async function teamsFor(db, msg) {
   return { teams: [], many: mine };
 }
 
-const HELP = "Команды:\n/top — таблица месяца\n/season — сезон и ранги\n/records — последние рекорды команды\n/me — твоя статистика за месяц\n/remind — напоминания в дни зала\n\nОчки: тренировка — до 10 (по доле плана), закрыл цикл — +5 и бонус за серию, упражнение лучше прошлого раза — +1, рекорд — +3.\n\nДобавь меня в чат с друзьями — буду присылать туда рекорды и итоги месяца.";
+const HELP = "Команды:\n/top — таблица месяца\n/season — сезон и ранги\n/records — последние рекорды команды\n/me — твоя статистика за месяц\n/remind — напоминания о зале\n\nОчки: тренировка — до 10 (по доле плана), закрыл цикл — +5 и бонус за серию, упражнение лучше прошлого раза — +1, рекорд — +3.\n\nДобавь меня в чат с друзьями — буду присылать туда рекорды и итоги месяца.";
 
 // ---------- канал IronLog: автопосты и посты владельца с подтверждением ----------
 const kvGet = async (db, k) => { const r = await db.prepare("SELECT v FROM kv WHERE k = ?").bind(k).first(); return r ? r.v : null; };
@@ -1004,6 +1005,30 @@ async function once(db, key) {
 export async function runCron(env, now) {
   const db = env.DB;
   // 1) напоминания в день зала, в REMIND_HOUR по местному времени
+  // 0) кто пропал: 5+ дней без тренировки (или настроил, но так и не начал) — одно мягкое сообщение на перерыв
+  const { results: lp } = await db.prepare("SELECT u.id, u.next, u.tz, u.away, u.created, u.reminded, u.lapse_at, u.sched, (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last FROM users u WHERE u.remind = 1 AND u.bot = 1").all();
+  for (const u of lp) {
+    const tz = u.tz != null ? u.tz : DEF_TZ, l = new Date(now + tz * 60000);
+    if (l.getUTCHours() !== REMIND_HOUR) continue;
+    const day = l.toISOString().slice(0, 10);
+    if (u.reminded === day) continue;
+    let away = []; try { away = JSON.parse(u.away || "[]"); } catch (e) {}
+    if (away.some(a => day >= a.f && day <= a.t)) continue;
+    const last = u.last || 0, la = u.lapse_at == null ? null : u.lapse_at;
+    let text = null;
+    if (last && now - last >= LAPSE_DAYS * 864e5 && (la == null || la < last)) {
+      const n = Math.floor((now - last) / 864e5);
+      let sc = null; try { sc = JSON.parse(u.sched); } catch (e) {}
+      const gym = sc && isGymDay(sc, l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate());
+      text = (gym ? "💪 Сегодня день зала\n" : "👋 ") + "С последней тренировки прошло " + n + " " + plural(n, "день", "дня", "дней") + ". Ничего страшного: веса с прошлого раза уже подставлены, просто открой и жми «Начать»." +
+        (u.next ? "\nСледующая: <b>" + esc(u.next) + "</b>" : "") + "\n\nОтключить напоминания — /remind";
+    } else if (!last && la == null && now - u.created >= FIRST_NUDGE_DAYS * 864e5) {
+      text = "👋 IronLog настроен, а первой тренировки ещё нет. В зале открой приложение и жми «Начать» — веса подскажем по ходу, первый раз можно начать с лёгких." + (u.next ? "\nПервая: <b>" + esc(u.next) + "</b>" : "") + "\n\nОтключить напоминания — /remind";
+    }
+    if (!text) continue;
+    await db.prepare("UPDATE users SET lapse_at = ?, reminded = ? WHERE id = ?").bind(last || -1, day, u.id).run();
+    await send(env, u.id, text);
+  }
   const { results: us } = await db.prepare("SELECT id, name, sched, next, tz, reminded, away FROM users WHERE remind = 1 AND bot = 1 AND sched IS NOT NULL").all();
   for (const u of us) {
     const tz = u.tz != null ? u.tz : DEF_TZ, l = new Date(now + tz * 60000);
