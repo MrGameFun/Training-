@@ -78,13 +78,11 @@ jobs:
           GRP='[{"command":"top","description":"Таблица месяца"},{"command":"records","description":"Последние рекорды"},{"command":"me","description":"Моя статистика"},{"command":"season","description":"Сезон и ранги"},{"command":"link","description":"Привязать чат к команде: /link КОД"}]'
           curl -sf "$API/setMyCommands" -H 'Content-Type: application/json' -d "{\"commands\":$PRIV,\"scope\":{\"type\":\"all_private_chats\"}}" > /dev/null
           curl -sf "$API/setMyCommands" -H 'Content-Type: application/json' -d "{\"commands\":$GRP,\"scope\":{\"type\":\"all_group_chats\"}}" > /dev/null
-          DESC=$(printf '%s\n\n%s\n%s\n%s\n%s\n\n%s' 'Меньше цифр в голове. Больше железа в руках.' '• Hashmark подставит веса с прошлого раза и подскажет, когда прибавить' '• 18 программ и 140+ упражнений с техникой и фото' '• Соревнование с друзьями: таблица месяца, сезоны с рангами, рекорды и реакции' '• Совместные тренировки и карточки для сторис' 'Бесплатно, без регистрации. Нажми «Старт», затем «Открыть».')
+          DESC=$(printf '%s\n\n%s\n\n%s' 'Меньше цифр в голове. Больше железа в руках.' 'Hashmark подставит веса с прошлого раза и подскажет, когда прибавить. 18 программ, 140+ упражнений с техникой и фото, соревнование с друзьями, совместные тренировки и карточки для сторис.' 'Бесплатно, без регистрации. Нажми «Старт», затем «Открыть».')
           SHORT='Тихий зал, полная доска. Дневник тренировок: веса с прошлого раза, рекорды и соревнование с друзьями.'
           curl -sf "$API/setMyName" -H 'Content-Type: application/json' -d '{"name":"Hashmark"}' > /dev/null || true
           jq -n --arg d "$DESC" '{description:$d}' | curl -sf "$API/setMyDescription" -H 'Content-Type: application/json' -d @- > /dev/null
           jq -n --arg d "$SHORT" '{short_description:$d}' | curl -sf "$API/setMyShortDescription" -H 'Content-Type: application/json' -d @- > /dev/null
-          printf 'desc lines sent: %s\n' "$(printf '%s' "$DESC" | wc -l)"
-          curl -sf "$API/getMyDescription" | jq -r '"desc lines stored: \(.result.description | split("\n") | length)"'
           curl -sf "$API/getWebhookInfo" | jq '{url: .result.url, pending: .result.pending_update_count, error: .result.last_error_message}'
       - name: Save API address for the app
         if: steps.check.outputs.ok == 'true'
