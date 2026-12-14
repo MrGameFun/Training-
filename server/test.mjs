@@ -16,7 +16,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL", m); process.exitCode = 1;
 const R = Math.floor(Math.random() * 1e6) * 10 + 1000;
 const A = { id: R, first_name: "Никита", last_name: "Северин" }, B = { id: R + 1, first_name: "Дима" };
 let [s, j] = await call(A, "/me"); ok(s === 200 && j.user.name === "Никита С.", "me");
-[s] = await fetch(BASE + "/me", { headers: { Authorization: "tma " + initData(A).replace(/hash=\w/, "hash=0") } }).then(r => [r.status]); ok(s === 401, "bad signature rejected");
+[s] = await fetch(BASE + "/me", { headers: { Authorization: "tma " + initData(A).replace(/hash=(\w)/, (m, c) => "hash=" + (c === "0" ? "1" : "0")) } }).then(r => [r.status]); ok(s === 401, "bad signature rejected");
 [s, j] = await call(A, "/groups", { name: "Зал на Торайгырова" }); ok(s === 200 && j.groups.length === 1, "create group");
 const g = j.groups[0];
 [s, j] = await call(B, "/groups/join", { code: g.code.toLowerCase() }); ok(s === 200 && j.groups[0].n === 2, "join by code");
