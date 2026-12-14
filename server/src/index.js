@@ -1,4 +1,4 @@
-// IronLog API — Cloudflare Worker + D1
+// Hashmark API — Cloudflare Worker + D1
 // 1) API для Mini App: вход по подписи Telegram initData, команды, таблица месяца, лента рекордов.
 // 2) Бот @IronGymLog_bot: команды /start /top /records /me /remind (webhook /tg).
 // 3) Уведомления: рекорды друзей сразу, напоминание в день зала, итоги месяца 1-го числа (cron каждый час).
@@ -308,7 +308,7 @@ async function react(env, reactor, author, t, k) {
 }
 const reactKb = (author, t, counts) => ({ inline_keyboard: [
   REACTS.map((e, i) => ({ text: e + (counts && counts[i] ? " " + counts[i] : ""), callback_data: "r:" + i + ":" + author + ":" + t })),
-  [{ text: "Открыть IronLog", url: APP_LINK }],
+  [{ text: "Открыть Hashmark", url: APP_LINK }],
 ] });
 
 // месяц по местному времени (смещение tz в минутах)
@@ -681,7 +681,7 @@ export function isGymDay(sc, y, m, d) {
 }
 
 // ---------- Telegram ----------
-const OPEN_BTN = { inline_keyboard: [[{ text: "Открыть IronLog", url: APP_LINK }]] };
+const OPEN_BTN = { inline_keyboard: [[{ text: "Открыть Hashmark", url: APP_LINK }]] };
 
 async function tg(env, method, payload) {
   const base = env.TG_API || "https://api.telegram.org";
@@ -749,7 +749,7 @@ async function teamsFor(db, msg) {
 
 const HELP = "Команды:\n/top — таблица месяца\n/season — сезон и ранги\n/records — последние рекорды команды\n/me — твоя статистика за месяц\n/remind — напоминания о зале\n\nОчки: тренировка — до 10 (по доле плана), закрыл цикл — +5 и бонус за серию, упражнение лучше прошлого раза — +1, рекорд — +3.\n\nДобавь меня в чат с друзьями — буду присылать туда рекорды и итоги месяца.";
 
-// ---------- канал IronLog: автопосты и посты владельца с подтверждением ----------
+// ---------- канал Hashmark: автопосты и посты владельца с подтверждением ----------
 const kvGet = async (db, k) => { const r = await db.prepare("SELECT v FROM kv WHERE k = ?").bind(k).first(); return r ? r.v : null; };
 const kvSet = (db, k, v) => db.prepare("INSERT OR REPLACE INTO kv (k, v, t) VALUES (?, ?, ?)").bind(k, v, Date.now()).run();
 const kvDel = (db, k) => db.prepare("DELETE FROM kv WHERE k = ?").bind(k).run();
@@ -770,15 +770,15 @@ async function allStats(db, from, to, tz) {
   return { n: w.n, vol: w.vol, users: w.u, sets: w.sets, recs: r.n, topDay: w.n ? top : -1 };
 }
 function weekText(st) {
-  return "📊 <b>Неделя в IronLog</b>\n\n" +
+  return "📊 <b>Неделя в Hashmark</b>\n\n" +
     "🏋️ " + st.n + " " + plural(st.n, "тренировка", "тренировки", "тренировок") + " · " + st.users + " " + plural(st.users, "атлет", "атлета", "атлетов") + "\n" +
     "💪 " + tons(st.vol) + " поднято за " + st.sets + " " + plural(st.sets, "подход", "подхода", "подходов") + "\n" +
     (st.recs ? "🏆 " + st.recs + " " + plural(st.recs, "рекорд", "рекорда", "рекордов") + "\n" : "") +
     (st.topDay >= 0 ? "📅 Самый активный день — " + WEEKDAYS[st.topDay] + "\n" : "") +
-    "\nНовая неделя — новые веса. Записывай тренировки в IronLog 👇";
+    "\nНовая неделя — новые веса. Записывай тренировки в Hashmark 👇";
 }
 function monthPostText(st, mr) {
-  return "🏁 <b>" + MONTHS[mr.m] + " в IronLog</b>\n\n" +
+  return "🏁 <b>" + MONTHS[mr.m] + " в Hashmark</b>\n\n" +
     "🏋️ " + st.n + " " + plural(st.n, "тренировка", "тренировки", "тренировок") + " у " + st.users + " " + plural(st.users, "атлета", "атлетов", "атлетов") + "\n" +
     "💪 " + tons(st.vol) + " поднято\n" + (st.recs ? "🏆 " + st.recs + " " + plural(st.recs, "рекорд", "рекорда", "рекордов") + "\n" : "") + "\nСпасибо всем, кто тренировался! Новый месяц — счёт с нуля.";
 }
@@ -827,7 +827,7 @@ async function onUpdate(env, upd, origin) {
   if (mcm && mcm.chat.type !== "private") {
     const st = mcm.new_chat_member && mcm.new_chat_member.status;
     if (st === "left" || st === "kicked") await db.prepare("DELETE FROM team_chats WHERE chat_id = ?").bind(mcm.chat.id).run();
-    else if (st === "member" || st === "administrator") await send(env, mcm.chat.id, "💪 Привет! Я бот IronLog.\n\nНапишите /top — покажу таблицу месяца вашей команды. Сюда же буду присылать новые рекорды и итоги месяца.\n\nЕсли у вас несколько команд — привяжите нужную: /link КОД", false);
+    else if (st === "member" || st === "administrator") await send(env, mcm.chat.id, "💪 Привет! Я бот Hashmark.\n\nНапишите /top — покажу таблицу месяца вашей команды. Сюда же буду присылать новые рекорды и итоги месяца.\n\nЕсли у вас несколько команд — привяжите нужную: /link КОД", false);
     return;
   }
   if (mcm && mcm.chat.type === "private") {
@@ -851,17 +851,17 @@ async function onUpdate(env, upd, origin) {
   if (cmd === "start" || cmd === "help") {
     const code = /^g_([A-Za-z0-9]{6})$/.exec(arg);
     if (code && priv) {
-      try { const j = await join(db, me, code[1].toUpperCase()); await send(env, chatId, "✅ Ты в команде «" + esc(j.name) + "». Открой IronLog — твои тренировки попадут в таблицу месяца."); return; }
+      try { const j = await join(db, me, code[1].toUpperCase()); await send(env, chatId, "✅ Ты в команде «" + esc(j.name) + "». Открой Hashmark — твои тренировки попадут в таблицу месяца."); return; }
       catch (e) { if (e instanceof HttpError) { await send(env, chatId, ({ group_full: "В команде уже 30 человек.", too_many_groups: "Можно состоять максимум в 5 командах." })[e.message] || "Команда с таким кодом не найдена."); return; } throw e; }
     }
     const teams = await myGroups(db, me.id);
     if (cmd === "start" && !teams.length) {
-      await send(env, chatId, "💪 <b>IronLog</b> — дневник тренировок для зала, где можно соревноваться с друзьями.\n\n" +
+      await send(env, chatId, "💪 <b>Hashmark</b> — дневник тренировок для зала, где можно соревноваться с друзьями.\n\n" +
         "• подставляет веса с прошлого раза и подсказывает, когда прибавить\n• 18 программ и 140+ упражнений с техникой и фото\n• таблица месяца, сезоны с рангами и рекорды друзей — прямо здесь, в чате\n• очки за регулярность и прогресс, а не за силу: новичок и опытный в равных условиях\n\n" +
-        "Нажми «Открыть IronLog» 👇 Настройка займёт минуту.");
+        "Нажми «Открыть Hashmark» 👇 Настройка займёт минуту.");
       return;
     }
-    await send(env, chatId, (cmd === "start" ? "💪 <b>IronLog</b> — с возвращением!\n\n" : "") + HELP);
+    await send(env, chatId, (cmd === "start" ? "💪 <b>Hashmark</b> — с возвращением!\n\n" : "") + HELP);
     return;
   }
 
@@ -890,7 +890,7 @@ async function onUpdate(env, upd, origin) {
     if (priv) { await send(env, chatId, "Эта команда для общего чата: добавь меня в чат с друзьями и напиши там /link КОД.", false); return; }
     const code = arg.toUpperCase().replace(/[^A-Z0-9]/g, "");
     const g = await db.prepare("SELECT g.id, g.name FROM groups g JOIN members m ON m.group_id = g.id AND m.user_id = ? WHERE g.code = ?").bind(me.id, code).first();
-    if (!g) { await send(env, chatId, "Не нашёл команду с кодом «" + esc(code || "—") + "», в которой ты состоишь. Код есть в IronLog → Друзья.", false); return; }
+    if (!g) { await send(env, chatId, "Не нашёл команду с кодом «" + esc(code || "—") + "», в которой ты состоишь. Код есть в Hashmark → Друзья.", false); return; }
     await db.batch([db.prepare("DELETE FROM team_chats WHERE chat_id = ?").bind(chatId), db.prepare("INSERT INTO team_chats (group_id, chat_id) VALUES (?, ?)").bind(g.id, chatId)]);
     await send(env, chatId, "🔗 Чат привязан к команде «" + esc(g.name) + "». Рекорды и итоги месяца буду присылать сюда.", false);
     return;
@@ -902,14 +902,14 @@ async function onUpdate(env, upd, origin) {
     await db.prepare("UPDATE users SET remind = ? WHERE id = ?").bind(on, me.id).run();
     const hasSched = u && u.sched;
     await send(env, chatId, on
-      ? "🔔 Напоминания включены. В дни зала по твоему графику напишу в " + REMIND_HOUR + ":00." + (hasSched ? "" : "\n\nГрафик ещё не пришёл с телефона — открой IronLog, он подтянется сам.")
+      ? "🔔 Напоминания включены. В дни зала по твоему графику напишу в " + REMIND_HOUR + ":00." + (hasSched ? "" : "\n\nГрафик ещё не пришёл с телефона — открой Hashmark, он подтянется сам.")
       : "🔕 Напоминания выключены. Включить снова — /remind", false);
     return;
   }
 
   if (cmd === "top" || cmd === "records" || cmd === "me" || cmd === "season") {
     const T = await teamsFor(db, msg);
-    if (T.none) { await send(env, chatId, (priv ? "Ты" : esc(me.name) + ", ты") + " пока не в команде. Открой IronLog → «Соревнуйся с друзьями», создай команду или вступи по коду."); return; }
+    if (T.none) { await send(env, chatId, (priv ? "Ты" : esc(me.name) + ", ты") + " пока не в команде. Открой Hashmark → «Соревнуйся с друзьями», создай команду или вступи по коду."); return; }
     if (T.many) { await send(env, chatId, "У тебя несколько команд. Привяжи этот чат к нужной:\n" + T.many.map(g => "/link " + g.code + " — " + esc(g.name)).join("\n"), false); return; }
     const mr = monthRange(now, tz);
     if (cmd === "top") {
@@ -982,7 +982,7 @@ export async function statsText(db, now) {
   const prem = await one("SELECT COUNT(*) AS n FROM users WHERE premium_until > ?", now);
   const { results: days } = await db.prepare("SELECT day, COUNT(*) AS n FROM visits WHERE day > ? GROUP BY day ORDER BY day").bind(d(7)).all();
   const byDay = days.map(x => x.day.slice(8) + "." + x.day.slice(5, 7) + " — " + x.n).join("\n");
-  return "📊 <b>IronLog · статистика</b>\n\n" +
+  return "📊 <b>Hashmark · статистика</b>\n\n" +
     "Пользователей всего: <b>" + total + "</b> (новых за 7 дней: " + new7 + ")\n" +
     "Открывали сегодня: <b>" + today + "</b>\nЗа 7 дней: <b>" + wau + "</b> · за 30 дней: <b>" + mau + "</b>\n" +
     "Тренировок за 7 дней: <b>" + w7 + "</b> (у " + wUsers + " чел.)\n" +
@@ -1122,7 +1122,7 @@ async function onInline(env, q, origin) {
   const u = await db.prepare("SELECT tz FROM users WHERE id = ?").bind(uid).first();
   const tz = u && u.tz != null ? u.tz : DEF_TZ, mr = monthRange(now, tz);
   const results = [];
-  const kb = { inline_keyboard: [[{ text: "Открыть IronLog", url: APP_LINK }]] };
+  const kb = { inline_keyboard: [[{ text: "Открыть Hashmark", url: APP_LINK }]] };
   // «поделиться программой»: приложение открывает inline-режим с запросом p_КОД
   const pq = /^p_([A-Za-z0-9]{6,12})$/.exec((q.query || "").trim());
   if (pq) {
@@ -1159,7 +1159,7 @@ async function onInline(env, q, origin) {
   const { results: recs } = await db.prepare("SELECT ex, w, r, d, t FROM records WHERE user_id = ? AND t >= ? ORDER BY d DESC LIMIT 5").bind(uid, mr.from).all();
   if (recs.length) results.push({ type: "article", id: "recs", title: "Мои рекорды за " + MONTHS[mr.m], description: recs.map(r => r.ex).slice(0, 3).join(", "),
     input_message_content: { message_text: "🏆 <b>" + esc(me.name) + "</b> · рекорды за " + MONTHS[mr.m] + "\n\n" + recs.map(r => "• " + esc(r.ex) + " — <b>" + kg(r.w) + " кг × " + r.r + "</b> (+" + kg(r.d) + ")").join("\n"), parse_mode: "HTML" }, reply_markup: kb });
-  results.push({ type: "article", id: "invite", title: "Позвать в IronLog", description: "Дневник тренировок с соревнованием",
-    input_message_content: { message_text: "💪 Записываю тренировки в <b>IronLog</b>: веса с прошлого раза, рекорды, прогресс и соревнование с друзьями прямо в Telegram.\n\nПопробуй: " + APP_LINK, parse_mode: "HTML" }, reply_markup: kb });
+  results.push({ type: "article", id: "invite", title: "Позвать в Hashmark", description: "Дневник тренировок с соревнованием",
+    input_message_content: { message_text: "💪 Записываю тренировки в <b>Hashmark</b>: веса с прошлого раза, рекорды, прогресс и соревнование с друзьями прямо в Telegram.\n\nПопробуй: " + APP_LINK, parse_mode: "HTML" }, reply_markup: kb });
   await tg(env, "answerInlineQuery", { inline_query_id: q.id, results, cache_time: 5, is_personal: true });
 }

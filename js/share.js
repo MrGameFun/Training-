@@ -1,4 +1,4 @@
-// IronLog · карточки для сторис и чатов, итог месяца, «поделиться программой».
+// Hashmark · карточки для сторис и чатов, итог месяца, «поделиться программой».
 // Обычный (не модульный) скрипт: грузится после основного из index.html и делит с ним глобальные имена ($, S, W, FR, frCall…).
 // Всё здесь вызывается только по действию пользователя, поэтому порядок загрузки безопасен.
 
@@ -29,11 +29,11 @@ function cardDraw(entry, recs) {
   g.save(); g.globalAlpha = 0.05; g.strokeStyle = "#fff"; g.lineWidth = 2;
   for (let i = -H; i < W; i += 46) { g.beginPath(); g.moveTo(i, H); g.lineTo(i + H * 0.6, 0); g.stroke(); }
   g.restore();
-  // logo: weight plate + IRONLOG
+  // logo: hexagon + HASHMARK
   const lx = 110, ly = 170;
   hexLogo(g, lx, ly, 56, acc);
-  g.textBaseline = "middle"; g.font = F(900, 54); g.fillStyle = "#fff"; g.fillText("IRON", 186, ly);
-  g.fillStyle = acc; g.fillText("LOG", 186 + g.measureText("IRON").width, ly);
+  g.textBaseline = "middle"; g.font = F(900, 54); g.fillStyle = "#fff"; g.fillText("HASH", 186, ly);
+  g.fillStyle = acc; g.fillText("MARK", 186 + g.measureText("HASH").width, ly);
   // date + workout name
   const d = new Date(entry.t);
   g.textBaseline = "alphabetic"; g.fillStyle = "#9CA3AF"; g.font = F(600, 40);
@@ -77,20 +77,22 @@ function cardDraw(entry, recs) {
   });
   // footer
   g.fillStyle = "#9CA3AF"; g.font = F(600, 36); g.textAlign = "center";
-  g.fillText("Записываю тренировки в IronLog", W / 2, H - 150);
+  g.fillText("Записываю тренировки в Hashmark", W / 2, H - 150);
   g.fillStyle = acc; g.font = F(800, 40); g.fillText("t.me/IronGymLog_bot", W / 2, H - 92);
   g.textAlign = "left";
   return c;
 }
-// IronLog hexagon logo on a canvas: centre (cx, cy), radius R, coloured by the accent
+// Hashmark hexagon logo on a canvas: centre (cx, cy), radius R, coloured by the accent
 function hexLogo(g, cx, cy, R, acc) {
   const P = (a, r) => [cx + Math.cos(a) * R * r, cy + Math.sin(a) * R * r], ang = i => -Math.PI / 2 + i * Math.PI / 3;
   const poly = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
   g.fillStyle = acc; poly([0, 1, 2, 3, 4, 5].map(i => P(ang(i), 1)));
   const shade = ["rgba(255,255,255,.45)", "rgba(255,255,255,.22)", "rgba(0,0,0,.2)", "rgba(0,0,0,.45)", "rgba(0,0,0,.32)", "rgba(255,255,255,.14)"];
   for (let i = 0; i < 6; i++) { g.fillStyle = shade[i]; poly([P(ang(i), 1), P(ang(i + 1), 1), P(ang(i + 1), 0.75), P(ang(i), 0.75)]); }
-  const u = R / 40; g.fillStyle = "#0E1110";
-  [[-15, -13, 9, 26], [-2, -13, 9, 26], [-2, 6, 17, 7]].forEach(r => { rr(g, cx + r[0] * u, cy + r[1] * u, r[2] * u, r[3] * u, 1.5 * u); g.fill(); });
+  // tally marks: four sticks and a stroke across
+  const u = R / 40; g.save(); g.strokeStyle = "#0E1110"; g.lineCap = "round"; g.lineWidth = 4.5 * u; g.beginPath();
+  [-13, -4.5, 4, 12.5].forEach(x => { g.moveTo(cx + x * u, cy - 12 * u); g.lineTo(cx + x * u, cy + 12 * u); });
+  g.moveTo(cx - 19 * u, cy + 9 * u); g.lineTo(cx + 19 * u, cy - 9 * u); g.stroke(); g.restore();
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
@@ -121,17 +123,17 @@ function cardButtons() {
 }
 function cardStory() {
   const a = TG.app; if (!a || !CARD.url) return;
-  try { a.shareToStory(CARD.url, { text: "Тренировка в IronLog 💪", widget_link: { url: BOT_LINK, name: "IronLog" } }); } catch (e) { $("dn-msg").textContent = "Не получилось открыть сторис: обнови Telegram."; }
+  try { a.shareToStory(CARD.url, { text: "Тренировка в Hashmark 💪", widget_link: { url: BOT_LINK, name: "Hashmark" } }); } catch (e) { $("dn-msg").textContent = "Не получилось открыть сторис: обнови Telegram."; }
 }
 function cardSend() {
   try { TG.app.switchInlineQuery("", ["users", "groups", "channels"]); } catch (e) { $("dn-msg").textContent = "Включи inline-режим бота или обнови Telegram."; }
 }
 async function cardSave() {
   if (!CARD.blob) return;
-  const f = new File([CARD.blob], "ironlog.jpg", { type: "image/jpeg" });
+  const f = new File([CARD.blob], "hashmark.jpg", { type: "image/jpeg" });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { return; }
-  if (TG && TG.app && TG.app.downloadFile && CARD.url) { try { TG.app.downloadFile({ url: CARD.url, file_name: "ironlog.jpg" }); return; } catch (e) {} }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(CARD.blob); a.download = "ironlog.jpg"; a.click();
+  if (TG && TG.app && TG.app.downloadFile && CARD.url) { try { TG.app.downloadFile({ url: CARD.url, file_name: "hashmark.jpg" }); return; } catch (e) {} }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(CARD.blob); a.download = "hashmark.jpg"; a.click();
 }
 
 
@@ -141,7 +143,7 @@ function boardAssets() {
   if (!BOARD_A) BOARD_A = Promise.all([
     new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = "img/board-story.jpg"; }),
     new Promise(ok => { const im = new Image(); im.onload = () => { BOARD_MARK = im; ok(); }; im.onerror = () => ok(); im.src = "img/mark-chalk.png"; }),
-    document.fonts ? Promise.all([document.fonts.load('700 80px "IL Oswald"', "ДЕКАБРЬ IRON 0123"), document.fonts.load('500 40px "IL Caveat"', "итог месяца IronLog 0123")]).catch(() => null) : null
+    document.fonts ? Promise.all([document.fonts.load('700 80px "IL Oswald"', "ДЕКАБРЬ HASHMARK 0123"), document.fonts.load('500 40px "IL Caveat"', "итог месяца Hashmark 0123")]).catch(() => null) : null
   ]).then(r => r[0]).catch(() => { BOARD_A = null; return null; });
   return BOARD_A;
 }
@@ -154,12 +156,12 @@ function boardBase(img, acc) {
   g.drawImage(img, 0, 0, W, H);
   g.shadowColor = "rgba(255,255,255,.22)"; g.shadowBlur = 3;
   if (BOARD_MARK) g.drawImage(BOARD_MARK, BRD.x - 8, BRD.y - 8, 76, 76); else hexLogo(g, BRD.x + 30, BRD.y + 30, 30, acc);
-  g.textBaseline = "middle"; g.font = '700 44px "IL Oswald",' + CARD_FONT; g.fillStyle = CHALK; g.fillText("IRON", BRD.x + 76, BRD.y + 32);
-  g.fillStyle = acc; g.fillText("LOG", BRD.x + 76 + g.measureText("IRON").width, BRD.y + 32);
+  g.textBaseline = "middle"; g.font = '700 44px "IL Oswald",' + CARD_FONT; g.fillStyle = CHALK; g.fillText("HASH", BRD.x + 76, BRD.y + 32);
+  g.fillStyle = acc; g.fillText("MARK", BRD.x + 76 + g.measureText("HASH").width, BRD.y + 32);
   g.textBaseline = "alphabetic";
   // footer on the floor under the board
   g.save(); g.shadowColor = "rgba(0,0,0,.85)"; g.shadowBlur = 10;
-  g.textAlign = "center"; g.fillStyle = CHALK; g.font = '500 42px "IL Caveat",' + CARD_FONT; g.fillText("записываю тренировки в IronLog", W / 2, 1838);
+  g.textAlign = "center"; g.fillStyle = CHALK; g.font = '500 42px "IL Caveat",' + CARD_FONT; g.fillText("Тихий зал, полная доска.", W / 2, 1838);
   g.fillStyle = acc; g.font = '600 38px "IL Oswald",' + CARD_FONT; g.fillText("t.me/IronGymLog_bot", W / 2, 1888);
   g.restore(); g.textAlign = "left";
   return { c, g };
@@ -366,8 +368,8 @@ function monthDraw(st) {
   const glow = g.createRadialGradient(W * 0.85, 240, 0, W * 0.85, 240, 900); glow.addColorStop(0, acc + "55"); glow.addColorStop(1, acc + "00");
   g.fillStyle = glow; g.fillRect(0, 0, W, H);
   hexLogo(g, 110, 170, 56, acc);
-  g.textBaseline = "middle"; g.font = F(900, 54); g.fillStyle = "#fff"; g.fillText("IRON", 186, 170);
-  g.fillStyle = acc; g.fillText("LOG", 186 + g.measureText("IRON").width, 170);
+  g.textBaseline = "middle"; g.font = F(900, 54); g.fillStyle = "#fff"; g.fillText("HASH", 186, 170);
+  g.fillStyle = acc; g.fillText("MARK", 186 + g.measureText("HASH").width, 170);
   g.textBaseline = "alphabetic";
   g.font = F(600, 40); g.fillStyle = "#9CA3AF"; g.fillText("Итог месяца", 80, 350);
   g.font = F(900, 120); g.fillStyle = "#fff"; g.fillText(MONTHS[st.m] + " " + st.y, 76, 470);
@@ -413,7 +415,7 @@ function monthDraw(st) {
     g.textAlign = "right"; g.fillStyle = acc; g.fillText(signed(Math.round(d * 10) / 10) + " кг", W - 80, y + 50); g.textAlign = "left";
   }
   g.fillStyle = "#9CA3AF"; g.font = F(600, 36); g.textAlign = "center";
-g.fillText("Записываю тренировки в IronLog", W / 2, H - 120);
+g.fillText("Записываю тренировки в Hashmark", W / 2, H - 120);
   g.fillStyle = acc; g.font = F(800, 40); g.fillText("t.me/IronGymLog_bot", W / 2, H - 64);
   g.textAlign = "left";
   return c;
@@ -442,7 +444,7 @@ async function moOpen(y, m) {
   $("mo-next").onclick = () => { const p = ms[i - 1]; if (p) moOpen(p[0], p[1]); };
   MO.blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
   $("mo-save").onclick = async () => {
-    const f = new File([MO.blob], "ironlog-" + y + "-" + String(m + 1).padStart(2, "0") + ".jpg", { type: "image/jpeg" });
+    const f = new File([MO.blob], "hashmark-" + y + "-" + String(m + 1).padStart(2, "0") + ".jpg", { type: "image/jpeg" });
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { return; }
     if (a && a.downloadFile && MO.url) { try { a.downloadFile({ url: MO.url, file_name: f.name }); return; } catch (e) {} }
     const l = document.createElement("a"); l.href = URL.createObjectURL(f); l.download = f.name; l.click();
@@ -454,7 +456,7 @@ async function moOpen(y, m) {
     if (MO.key !== key) return;
     MO.url = j.url;
     if (a && a.switchInlineQuery) { $("mo-send").hidden = false; $("mo-send").onclick = () => { try { a.switchInlineQuery("", ["users", "groups", "channels"]); } catch (e) {} }; }
-    if (a && a.shareToStory && a.isVersionAtLeast && a.isVersionAtLeast("7.8")) { $("mo-story").hidden = false; $("mo-story").onclick = () => { try { a.shareToStory(MO.url, { text: "Мой " + MONTHS[m].toLowerCase() + " в IronLog 💪", widget_link: { url: BOT_LINK, name: "IronLog" } }); } catch (e) { $("mo-msg").textContent = "Не получилось открыть сторис: обнови Telegram."; } }; }
+    if (a && a.shareToStory && a.isVersionAtLeast && a.isVersionAtLeast("7.8")) { $("mo-story").hidden = false; $("mo-story").onclick = () => { try { a.shareToStory(MO.url, { text: "Мой " + MONTHS[m].toLowerCase() + " в Hashmark 💪", widget_link: { url: BOT_LINK, name: "Hashmark" } }); } catch (e) { $("mo-msg").textContent = "Не получилось открыть сторис: обнови Telegram."; } }; }
   } catch (e) {}
 }
 $("mo-open").onclick = () => moOpen();

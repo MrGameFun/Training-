@@ -28,7 +28,7 @@ ok(sent.some(x => x.chat_id === 777 && /Отзыв/.test(x.text) && /&lt;гра�
 for (let i = 0; i < 4; i++) await call(U, "/feedback", { text: "ещё " + i });
 [s, j] = await call(U, "/feedback", { text: "шестое" }); ok(s === 400 && j.error === "too_many", "feedback daily limit");
 sent.splice(0); await hook(msg(U, "/stats")); await sleep(400);
-ok(sent.length === 1 && !/IronLog · статистика/.test(sent[0].text), "non-admin /stats → help only", sent);
+ok(sent.length === 1 && !/Hashmark · статистика/.test(sent[0].text), "non-admin /stats → help only", sent);
 sent.splice(0); await hook(msg(ADMIN, "/stats")); await sleep(500);
 ok(sent.length === 1 && /статистика/.test(sent[0].text) && /Открывали сегодня: <b>[1-9]/.test(sent[0].text) && /Отзывов за 7 дней: ([5-9]|\d{2,})/.test(sent[0].text), "admin /stats", sent);
 console.log(sent[0] && sent[0].text);

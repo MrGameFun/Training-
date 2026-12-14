@@ -38,7 +38,7 @@ ok(m.length === 1 && m[0].chat_id === B.id && /Никита С\.<\/b> побил
 ok(m[0] && m[0].reply_markup && m[0].reply_markup.inline_keyboard[0][0].callback_data === "r:0:" + A.id + ":" + (now - 600e3) && m[0].reply_markup.inline_keyboard[1][0].url.includes("IronGymLog_bot/app"), "record message has reactions + Open button", m[0] && m[0].reply_markup);
 
 ok(await hook(msg(A, "/top"), "wrong") === 401, "webhook rejects wrong secret");
-await hook(msg(B, "/start")); await sleep(300); m = take(); ok(m[0] && m[0].chat_id === B.id && /IronLog/.test(m[0].text), "/start", m);
+await hook(msg(B, "/start")); await sleep(300); m = take(); ok(m[0] && m[0].chat_id === B.id && /Hashmark/.test(m[0].text), "/start", m);
 await hook(msg(A, "/top")); await sleep(300); m = take(); ok(m[0] && /🥇 <b>Никита С\.<\/b> — \d+ очк/.test(m[0].text) && /Дима/.test(m[0].text), "/top private", m);
 console.log(m[0] && m[0].text);
 await hook(msg(B, "/records")); await sleep(300); m = take(); ok(m[0] && /Присед/.test(m[0].text) && /Жим лёжа/.test(m[0].text), "/records", m);

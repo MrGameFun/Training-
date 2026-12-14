@@ -1,6 +1,6 @@
 {
- "name": "IronLog",
- "short_name": "IronLog",
+ "name": "Hashmark",
+ "short_name": "Hashmark",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

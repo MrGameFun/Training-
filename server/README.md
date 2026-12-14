@@ -1,4 +1,4 @@
-# IronLog API
+# Hashmark API
 
 Cloudflare Worker + D1 for team competitions (month table and record feed).
 Deployed automatically by `.github/workflows/deploy-api.yml` on every push to `server/`.

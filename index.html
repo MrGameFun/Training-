@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<title>IronLog</title>
+<title>Hashmark</title>
 <meta name="theme-color" content="#166534">
 <meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="IronLog">
+<meta name="apple-mobile-web-app-title" content="Hashmark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -1676,7 +1676,7 @@ body.tg .fr-back:not(.lv-back){display:none}
   <div class="view active" id="view-home">
     <div class="header">
       <div class="h-text">
-        <h1 class="brand" aria-label="IronLog"><svg class="brand-plate" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="ilck" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="linear" slope="2.4" intercept="-0.25"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></defs><rect x="2" y="2" width="96" height="96" rx="14" fill="#1F241F" stroke="#5B4A33" stroke-width="4"/><g transform="translate(0.0 0.0) scale(1.0)"><g filter="url(#ilck)" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="50,12 83,31 83,69 50,88 17,69 17,31" stroke="#F1EDE2" stroke-width="5"/><polygon points="50,21 75,35.5 75,64.5 50,79 25,64.5 25,35.5" stroke="#4ADE80" stroke-width="2.4"/><path d="M39.5 38v24M52.5 38v23.5h12" stroke="#F1EDE2" stroke-width="7.5"/></g></g></svg><span class="brand-w"><b>IRON</b><b>LOG</b></span></h1>
+        <h1 class="brand" aria-label="Hashmark"><svg class="brand-plate" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="ilck" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="linear" slope="2.4" intercept="-0.25"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></defs><rect x="2" y="2" width="96" height="96" rx="14" fill="#1F241F" stroke="#5B4A33" stroke-width="4"/><g transform="translate(0.0 0.0) scale(1.0)"><g filter="url(#ilck)" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="50,12 83,31 83,69 50,88 17,69 17,31" stroke="#F1EDE2" stroke-width="5"/><polygon points="50,21 75,35.5 75,64.5 50,79 25,64.5 25,35.5" stroke="#4ADE80" stroke-width="2.4"/><path d="M35.5 38v24M44.5 37.5v25M53.5 38v24M62.5 38.5v23.5" stroke="#F1EDE2" stroke-width="4.8"/><path d="M30 59L70 41" stroke="#F1EDE2" stroke-width="5"/></g></g></svg><span class="brand-w"><b>HASH</b><b>MARK</b></span></h1>
         <div class="sub" id="home-sub">Готов к работе</div>
       </div>
       <div class="h-actions">
@@ -2088,7 +2088,7 @@ body.tg .fr-back:not(.lv-back){display:none}
     </div>
 
     </div>
-    <p class="footer-note">IronLog</p>
+    <p class="footer-note">Hashmark</p>
   </div>
 
 </div>
@@ -2127,7 +2127,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 </nav>
 
 <datalist id="lib-names"></datalist>
-<div id="onb" hidden role="dialog" aria-modal="true" aria-label="Настройка IronLog">
+<div id="onb" hidden role="dialog" aria-modal="true" aria-label="Настройка Hashmark">
   <div class="onb-top"><div class="onb-dots" id="onb-dots"></div><button class="link" id="onb-skip" type="button">Пропустить</button></div>
   <div class="onb-body" id="onb-body"></div>
   <div class="onb-foot"><button class="btn" id="onb-back" type="button">Назад</button><button class="btn pri" id="onb-next" type="button">Дальше</button></div>
@@ -3481,7 +3481,7 @@ function phView(id) {
   $("ph-del").onclick = async () => { if (!confirm("Удалить это фото? Вернуть его будет нельзя.")) return; await phTx("readwrite", st => st.delete(p.id)); if (PH.urls[p.id]) { URL.revokeObjectURL(PH.urls[p.id]); delete PH.urls[p.id]; } phClose(); renderPhotos(); };
 }
 async function phExport(list) {
-  const files = list.map(p => new File([p.blob], "ironlog-" + ymd(p.t) + ".jpg", { type: "image/jpeg" }));
+  const files = list.map(p => new File([p.blob], "hashmark-" + ymd(p.t) + ".jpg", { type: "image/jpeg" }));
   try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: "Фото прогресса" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
   files.forEach(f => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); });
 }
@@ -5907,10 +5907,10 @@ function tgSyncNote() {
 // Onboarding for new users and the schedule editor (shared)
 const BOT_LINK = "https://t.me/IronGymLog_bot/app";
 function invite() {
-  const text = "Записываю тренировки в IronLog: веса с прошлого раза, рекорды и прогресс прямо в Telegram. Попробуй:";
+  const text = "Записываю тренировки в Hashmark: веса с прошлого раза, рекорды и прогресс прямо в Telegram. Попробуй:";
   try {
     if (TG && TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(BOT_LINK) + "&text=" + encodeURIComponent(text)); return; }
-    if (navigator.share) { navigator.share({ title: "IronLog", text, url: BOT_LINK }).catch(() => {}); return; }
+    if (navigator.share) { navigator.share({ title: "Hashmark", text, url: BOT_LINK }).catch(() => {}); return; }
     navigator.clipboard.writeText(text + " " + BOT_LINK).then(() => alert("Ссылка скопирована, отправь её другу."), () => prompt("Скопируй ссылку и отправь другу:", BOT_LINK));
   } catch (e) {}
 }
@@ -6250,7 +6250,7 @@ function sxSheetHTML() {
     frCall("/session/invite", { uid: +b.dataset.inv }).then(() => { b.textContent = "Позвал ✓"; }).catch(e => { b.textContent = e && e.message === "cant_message" ? "Бот не может написать" : "Ошибка"; });
   });
   $("sx-link").onclick = () => {
-    const text = "Погнали тренироваться вместе в IronLog — будем видеть подходы друг друга:";
+    const text = "Погнали тренироваться вместе в Hashmark — будем видеть подходы друг друга:";
     try { if (TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(s.link) + "&text=" + encodeURIComponent(text)); return; } } catch (e) {}
     try { navigator.clipboard.writeText(text + " " + s.link).then(() => sxToast("Ссылка скопирована"), () => sxToast(s.link)); } catch (e) {}
   };
@@ -6294,7 +6294,7 @@ function fbInit() {
   btn.onclick = async () => {
     const text = ta.value.trim();
     if (text.length < 3) { m.textContent = "Напиши хотя бы пару слов."; return; }
-    if (typeof frOn !== "function" || !frOn() || !FR.ready) { m.textContent = "Отправка работает, когда IronLog открыт в Telegram через @IronGymLog_bot."; return; }
+    if (typeof frOn !== "function" || !frOn() || !FR.ready) { m.textContent = "Отправка работает, когда Hashmark открыт в Telegram через @IronGymLog_bot."; return; }
     btn.disabled = true; m.textContent = "Отправляю…";
     try { await frCall("/feedback", { text }); ta.value = ""; m.textContent = "Спасибо! Сообщение отправлено 🙌"; }
     catch (e) { m.textContent = e && e.message === "too_many" ? "Сегодня уже много сообщений — попробуй завтра." : "Не отправилось, попробуй ещё раз."; }
@@ -6508,7 +6508,7 @@ async function frHome() {
 
 function frInvite(g) {
   const link = BOT_LINK + "?startapp=g_" + g.code;
-  const text = "Залетай в мою команду «" + g.name + "» в IronLog — соревнуемся, кто больше натренирует за месяц. Код: " + g.code;
+  const text = "Залетай в мою команду «" + g.name + "» в Hashmark — соревнуемся, кто больше натренирует за месяц. Код: " + g.code;
   try { if (TG && TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)); return; } } catch (e) {}
   try { navigator.clipboard.writeText(text + "\n" + link).catch(() => {}); } catch (e) {}
 }
@@ -6608,7 +6608,7 @@ function frSeasonHTML(d) {
     '<div class="card ss-me"><div class="ss-top"><span class="ss-ic">' + cur.icon + '</span><div><div class="hc-sub">Сезон «' + homeEsc(d.season.name) + '» · ещё ' + d.season.daysLeft + ' ' + plural(d.season.daysLeft, "день", "дня", "дней") + '</div><b>' + cur.name + '</b><span>' + me.pts + ' ' + plural(me.pts, "очко", "очка", "очков") + '</span></div></div>' +
     '<div class="fr-bar ss-bar"><i style="width:' + Math.round(frac * 100) + '%"></i></div>' +
     '<div class="hint" style="margin-top:8px">' + (nx ? 'До ранга «' + nx.icon + ' ' + nx.name + '» — ' + me.toNext + ' ' + plural(me.toNext, "очко", "очка", "очков") : 'Высший ранг сезона!') +
-    (me.leaguePos ? '<br>Лига «' + cur.name + '»: ' + me.leaguePos + '-е место из ' + me.leagueSize + ' среди всех атлетов IronLog' : '') + '</div></div>' +
+    (me.leaguePos ? '<br>Лига «' + cur.name + '»: ' + me.leaguePos + '-е место из ' + me.leagueSize + ' среди всех атлетов Hashmark' : '') + '</div></div>' +
     '<div class="card">' + (d.rows.length ? d.rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + R[r.rank].icon + ' ' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' + R[r.rank].name + ' · ' + r.workouts + ' ' + plural(r.workouts, "тренировка", "тренировки", "тренировок") + ' · ' + fmtT(r.vol) + (r.last !== null && r.last !== undefined ? ' · прошлый сезон: ' + R[r.last].icon : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("") : '<p class="hint">Пусто</p>') + '</div>' +
     '<p class="hint">Сезон длится 3 месяца (зима, весна, лето, осень). Ранги: ' + R.map(r => r.icon + ' ' + r.name + (r.min ? ' от ' + r.min : '')).join(", ") + '. В конце сезона бот пришлёт итоги, а ранг сохранится.</p></div>';
 }

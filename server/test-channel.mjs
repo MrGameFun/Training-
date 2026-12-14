@@ -46,7 +46,7 @@ const now = Date.now();
 await call(U, "/sync", { from: now - 20 * 864e5, workouts: [{ t: now - 2 * 864e5, n: "Грудь", sets: 12, vol: 4200, dur: 60, prs: 1 }], records: [], tz: 300 });
 const l = new Date(now + 300 * 60000); let mon = Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() + ((8 - l.getUTCDay()) % 7 || 7), 10) - 300 * 60000;
 await fetch(BASE + "/__cron?now=" + mon); await sleep(500); m = take().filter(x => x.chat_id === CH.id);
-ok(m.some(x => /Неделя в IronLog/.test(x.text)), "weekly post", m); if (m[0]) console.log(m[0].text);
+ok(m.some(x => /Неделя в Hashmark/.test(x.text)), "weekly post", m); if (m[0]) console.log(m[0].text);
 await fetch(BASE + "/__cron?now=" + (mon + 1000)); await sleep(300); ok(!take().some(x => x.chat_id === CH.id), "weekly once");
 // канал удалил бота — отвязали
 await hook({ my_chat_member: { chat: CH, from: O, new_chat_member: { status: "left" } } }); await sleep(300); take();
