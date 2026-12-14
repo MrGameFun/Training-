@@ -143,7 +143,7 @@ function boardAssets() {
   if (!BOARD_A) BOARD_A = Promise.all([
     new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = "img/board-story.jpg"; }),
     new Promise(ok => { const im = new Image(); im.onload = () => { BOARD_MARK = im; ok(); }; im.onerror = () => ok(); im.src = "img/mark-chalk.png"; }),
-    document.fonts ? Promise.all([document.fonts.load('700 80px "IL Oswald"', "ДЕКАБРЬ HASHMARK 0123"), document.fonts.load('500 40px "IL Caveat"', "итог месяца Hashmark 0123")]).catch(() => null) : null
+    document.fonts ? Promise.all([document.fonts.load('700 80px "IL Oswald"', "ДЕКАБРЬ 0123"), document.fonts.load('400 44px "IL Marker"', "HASHMARK"), document.fonts.load('500 40px "IL Caveat"', "итог месяца Hashmark 0123")]).catch(() => null) : null
   ]).then(r => r[0]).catch(() => { BOARD_A = null; return null; });
   return BOARD_A;
 }
@@ -156,8 +156,9 @@ function boardBase(img, acc) {
   g.drawImage(img, 0, 0, W, H);
   g.shadowColor = "rgba(255,255,255,.22)"; g.shadowBlur = 3;
   if (BOARD_MARK) g.drawImage(BOARD_MARK, BRD.x - 8, BRD.y - 8, 76, 76); else hexLogo(g, BRD.x + 30, BRD.y + 30, 30, acc);
-  g.textBaseline = "middle"; g.font = '700 44px "IL Oswald",' + CARD_FONT; g.fillStyle = CHALK; g.fillText("HASH", BRD.x + 76, BRD.y + 32);
-  g.fillStyle = acc; g.fillText("MARK", BRD.x + 76 + g.measureText("HASH").width, BRD.y + 32);
+  g.save(); g.translate(BRD.x + 78, BRD.y + 32); g.rotate(-0.035);
+  g.textBaseline = "middle"; g.font = '400 40px "IL Marker",' + CARD_FONT; g.fillStyle = CHALK; g.fillText("HASH", 0, 0);
+  g.fillStyle = acc; g.fillText("MARK", g.measureText("HASH").width + 2, 0); g.restore();
   g.textBaseline = "alphabetic";
   // footer on the floor under the board
   g.save(); g.shadowColor = "rgba(0,0,0,.85)"; g.shadowBlur = 10;
