@@ -65,7 +65,7 @@ async function seasonView(db, gid, meId, tz, now = Date.now()) {
 const DEF_TZ = 300; // UTC+5, Павлодар
 const dayKey = t => new Date(t + DEF_TZ * 60000).toISOString().slice(0, 10);
 const REMIND_HOUR = 10, SUMMARY_HOUR = 10;
-const LAPSE_DAYS = 5, FIRST_NUDGE_DAYS = 3;
+const LAPSE_DAYS = 5;
 const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
 const MONTHS_G = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const MONTHS_P = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
@@ -1005,7 +1005,7 @@ async function once(db, key) {
 export async function runCron(env, now) {
   const db = env.DB;
   // 1) напоминания в день зала, в REMIND_HOUR по местному времени
-  // 0) кто пропал: 5+ дней без тренировки (или настроил, но так и не начал) — одно мягкое сообщение на перерыв
+  // 0) кто пропал: 5+ дней без тренировки — одно мягкое сообщение на перерыв; кто не записал ни одной — не трогаем
   const { results: lp } = await db.prepare("SELECT u.id, u.next, u.tz, u.away, u.created, u.reminded, u.lapse_at, u.sched, (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last FROM users u WHERE u.remind = 1 AND u.bot = 1").all();
   for (const u of lp) {
     const tz = u.tz != null ? u.tz : DEF_TZ, l = new Date(now + tz * 60000);
@@ -1022,11 +1022,9 @@ export async function runCron(env, now) {
       const gym = sc && isGymDay(sc, l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate());
       text = (gym ? "💪 Сегодня день зала\n" : "👋 ") + "С последней тренировки прошло " + n + " " + plural(n, "день", "дня", "дней") + ". Ничего страшного: веса с прошлого раза уже подставлены, просто открой и жми «Начать»." +
         (u.next ? "\nСледующая: <b>" + esc(u.next) + "</b>" : "") + "\n\nОтключить напоминания — /remind";
-    } else if (!last && la == null && now - u.created >= FIRST_NUDGE_DAYS * 864e5) {
-      text = "👋 IronLog настроен, а первой тренировки ещё нет. В зале открой приложение и жми «Начать» — веса подскажем по ходу, первый раз можно начать с лёгких." + (u.next ? "\nПервая: <b>" + esc(u.next) + "</b>" : "") + "\n\nОтключить напоминания — /remind";
     }
     if (!text) continue;
-    await db.prepare("UPDATE users SET lapse_at = ?, reminded = ? WHERE id = ?").bind(last || -1, day, u.id).run();
+    await db.prepare("UPDATE users SET lapse_at = ?, reminded = ? WHERE id = ?").bind(last, day, u.id).run();
     await send(env, u.id, text);
   }
   const { results: us } = await db.prepare("SELECT id, name, sched, next, tz, reminded, away FROM users WHERE remind = 1 AND bot = 1 AND sched IS NOT NULL").all();
