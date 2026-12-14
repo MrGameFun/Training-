@@ -776,12 +776,12 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .fbq-own { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .fbq-own textarea { width: 100%; box-sizing: border-box; border-radius: 10px; border: 1.5px solid var(--line); background: transparent; color: inherit; padding: 10px; font: 15px/1.35 inherit; font-family: inherit; }
 .fbq-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-:root[data-style^="board"] .fbq-b,:root[data-style^="board"] .fbq-own textarea{border-radius:3px;border-style:dashed;border-color:rgba(238,233,220,.4)}
+:root[data-style^="board"] .fbq-b,:root[data-style^="board"] .fbq-own textarea{border-radius:3px;border-style:dashed;border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
 .home-more-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 14px 0 4px; padding: 12px; background: transparent; border: 1.5px dashed var(--line); border-radius: 12px; color: var(--mute); font: 600 14px/1.2 inherit; font-family: inherit; cursor: pointer; }
 .home-more-btn svg { width: 18px; height: 18px; transition: transform .2s; }
 .home-more-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 .home-more > :first-child { margin-top: 6px; }
-:root[data-style^="board"] .home-more-btn{border-radius:3px;border-color:rgba(238,233,220,.35);font-family:var(--hw);font-weight:500;font-size:19px}
+:root[data-style^="board"] .home-more-btn{border-radius:3px;border-color:color-mix(in srgb,var(--ink) 35%,transparent);font-family:var(--hw);font-weight:500;font-size:19px}
 .td-other { width: 100%; background: transparent; border: 0; color: var(--mute); font-weight: 600; font-size: 13px; font-family: inherit; padding: 12px 0 0; cursor: pointer; text-align: center; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 12px; }
 .sec-title { font-size: 19px; font-weight: 800; }
@@ -1597,15 +1597,15 @@ body.tg .fr-back:not(.lv-back){display:none}
 .fz-row{display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .fz-row.need{animation:fzneed .4s}
 @keyframes fzneed{30%{transform:translateX(-6px)}60%{transform:translateX(6px)}}
-.fz-pm{width:64px;height:60px;flex:none;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:17px;font-weight:700}
+.fz-pm{width:clamp(60px,19vw,80px);height:68px;flex:none;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:clamp(17px,5vw,21px);font-weight:700;touch-action:manipulation}
 .fz-pm:active{background:var(--acc-soft)}
 .fz-num{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
-.fz-num input{width:100%;text-align:center;border:0;background:transparent;color:var(--ink);font:inherit;font-size:44px;font-weight:800;line-height:1.05;padding:0;outline:none;font-variant-numeric:tabular-nums}
-.fz-r .fz-num input{font-size:36px}
+.fz-num input{width:100%;text-align:center;border:0;background:transparent;color:var(--ink);font:inherit;font-size:clamp(40px,13.5vw,56px);font-weight:800;line-height:1.05;padding:0;outline:none;font-variant-numeric:tabular-nums}
+.fz-r .fz-num input{font-size:clamp(36px,11.5vw,48px)}
 .fz-num input::placeholder{color:var(--mute);opacity:.6}
-.fz-num span{font-size:12px;color:var(--mute)}
+.fz-num span{font-size:13px;color:var(--mute)}
 .fz-prev{font-size:14px;color:var(--mute);margin:2px 2px 10px}
-.fz-rec{width:100%;height:58px;border:0;border-radius:14px;background:var(--acc);color:var(--on);font:inherit;font-size:18px;font-weight:800}
+.fz-rec{width:100%;height:66px;touch-action:manipulation;border:0;border-radius:14px;background:var(--acc);color:var(--on);font:inherit;font-size:20px;font-weight:800}
 .fz-rec:active{transform:translateY(2px)}
 .fz-undo{display:block;margin:10px auto 0;font-size:13px}
 .fz-done{text-align:center;font-weight:700;color:var(--mute);padding:12px 0}
@@ -1613,6 +1613,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 .fz-tk{flex:1;min-width:0;height:46px;border-radius:10px;border:2px dashed var(--line);background:transparent;color:var(--mute);font:inherit;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .fz-tk.d{border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
 .fz-tk.c{border:2.5px solid var(--ink);color:var(--ink);background:var(--card)}
+.fz-tk b{display:block;font-size:14px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}.fz-tk small{display:block;font-size:11px;line-height:1.1;opacity:.8}
 .fz-mode{display:block;margin:6px auto 4px;font-size:13px;color:var(--mute)}
 .fz .plank,.fz [class*="plank"]{margin:0 0 10px}
 :root[data-style^="board"] .fz{border-radius:3px;border-width:2.5px;box-shadow:3px 3px 0 var(--ink)}
@@ -3836,7 +3837,9 @@ function renderActive() {
       const t = S.s[fkey + ":" + j] || {}, b = document.createElement("button");
       b.type = "button";
       b.className = "fz-tk" + (t.d && j !== F ? " d" : "") + (j === F ? " c" : "") + (fkey + ":" + j === POP ? " pop" : "");
-      b.textContent = j === F ? "сейчас" : t.d ? (bwEx ? setStr(nm, t.w, t.r) : fmtKg(+t.w) + " × " + t.r) : String(j + 1);
+      if (j === F) b.textContent = "→ " + (j + 1);
+      else if (t.d && !bwEx && +t.w > 0) b.innerHTML = "<b>" + fmtKg(+t.w) + "</b><small>× " + homeEsc(t.r) + "</small>";
+      else b.textContent = t.d ? setStr(nm, t.w, t.r) : String(j + 1);
       b.setAttribute("aria-label", "Подход " + (j + 1) + (t.d ? ", записан" : ""));
       b.onclick = () => { FOCUS = { key: fkey, j }; renderActive(); };
       tape.appendChild(b);
@@ -5402,7 +5405,7 @@ function renderProgress() {
   const hl = $("history-list");
   hl.innerHTML = "";
   if (!S.h.length) {
-    hl.innerHTML = '<p class="hint">Здесь появятся завершённые тренировки.</p>';
+    hl.innerHTML = '<p class="hint">Здесь появятся завершённые тренировки. Первая — на главной, кнопка «Начать».</p>';
   } else {
     const hs = S.h.slice().reverse();
     (histAll ? hs : hs.slice(0, 5)).forEach((h, ri) => {
@@ -5746,14 +5749,15 @@ function buzz(kind) {
   const h = TG && TG.app && TG.app.HapticFeedback;
   try {
     if (h) {
-      if (kind === "set") h.impactOccurred("medium");
+      if (kind === "tap") h.selectionChanged();
+      else if (kind === "set") h.impactOccurred("heavy");
       else if (kind === "rest") h.notificationOccurred("warning");
       else if (kind === "warn") h.notificationOccurred("error");
       else h.notificationOccurred("success");
       return;
     }
   } catch (e) {}
-  const pat = kind === "rest" ? [200, 100, 200] : kind === "record" ? [60, 40, 60, 40, 120] : [25];
+  const pat = kind === "rest" ? [200, 100, 200] : kind === "record" ? [60, 40, 60, 40, 120] : kind === "tap" ? [8] : [45];
   try { navigator.vibrate && navigator.vibrate(pat); } catch (e) {}
 }
 function tgLoad() {
@@ -6596,7 +6600,7 @@ function frAv(r) {
   return '<span class="fr-av" aria-hidden="true">' + l + (r.av && /^https?:\/\//.test(r.av) ? '<img src="' + homeEsc(r.av) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
 }
 function frBoardHTML(rows) {
-  if (!rows.length) return '<p class="hint">Пусто</p>';
+  if (!rows.length) return '<div class="card"><b style="font-size:16px">Таблица пока пустая</b><p class="hint" style="margin-top:4px">В этом месяце ещё никто не тренировался. Запиши тренировку — и окажешься первым. Позови друзей кодом команды, чтобы было с кем соревноваться.</p></div>';
   const top = Math.max(1, rows[0].pts);
   return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + (r.live ? ' <span class="fr-live" title="' + homeEsc(liveTxt(r.live)) + '">в зале</span>' : '') + '</div><div class="fr-st">' +
     r.workouts + " " + plural(r.workouts, "тренировка", "тренировки", "тренировок") + " · " + fmtT(r.vol) + " · " + r.records + " " + plural(r.records, "рекорд", "рекорда", "рекордов") +
