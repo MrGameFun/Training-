@@ -83,6 +83,8 @@ jobs:
           curl -sf "$API/setMyName" -H 'Content-Type: application/json' -d '{"name":"Hashmark"}' > /dev/null || true
           jq -n --arg d "$DESC" '{description:$d}' | curl -sf "$API/setMyDescription" -H 'Content-Type: application/json' -d @- > /dev/null
           jq -n --arg d "$SHORT" '{short_description:$d}' | curl -sf "$API/setMyShortDescription" -H 'Content-Type: application/json' -d @- > /dev/null
+          printf 'desc lines sent: %s\n' "$(printf '%s' "$DESC" | wc -l)"
+          curl -sf "$API/getMyDescription" | jq -r '"desc lines stored: \(.result.description | split("\n") | length)"'
           curl -sf "$API/getWebhookInfo" | jq '{url: .result.url, pending: .result.pending_update_count, error: .result.last_error_message}'
       - name: Save API address for the app
         if: steps.check.outputs.ok == 'true'
