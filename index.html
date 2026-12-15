@@ -1387,6 +1387,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 .fr-form input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:15px;color:var(--ink)}
 .fr-form .btn{flex:none}
 .fr-acts{display:flex;gap:8px;margin-top:6px}
+.fr-mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.fr-mrow:last-child{border-bottom:0}.fr-mrow span{font-weight:600;font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fr-acts .btn{font-size:14px;padding:12px}
 .fr-msg{min-height:18px;margin:8px 0 0}
 .fr-msg.err{color:#dc2626}
@@ -6054,7 +6055,7 @@ const FR = { api: null, ready: false, groups: [], gid: null, mo: 0, tab: "board"
 const FR_SK = "trk-fr"; // local, not synced to the cloud: last sync signature + chosen team
 const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const MONTHS_G = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
-const FR_ERR = { no_group: "Команда с таким кодом не найдена", group_full: "В команде уже 30 человек", too_many_groups: "Можно состоять максимум в 5 командах", auth: "Не получилось войти через Telegram. Закрой и открой приложение заново.", net: "Нет связи с сервером. Проверь интернет." };
+const FR_ERR = { not_owner: "Убирать участников может только создатель команды", no_member: "Этого человека уже нет в команде", no_group: "Команда с таким кодом не найдена", group_full: "В команде уже 30 человек", too_many_groups: "Можно состоять максимум в 5 командах", auth: "Не получилось войти через Telegram. Закрой и открой приложение заново.", net: "Нет связи с сервером. Проверь интернет." };
 function frLocal() { try { return JSON.parse(localStorage.getItem(FR_SK)) || {}; } catch (e) { return {}; } }
 function frLocalSet(o) { try { localStorage.setItem(FR_SK, JSON.stringify(Object.assign(frLocal(), o))); } catch (e) {} }
 const frOn = () => !!(TG && TG.app && TG.app.initData && FR.api);
@@ -6541,11 +6542,30 @@ function renderFriends() {
   $("fr-inv").onclick = () => frInvite(g);
   if (!$("fr-lv-tg")) body.insertAdjacentHTML("beforeend", '<label class="fr-lvt" id="fr-lv-tg"><input type="checkbox" id="fr-lv-cb"' + (S.liveHide ? "" : " checked") + '><span><b>Показывать команде, что я в зале</b>Пока идёт тренировка, друзья видят «в зале» рядом с твоим именем</span></label>');
   $("fr-lv-cb").onchange = e => { S.liveHide = !e.target.checked; save(); if (S.liveHide) { LIVE_AT = LIVE_AT || 1; liveOff(); } };
+  const ask = (msg, fn) => { try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, ok => { if (ok) fn(); }); return; } } catch (e) {} if (confirm(msg)) fn(); };
+  const leave = () => ask("Выйти из команды «" + g.name + "»? Твои тренировки останутся у тебя.", () =>
+    frCall("/groups/leave", { id: g.id }).then(j => { frSetGroups(j.groups); renderFriends(); frHome(); }).catch(e => { const m = $("fr-manage-msg") || $("fr-msg"); if (m) m.textContent = frErr(e); }));
+  const myId = (() => { try { return TG.app.initDataUnsafe.user.id; } catch (e) { return 0; } })();
   $("fr-more").onclick = () => {
-    const leave = () => frCall("/groups/leave", { id: g.id }).then(j => { frSetGroups(j.groups); renderFriends(); frHome(); }).catch(e => { $("fr-msg").textContent = frErr(e); });
-    const msg = "Выйти из команды «" + g.name + "»? Твои тренировки останутся у тебя.";
-    try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, ok => { if (ok) leave(); }); return; } } catch (e) {}
-    if (confirm(msg)) leave();
+    if (g.owner !== myId) { leave(); return; }
+    const box = $("fr-manage");
+    if (box) { box.remove(); return; }
+    $("fr-more").closest(".fr-acts").insertAdjacentHTML("afterend", '<div class="card fr-manage" id="fr-manage"><div class="hc-title">Участники команды</div><div id="fr-mem"><div class="skel"></div></div><button class="btn" id="fr-leave2" style="width:100%;margin-top:12px">Выйти из команды</button><p class="hint" id="fr-manage-msg" style="margin-top:6px"></p></div>');
+    $("fr-leave2").onclick = leave;
+    setTimeout(() => { const c = $("fr-manage"); if (c) c.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 60);
+    const draw = () => frCall("/groups/members", { id: g.id }).then(j => {
+      const l = $("fr-mem"); if (!l) return;
+      l.innerHTML = j.members.length ? j.members.map(m => '<div class="fr-mrow"><span>' + homeEsc(m.name) + '</span><button type="button" class="btn-sm" data-k="' + (+m.k) + '">Убрать</button></div>').join("") : '<p class="hint">Кроме тебя в команде пока никого.</p>';
+      l.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+        const nm = j.members.find(m => +m.k === +b.dataset.k).name;
+        ask("Убрать " + nm + " из команды «" + g.name + "»? Его тренировки останутся у него, а из таблицы и ленты он пропадёт. Вернуться он сможет по коду команды.", () => {
+          b.disabled = true;
+          frCall("/groups/kick", { id: g.id, uid: +b.dataset.k }).then(r => { frSetGroups(r.groups, g.id); renderFriends(); $("fr-more").onclick(); $("fr-manage-msg").textContent = nm + " больше не в команде."; })
+            .catch(e => { b.disabled = false; $("fr-manage-msg").textContent = frErr(e); });
+        });
+      });
+    }).catch(e => { const l = $("fr-mem"); if (l) l.innerHTML = '<p class="hint">' + homeEsc(frErr(e)) + '</p>'; });
+    draw();
   };
   const want = FR.tab + ":" + FR.gid + ":" + FR.mo;
   (FR.tab === "feed" ? frLoad("feed") : FR.tab === "season" ? frLoad("season") : frLoad("board", FR.mo)).then(d => {

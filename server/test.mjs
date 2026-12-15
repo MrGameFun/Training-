@@ -32,4 +32,12 @@ ok(s === 200 && j.rows.length === 2 && j.rows[0].workouts + j.rows[1].workouts =
 ok(j.rows.find(r => r.me).name === "Никита С.", "board marks me");
 [s, j] = await call(B, `/feed?group=${g.id}`); ok(s === 200 && j.items.length === 3, "feed");
 [s, j] = await call({ id: R + 2, first_name: "Чужой" }, `/feed?group=${g.id}`); ok(s === 403, "stranger blocked");
+[s, j] = await call(B, "/groups/members", { id: g.id }); ok(s === 403 && j.error === "not_owner", "members: only owner");
+[s, j] = await call(A, "/groups/members", { id: g.id }); ok(s === 200 && j.members.length === 1 && j.members[0].k === B.id && j.members[0].name === "Дима", "members list for owner");
+[s, j] = await call(B, "/groups/kick", { id: g.id, uid: A.id }); ok(s === 403, "member can't kick");
+[s, j] = await call(A, "/groups/kick", { id: g.id, uid: A.id }); ok(s === 400 && j.error === "self", "owner can't kick self");
+[s, j] = await call(A, "/groups/kick", { id: g.id, uid: B.id }); ok(s === 200 && j.groups[0].n === 1, "owner kicks member");
+[s, j] = await call(B, `/feed?group=${g.id}`); ok(s === 403, "kicked member loses access");
+[s, j] = await call(A, "/groups/kick", { id: g.id, uid: B.id }); ok(s === 400 && j.error === "no_member", "kick twice");
+[s, j] = await call(B, "/groups/join", { code: g.code }); ok(s === 200, "kicked member can rejoin by code");
 [s, j] = await call(B, "/groups/leave", { id: g.id }); ok(s === 200 && j.groups.length === 0, "leave");

@@ -447,6 +447,24 @@ const ROUTES = {
     return { groups: await myGroups(db, user.id) };
   },
 
+  // Создатель команды видит список участников и может убрать человека. Тренировки убранного остаются у него.
+  "POST /groups/members": async ({ db, user, body }) => {
+    const g = await memberOf(db, user.id, +body.id);
+    if (g.owner !== user.id) throw new HttpError(403, "not_owner");
+    const { results } = await db.prepare("SELECT u.id AS k, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? AND m.user_id != ? ORDER BY m.joined").bind(g.id, user.id).all();
+    return { members: results };
+  },
+  "POST /groups/kick": async ({ env, ctx, db, user, body }) => {
+    const g = await memberOf(db, user.id, +body.id);
+    if (g.owner !== user.id) throw new HttpError(403, "not_owner");
+    const uid = +body.uid;
+    if (!uid || uid === user.id) bad("self");
+    const r = await db.prepare("DELETE FROM members WHERE group_id = ? AND user_id = ?").bind(g.id, uid).run();
+    if (!r.meta.changes) bad("no_member");
+    ctx.waitUntil(send(env, uid, "Тебя убрали из команды «" + esc(g.name) + "». Твои тренировки и рекорды остались у тебя в приложении.", false).catch(() => {}));
+    return { groups: await myGroups(db, user.id) };
+  },
+
   // Клиент присылает тренировки и рекорды начиная с `from` — сервер заменяет всё, что у него есть с этого момента.
   "POST /sync": async ({ env, ctx, db, user, body }) => {
     await touch(db, user);
