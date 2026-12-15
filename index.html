@@ -618,7 +618,20 @@ textarea.ed { font-weight: 400; min-height: 70px; }
 .wt-list > div { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .wt-list button { background: transparent; border: 0; color: var(--mute); font-size: 18px; cursor: pointer; padding: 2px 8px; }
 .wt-lab { display: block; font-size: 13px; color: var(--mute); margin-top: 18px; }
-#lib-panel { position: fixed; inset: 0; background: var(--bg); color: var(--ink); z-index: 300; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+#lib-panel { position: fixed; inset: 0; background: var(--bg); color: var(--ink); z-index: 320; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+#he-panel { position: fixed; inset: 0; background: var(--bg); color: var(--ink); z-index: 310; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+body.he-open { overflow: hidden; }
+.he-ex { margin-bottom: 12px; } .he-top b { font-size: 16px; }
+.he-acts { display: flex; gap: 8px; margin: 8px 0 6px; flex-wrap: wrap; } .he-rm { color: var(--mute); }
+.he-set { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.he-n { width: 18px; color: var(--mute); font-size: 13px; text-align: center; flex: none; }
+.he-set label { flex: 1; display: flex; align-items: baseline; gap: 3px; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 0 8px; background: var(--card); }
+.he-set input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 18px; font-weight: 700; padding: 9px 0; outline: none; }
+.he-set label span { font-size: 12px; color: var(--mute); }
+.he-dn, .he-del { width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1.5px solid var(--line); background: transparent; color: var(--mute); font: inherit; font-size: 17px; font-weight: 800; }
+.he-dn.on { background: var(--acc); border-color: var(--acc); color: var(--on); }
+.he-foot { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 4px; background: var(--bg); } .he-foot .btn { flex: 1; }
+:root[data-style^="board"] .he-set label, :root[data-style^="board"] .he-dn, :root[data-style^="board"] .he-del { border-radius: 3px; }
 .lib-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 18px; }
 .lib-search { width: 100%; padding: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; font-weight: 500; font-size: 15px; font-family: inherit; margin-bottom: 12px; }
 .lib-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
@@ -4654,17 +4667,74 @@ $("wt-goal-clear").onclick = () => {
   renderWeight(); renderHome();
 };
 
+// Правка тренировки из истории: вес, повторы, отметка «сделан», замена или удаление упражнения
+let HE = null;
+function heOpen(idx) {
+  const h = S.h[idx]; if (!h) return;
+  HE = { idx, t: h.t, d: JSON.parse(JSON.stringify(h)), dirty: false };
+  let p = $("he-panel");
+  if (!p) { document.body.insertAdjacentHTML("beforeend", '<div id="he-panel" role="dialog" aria-modal="true" aria-label="Правка тренировки"></div>'); p = $("he-panel"); }
+  p.hidden = false; document.body.classList.add("he-open");
+  heRender();
+}
+function heClose(force) {
+  if (!force && HE && HE.dirty && !confirm("Выйти без сохранения? Изменения пропадут.")) return;
+  const p = $("he-panel"); if (p) p.hidden = true; document.body.classList.remove("he-open"); HE = null;
+}
+function heNum(v) { const x = String(v == null ? "" : v).replace(",", ".").replace(/[^0-9.]/g, ""); return x === "" ? "" : String(+x); }
+function heRender() {
+  const p = $("he-panel"); if (!p || !HE) return;
+  const h = HE.d, dt = new Date(h.t);
+  p.innerHTML = '<div class="lib-head"><b>Правка тренировки</b><button class="btn-sm" id="he-x" type="button">Закрыть</button></div>' +
+    '<p class="hint" style="margin:-6px 0 14px">' + dt.toLocaleDateString("ru-RU", { day: "numeric", month: "long", weekday: "short" }) + ' · ' + homeEsc(h.n) + '</p>' +
+    h.e.map((x, i) => '<div class="card he-ex" data-i="' + i + '"><div class="he-top"><b>' + homeEsc(x[0]) + '</b></div>' +
+      '<div class="he-acts"><button type="button" class="btn-sm" data-sw="' + i + '">Заменить упражнение</button><button type="button" class="btn-sm he-rm" data-rm="' + i + '">Убрать</button></div>' +
+      '<div class="he-sets">' + x[1].map((t, j) => '<div class="he-set"><span class="he-n">' + (j + 1) + '</span>' +
+        '<label><input inputmode="decimal" data-w="' + i + ':' + j + '" value="' + homeEsc(t[0] == null ? "" : String(t[0]).replace(".", ",")) + '" aria-label="Вес, подход ' + (j + 1) + '"><span>кг</span></label>' +
+        '<label><input inputmode="numeric" data-r="' + i + ':' + j + '" value="' + homeEsc(t[1] == null ? "" : String(t[1])) + '" aria-label="Повторы, подход ' + (j + 1) + '"><span>раз</span></label>' +
+        '<button type="button" class="he-dn' + (t[2] ? " on" : "") + '" data-dn="' + i + ':' + j + '" aria-pressed="' + (t[2] ? "true" : "false") + '" aria-label="Подход сделан">✓</button>' +
+        '<button type="button" class="he-del" data-ds="' + i + ':' + j + '" aria-label="Удалить подход">×</button></div>').join("") + '</div>' +
+      '<button type="button" class="link" data-add="' + i + '">+ подход</button></div>').join("") +
+    (h.e.length ? "" : '<p class="hint">В тренировке не осталось упражнений. Сохрани, чтобы удалить её из истории, или выйди без сохранения.</p>') +
+    '<p class="hint">Пустой вес — значит упражнение со своим весом. Рекорды и таблица с друзьями пересчитаются после сохранения.</p>' +
+    '<div class="he-foot"><button type="button" class="btn" id="he-cancel">Отмена</button><button type="button" class="btn pri" id="he-save">Сохранить</button></div>';
+  const at = s => s.split(":").map(Number), mark = () => { HE.dirty = true; };
+  p.querySelectorAll("[data-w]").forEach(el => el.oninput = () => { const [i, j] = at(el.dataset.w); h.e[i][1][j][0] = heNum(el.value); mark(); });
+  p.querySelectorAll("[data-r]").forEach(el => el.oninput = () => { const [i, j] = at(el.dataset.r); h.e[i][1][j][1] = heNum(el.value).split(".")[0]; mark(); });
+  p.querySelectorAll("[data-dn]").forEach(el => el.onclick = () => { const [i, j] = at(el.dataset.dn); const t = h.e[i][1][j]; t[2] = t[2] ? 0 : 1; mark(); heRender(); });
+  p.querySelectorAll("[data-ds]").forEach(el => el.onclick = () => { const [i, j] = at(el.dataset.ds); h.e[i][1].splice(j, 1); if (!h.e[i][1].length) h.e.splice(i, 1); mark(); heRender(); });
+  p.querySelectorAll("[data-add]").forEach(el => el.onclick = () => { const i = +el.dataset.add, ss = h.e[i][1], last = ss[ss.length - 1]; ss.push(last ? [last[0], last[1], 1] : ["", "", 1]); mark(); heRender(); });
+  p.querySelectorAll("[data-rm]").forEach(el => el.onclick = () => { const i = +el.dataset.rm; if (!confirm("Убрать «" + h.e[i][0] + "» из этой тренировки?")) return; h.e.splice(i, 1); mark(); heRender(); });
+  p.querySelectorAll("[data-sw]").forEach(el => el.onclick = () => { const i = +el.dataset.sw; openLib(null, n => { if (h.e.some((x, k) => k !== i && x[0] === n)) { alert("«" + n + "» уже есть в этой тренировке."); return; } h.e[i][0] = n; mark(); heRender(); }); });
+  $("he-x").onclick = () => heClose(); $("he-cancel").onclick = () => heClose();
+  $("he-save").onclick = heSave;
+}
+function heSave() {
+  if (!HE) return;
+  const i = S.h.findIndex(x => x.t === HE.t);
+  if (i < 0) { heClose(true); return; }
+  const h = HE.d;
+  h.e.forEach(x => { x[1] = x[1].filter(t => String(t[1]).length && +t[1] > 0); });
+  h.e = h.e.filter(x => x[1].length);
+  if (!h.e.length) {
+    if (!confirm("В тренировке не осталось подходов — удалить её из истории?")) return;
+    const k = hKey(S.h[i]); S.hDel = (S.hDel || []).concat(k).slice(-300); S.h.splice(i, 1);
+  } else { h.ed = Date.now(); S.h[i] = h; }
+  save(); heClose(true); renderProgress(); sxToast("Тренировка исправлена");
+  if (typeof frSync === "function") frSync();
+}
+
 // Library picker
-let libW = null, libG = "Все", libQ = "";
+let libW = null, libG = "Все", libQ = "", libPick = null;
 const LIB_GROUPS = ["Все", "Грудь", "Спина", "Ноги", "Плечи", "Руки", "Пресс"];
 $("lib-names").innerHTML = LIB.map(e => `<option value="${e.n}"></option>`).join("");
-function openLib(w) {
-  libW = w; libG = "Все"; libQ = "";
+function openLib(w, pick) {
+  libW = w; libPick = pick || null; libG = "Все"; libQ = "";
   $("lib-search").value = "";
   $("lib-panel").hidden = false;
   renderLib();
 }
-function closeLib() { $("lib-panel").hidden = true; libW = null; }
+function closeLib() { $("lib-panel").hidden = true; libW = null; libPick = null; }
 function renderLib() {
   const chips = $("lib-chips");
   chips.innerHTML = "";
@@ -4682,7 +4752,7 @@ function renderLib() {
   const items = LIB.filter(e => (libG === "Все" || e.g === libG) && (!q || e.n.toLowerCase().includes(q)));
   if (!items.length) { list.innerHTML = '<p class="hint">Ничего не найдено.</p>'; return; }
   items.forEach(e => {
-    const has = !!libW && libW.e.some(x => x[0] === e.n);
+    const has = !libPick && !!libW && libW.e.some(x => x[0] === e.n);
     const row = document.createElement("div");
     row.className = "lib-item" + (has ? " has" : "");
     const left = document.createElement("div");
@@ -4695,9 +4765,10 @@ function renderLib() {
     tg.textContent = e.g + " · " + (e.k === "b" ? "базовое" : "изолирующее");
     left.append(nm, tg);
     const act = document.createElement("span");
-    act.textContent = has ? "✓ уже есть" : "+ Добавить";
+    act.textContent = has ? "✓ уже есть" : libPick ? "Выбрать" : "+ Добавить";
     row.append(left, act);
-    if (!has) row.onclick = () => { libW.e.push([e.n, libPlan(e)]); save(); closeLib(); renderEdit(); };
+    if (libPick) { const f = libPick; row.onclick = () => { closeLib(); f(e.n); }; }
+    else if (!has) row.onclick = () => { libW.e.push([e.n, libPlan(e)]); save(); closeLib(); renderEdit(); };
     list.appendChild(row);
   });
 }
@@ -5432,8 +5503,11 @@ function renderProgress() {
       del.className = "btn-sm";
       del.style.marginTop = "8px";
       del.textContent = "Удалить";
-      del.onclick = () => { const k = hKey(S.h[idx]); S.hDel = (S.hDel || []).concat(k).slice(-300); S.h.splice(idx, 1); save(); renderProgress(); };
-      det.appendChild(del);
+      del.onclick = () => { if (!confirm("Удалить тренировку «" + h.n + "» от " + d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + "?")) return; const k = hKey(S.h[idx]); S.hDel = (S.hDel || []).concat(k).slice(-300); S.h.splice(idx, 1); save(); renderProgress(); if (typeof frSync === "function") frSync(); };
+      const ed = document.createElement("button");
+      ed.className = "btn-sm"; ed.style.margin = "8px 8px 0 0"; ed.textContent = "Изменить";
+      ed.onclick = () => heOpen(idx);
+      det.append(ed, del);
       hl.appendChild(det);
     });
     if (S.h.length > 5) {
@@ -5856,7 +5930,13 @@ const hKey = h => new Date(h.t).getTime();
 function cloudMerge(o) {
   const dels = new Set([...(o.hDel || []), ...(S.hDel || [])].map(Number)), have = new Set(o.h.map(hKey));
   let added = 0;
-  S.h.forEach(h => { const k = hKey(h); if (isFinite(k) && !have.has(k) && !dels.has(k)) { o.h.push(h); have.add(k); added++; } });
+  S.h.forEach(h => {
+    const k = hKey(h); if (!isFinite(k) || dels.has(k)) return;
+    if (!have.has(k)) { o.h.push(h); have.add(k); added++; return; }
+    // одна и та же тренировка: побеждает более свежая правка из истории
+    const i = o.h.findIndex(x => hKey(x) === k);
+    if (i >= 0 && (h.ed || 0) > (o.h[i].ed || 0)) { o.h[i] = h; added++; }
+  });
   const n0 = o.h.length;
   o.h = o.h.filter(h => !dels.has(hKey(h)));
   if (o.h.length !== n0) added++;
