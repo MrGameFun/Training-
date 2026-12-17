@@ -83,6 +83,14 @@ const fe = await ev(() => {
   return out;
 });
 ok(fe[0] === true && fe[1] === 1 && fe[2] === 2, "оценка в истории: видно «тяжело», правка на «Легко» сохраняется, повторное нажатие убирает оценку", fe);
+// ориентир подходов в неделю на группу мышц
+const lw = await ev(() => {
+  const keep = S.h, now = Date.now(), D = 864e5, ses = d => ({ t: new Date(now - d * D).toISOString(), n: "Тест", e: [["Жим штанги лёжа", Array.from({ length: 12 }, () => ["60", "8", 1])], ["Присед со штангой", Array.from({ length: 12 }, () => ["80", "8", 1])]] });
+  S.h = [ses(20), ses(10), ses(3)];
+  const r = lowWeek(now); mfDays = 7; renderMuscleFocus(); const txt = document.getElementById("mf").textContent; mfDays = 30; S.h = keep; renderMuscleFocus();
+  return [r && r.g, r && r.avg, txt.includes("из 10–20"), txt.includes("Ниже ориентира на неделю")];
+});
+ok(lw[0] === "Спина" && lw[1] === 0 && lw[2] && lw[3], "неделя: спина без подходов ниже ориентира 10–20, в «7 дней» видно «12 из 10–20»", lw);
 // блины
 ok(JSON.stringify(await ev(() => platesOf(82.5).map(p => p[0]))) === "[25,5,1.25]", "82,5 кг: гриф 20 + 25 + 5 + 1,25 на сторону");
 ok(await ev(() => platesOf(61)) === null, "вес, который не собрать блинами, не рисуется");

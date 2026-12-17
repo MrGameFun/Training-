@@ -3255,15 +3255,10 @@ function coachTips() {
       }
     }
   } catch (e) {}
-  // 4. lagging muscle group over 30 days
+  // 4. группа ниже недельного ориентира
   {
-    const from = now - 30 * 864e5, cnt = {};
-    S.h.forEach(h => { if (new Date(h.t).getTime() < from) return; h.e.forEach(x => { const g = muscleOf(x[0]); if (g) x[1].forEach(t => { if (t[2]) cnt[g] = (cnt[g] || 0) + 1; }); }); });
-    const groups = MG.map(g => g[0]), tot = groups.reduce((a, g) => a + (cnt[g] || 0), 0);
-    if (tot >= 30) {
-      const avg = tot / groups.length, low = groups.slice().sort((a, b) => (cnt[a] || 0) - (cnt[b] || 0))[0];
-      if ((cnt[low] || 0) < avg * 0.35) tips.push({ id: "low:" + low, kind: "info", tag: "Баланс", title: "Мало нагрузки: " + low.toLowerCase(), text: "За месяц " + (cnt[low] || 0) + " " + plural(cnt[low] || 0, "подход", "подхода", "подходов") + " против ~" + Math.round(avg) + " в среднем на группу. Добавь 1–2 подхода в ближайшую тренировку.", hideDays: 7 });
-    }
+    const lw = lowWeek(now);
+    if (lw) tips.push({ id: "low:" + lw.g, kind: "info", tag: "Баланс", title: "Мало нагрузки: " + lw.g.toLowerCase(), text: "В среднем " + lw.avg + " " + plural(lw.avg, "подход", "подхода", "подходов") + " в неделю, а ориентир " + lw.lo + "–" + lw.hi + ". Добавь 2–3 подхода на эту группу в ближайшие тренировки.", hideDays: 7 });
   }
   const hide = S.tipHide || {}, rank = { warn: 0, info: 1, good: 2 };
   return tips.filter(t => !(hide[t.id] > now)).sort((a, b) => rank[a.kind] - rank[b.kind]).slice(0, 2);
@@ -4361,6 +4356,22 @@ $("dn-bk-go").onclick = () => goProfile("bk");
 
 // Muscle focus and strength chart
 const MG = [["Грудь", "#4ADE80"], ["Спина", "#2DD4BF"], ["Ноги", "#60A5FA"], ["Плечи", "#FBBF24"], ["Руки", "#F472B6"], ["Пресс", "#A78BFA"]];
+// ориентир рабочих подходов в неделю на группу
+const WEEK_T = { "Грудь": [10, 20], "Спина": [10, 20], "Ноги": [10, 20], "Плечи": [8, 16], "Руки": [8, 16], "Пресс": [6, 12] };
+function setsByGroup(from, to) {
+  const cnt = {};
+  S.h.forEach(h => { const t = new Date(h.t).getTime(); if (t < from || t > to) return; h.e.forEach(x => { const g = muscleOf(x[0]); if (g) x[1].forEach(z => { if (z[2]) cnt[g] = (cnt[g] || 0) + 1; }); }); });
+  return cnt;
+}
+// группа, которой меньше всего от недельного ориентира (в среднем за 2 недели)
+function lowWeek(now = Date.now()) {
+  if (!S.h.length || new Date(S.h[0].t).getTime() > now - 14 * 864e5) return null;
+  const cnt = setsByGroup(now - 14 * 864e5, now), tot = MG.reduce((a, g) => a + (cnt[g[0]] || 0), 0) / 2;
+  if (tot < 20) return null;
+  let best = null;
+  MG.forEach(([g]) => { const avg = (cnt[g] || 0) / 2, lo = WEEK_T[g][0]; if (avg < lo * 0.5 && (!best || avg / lo < best.avg / best.lo)) best = { g, avg: Math.round(avg), lo, hi: WEEK_T[g][1] }; });
+  return best;
+}
 function muscleOf(name) {
   if (LIBMAP[name]) return LIBMAP[name].g;
   const n = (name || "").toLowerCase();
@@ -4404,13 +4415,15 @@ function renderMuscleFocus() {
     const mx = cnt[order[0]] || 1, mn = order[order.length - 1];
     const bf = {};
     order.forEach(g => { const n = cnt[g] || 0; if (n) (GROUP_REGIONS[g] || []).forEach(r => { bf[r] = g === mn && order.length > 1 ? ["#F59E0B", 0.9] : ["var(--acc-fg)", +(0.3 + 0.7 * n / mx).toFixed(2)]; }); });
-    const bars = order.map(g => { const n = cnt[g] || 0, low = g === mn; return '<div class="mb"><div class="mb-t"><span>' + g + '</span><span' + (low ? ' class="low"' : "") + '>' + n + '</span></div><div class="mb-b"><i style="width:' + Math.max(3, Math.round(n / mx * 100)) + '%' + (low ? ";background:#F59E0B" : "") + '"></i></div></div>'; }).join("");
+    const wk = mfDays === 7;
+    const bars = order.map(g => { const n = cnt[g] || 0, t = WEEK_T[g], low = wk ? n < t[0] : g === mn, w = wk ? Math.min(100, n / t[1] * 100) : n / mx * 100; return '<div class="mb"><div class="mb-t"><span>' + g + '</span><span' + (low ? ' class="low"' : "") + '>' + n + (wk ? ' из ' + t[0] + '–' + t[1] : "") + '</span></div><div class="mb-b"><i style="width:' + Math.max(3, Math.round(w)) + '%' + (low ? ";background:#F59E0B" : "") + '"></i></div></div>'; }).join("");
     const PUSH = ["cp", "cd", "cf", "sp"], PULL = ["bv", "br", "sr", "bt"], from = mfDays ? Date.now() - mfDays * 864e5 : 0;
     let push = 0, pull = 0;
     S.h.forEach(h => { if (new Date(h.t).getTime() < from) return; h.e.forEach(x => { const e = LIBMAP[x[0]]; if (!e) return; const n = x[1].filter(t => t[2]).length; if (PUSH.includes(e.p)) push += n; else if (PULL.includes(e.p)) pull += n; }); });
-    let ins = '<p><i style="background:#F59E0B"></i>Меньше всего нагрузки: ' + mn.toLowerCase() + ' (' + (cnt[mn] || 0) + ')</p>';
+    const lows = order.filter(g => (cnt[g] || 0) < WEEK_T[g][0]);
+    let ins = wk ? '<p><i style="background:#F59E0B"></i>' + (lows.length ? "Ниже ориентира на неделю: " + lows.map(g => g.toLowerCase()).join(", ") : "Все группы в ориентире на неделю") + '</p>' : '<p><i style="background:#F59E0B"></i>Меньше всего нагрузки: ' + mn.toLowerCase() + ' (' + (cnt[mn] || 0) + ')</p>';
     if (push + pull >= 10) ins += '<p><i style="background:var(--acc-fg)"></i>' + (push > pull * 1.3 ? "Жимов (" + push + ") больше, чем тяг (" + pull + "): добавьте тяги" : pull > push * 1.5 ? "Тяг (" + pull + ") больше, чем жимов (" + push + ")" : "Жимы и тяги ровно: " + push + " к " + pull) + '</p>';
-    box.innerHTML = '<div class="mf2"><div class="mf2-body">' + bodySVG("fb", bf, 150, true) + '</div><div class="mf2-bars">' + bars + '</div></div><div class="hint" style="margin:10px 0 0">Подходов за период: ' + total + '</div><div class="mf2-ins">' + ins + '</div>';
+    box.innerHTML = '<div class="mf2"><div class="mf2-body">' + bodySVG("fb", bf, 150, true) + '</div><div class="mf2-bars">' + bars + '</div></div><div class="hint" style="margin:10px 0 0">Подходов за период: ' + total + (wk ? '. Ориентир на неделю: 10–20 подходов на грудь, спину и ноги, 8–16 на плечи и руки, 6–12 на пресс' : '') + '</div><div class="mf2-ins">' + ins + '</div>';
     return;
   }
   let off = 0, circles = "", leg = "";
