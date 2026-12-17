@@ -630,6 +630,7 @@ body.he-open { overflow: hidden; }
 .he-set label span { font-size: 12px; color: var(--mute); }
 .he-dn, .he-del { width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1.5px solid var(--line); background: transparent; color: var(--mute); font: inherit; font-size: 17px; font-weight: 800; }
 .he-dn.on { background: var(--acc); border-color: var(--acc); color: var(--on); }
+.he-feel { margin-top: 8px; }
 .he-foot { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 4px; background: var(--bg); } .he-foot .btn { flex: 1; }
 :root[data-style^="board"] .he-set label, :root[data-style^="board"] .he-dn, :root[data-style^="board"] .he-del { border-radius: 3px; }
 .lib-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 18px; }
@@ -2522,6 +2523,7 @@ function warmupOf(nm, w) {
 }
 let FOCUS = null; // which set is open in the focus input: { key: "workout:exercise", j }
 // how the last session of an exercise felt: 1 easy, 2 ok, 3 hard, 0 not marked
+const FEEL_W = { 1: "легко", 2: "норм", 3: "тяжело" };
 const FE = nm => {
   for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x && x[1].some(t => t[2])) return +x[2] || 0; }
   return 0;
@@ -4766,7 +4768,9 @@ function heRender() {
         '<label><input inputmode="numeric" data-r="' + i + ':' + j + '" value="' + homeEsc(t[1] == null ? "" : String(t[1])) + '" aria-label="Повторы, подход ' + (j + 1) + '"><span>раз</span></label>' +
         '<button type="button" class="he-dn' + (t[2] ? " on" : "") + '" data-dn="' + i + ':' + j + '" aria-pressed="' + (t[2] ? "true" : "false") + '" aria-label="Подход сделан">✓</button>' +
         '<button type="button" class="he-del" data-ds="' + i + ':' + j + '" aria-label="Удалить подход">×</button></div>').join("") + '</div>' +
-      '<button type="button" class="link" data-add="' + i + '">+ подход</button></div>').join("") +
+      '<button type="button" class="link" data-add="' + i + '">+ подход</button>' +
+      (exKind(x[0]) !== "time" ? '<div class="feel he-feel"><span>Как прошло?</span>' + [[1, "Легко"], [2, "Норм"], [3, "Тяжело"]].map(f => '<button type="button" data-fe="' + i + ':' + f[0] + '" class="' + (+x[2] === f[0] ? "on" : "") + '" aria-pressed="' + (+x[2] === f[0]) + '">' + f[1] + '</button>').join("") + '</div>' : '') +
+      '</div>').join("") +
     (h.e.length ? "" : '<p class="hint">В тренировке не осталось упражнений. Сохрани, чтобы удалить её из истории, или выйди без сохранения.</p>') +
     '<p class="hint">Пустой вес — значит упражнение со своим весом. Рекорды и таблица с друзьями пересчитаются после сохранения.</p>' +
     '<div class="he-foot"><button type="button" class="btn" id="he-cancel">Отмена</button><button type="button" class="btn pri" id="he-save">Сохранить</button></div>';
@@ -4775,6 +4779,7 @@ function heRender() {
   p.querySelectorAll("[data-r]").forEach(el => el.oninput = () => { const [i, j] = at(el.dataset.r); h.e[i][1][j][1] = heNum(el.value).split(".")[0]; mark(); });
   p.querySelectorAll("[data-dn]").forEach(el => el.onclick = () => { const [i, j] = at(el.dataset.dn); const t = h.e[i][1][j]; t[2] = t[2] ? 0 : 1; mark(); heRender(); });
   p.querySelectorAll("[data-ds]").forEach(el => el.onclick = () => { const [i, j] = at(el.dataset.ds); h.e[i][1].splice(j, 1); if (!h.e[i][1].length) h.e.splice(i, 1); mark(); heRender(); });
+  p.querySelectorAll("[data-fe]").forEach(el => el.onclick = () => { const [i, f] = at(el.dataset.fe), x = h.e[i]; if (+x[2] === f) x.length = 2; else x[2] = f; mark(); heRender(); });
   p.querySelectorAll("[data-add]").forEach(el => el.onclick = () => { const i = +el.dataset.add, ss = h.e[i][1], last = ss[ss.length - 1]; ss.push(last ? [last[0], last[1], 1] : ["", "", 1]); mark(); heRender(); });
   p.querySelectorAll("[data-rm]").forEach(el => el.onclick = () => { const i = +el.dataset.rm; if (!confirm("Убрать «" + h.e[i][0] + "» из этой тренировки?")) return; h.e.splice(i, 1); mark(); heRender(); });
   p.querySelectorAll("[data-sw]").forEach(el => el.onclick = () => { const i = +el.dataset.sw; openLib(null, n => { if (h.e.some((x, k) => k !== i && x[0] === n)) { alert("«" + n + "» уже есть в этой тренировке."); return; } h.e[i][0] = n; mark(); heRender(); }); });
@@ -4786,7 +4791,7 @@ function heSave() {
   const i = S.h.findIndex(x => x.t === HE.t);
   if (i < 0) { heClose(true); return; }
   const h = HE.d;
-  h.e.forEach(x => { x[1] = x[1].filter(t => String(t[1]).length && +t[1] > 0); });
+  h.e.forEach(x => { x[1] = x[1].filter(t => String(t[1]).length && +t[1] > 0); if (!FEEL_W[+x[2]]) x.length = 2; });
   h.e = h.e.filter(x => x[1].length);
   if (!h.e.length) {
     if (!confirm("В тренировке не осталось подходов — удалить её из истории?")) return;
@@ -5568,7 +5573,7 @@ function renderProgress() {
       h.e.forEach(x => {
         const p = document.createElement("div");
         p.className = "pl";
-        p.textContent = x[0] + ": " + x[1].map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1])).join(", ");
+        p.textContent = x[0] + ": " + x[1].map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1])).join(", ") + (FEEL_W[+x[2]] ? " · " + FEEL_W[+x[2]] : "");
         det.appendChild(p);
       });
       const del = document.createElement("button");

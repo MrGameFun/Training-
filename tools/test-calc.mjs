@@ -74,6 +74,15 @@ ok(wu[0] === "[[20,10],[40,8],[55,5],[67.5,3]]" && wu[1] === "[[12,10],[18,5]]" 
 // таймер отдыха: базовые дольше, подход ниже цели и «Тяжело» в прошлый раз — ещё дольше
 const rs = await ev(() => { const r = [restFor("Жим штанги лёжа", "3×8-10", 9), restFor("Жим штанги лёжа", "3×8-10", 6), restFor("Молотки с гантелями", "3×12-15", 12)]; const h = S.h[1]; h.e[0][2] = 3; r.push(restFor("Жим штанги лёжа", "3×8-10", 9)); delete h.e[0][2]; return r.map(x => x[0]); });
 ok(JSON.stringify(rs) === "[120,150,60,150]", "отдых: жим 8–10 → 2:00, подход ниже цели → 2:30, молотки 12–15 → 1:00, после «Тяжело» → 2:30", rs);
+// оценка «Как прошло?» видна в истории и правится там
+const fe = await ev(() => {
+  const h = S.h[1], nm = h.e[0][0], out = [];
+  h.e[0][2] = 3; renderProgress(); out.push(document.getElementById("history-list").textContent.includes(nm + ": ") && document.getElementById("history-list").textContent.includes(" · тяжело"));
+  heOpen(1); document.querySelector('#he-panel [data-fe="0:1"]').click(); document.getElementById("he-save").click(); out.push(FE(nm));
+  heOpen(1); document.querySelector('#he-panel [data-fe="0:1"]').click(); document.getElementById("he-save").click(); out.push(S.h[1].e[0].length);
+  return out;
+});
+ok(fe[0] === true && fe[1] === 1 && fe[2] === 2, "оценка в истории: видно «тяжело», правка на «Легко» сохраняется, повторное нажатие убирает оценку", fe);
 // блины
 ok(JSON.stringify(await ev(() => platesOf(82.5).map(p => p[0]))) === "[25,5,1.25]", "82,5 кг: гриф 20 + 25 + 5 + 1,25 на сторону");
 ok(await ev(() => platesOf(61)) === null, "вес, который не собрать блинами, не рисуется");
