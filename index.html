@@ -2166,7 +2166,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 
 <!-- Rest floating bar -->
 <div class="rest-bar" id="rest-bar" hidden>
-  <div><b id="rest-time">0:00</b> <span style="opacity:.9;font-size:13px">отдых</span></div>
+  <div><b id="rest-time">0:00</b> <span id="rest-lab" style="opacity:.9;font-size:13px">отдых</span></div>
   <div class="btns">
     <button id="rest-plus">+30</button>
     <button id="rest-skip">Пропустить</button>
@@ -2733,7 +2733,19 @@ function tick() {
   const p = Math.max(0, Math.min(100, ((restTotal - s) / restTotal) * 100));
   $("timer-circle").style.setProperty("--p", p + "%");
 }
-function rest(sec) {
+// rest after a set: by the rep range, longer in basic lifts, after a set below the range and when the last session felt hard
+function restFor(nm, pl, reps) {
+  const p = P(pl), timed = exKind(nm) === "time";
+  let sec = timed ? 60 : p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60;
+  const why = [];
+  if (timed) return [sec, ""];
+  if (LIBMAP[nm] && LIBMAP[nm].k === "b") { sec += 30; why.push("базовое"); }
+  if (p.lo && +reps > 0 && +reps < p.lo) { sec += 30; why.push("подход ниже цели"); }
+  if (FE(nm) === 3) { sec += 30; why.push("в прошлый раз тяжело"); }
+  return [Math.min(sec, 240), why.join(", ")];
+}
+function rest(sec, why) {
+  $("rest-lab").textContent = why ? "отдых · " + why : "отдых";
   restTotal = sec;
   te = Date.now() + sec * 1000;
   clearInterval(T);
@@ -3892,7 +3904,7 @@ function renderActive() {
           POP = k; buzz("set");
           if (!S.ws) S.ws = {};
           if (!S.ws[w.id]) S.ws[w.id] = Date.now();
-          rest(timedEx ? 60 : p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60);
+          { const rs = restFor(nm, ex[1], o.r); rest(rs[0], rs[1]); }
           liveTick(w.n);
         }
         save(); renderActive();
@@ -3986,8 +3998,8 @@ function renderActive() {
         if (!o.r) o.r = ir.value || (/^\d+$/.test(ir.placeholder) ? ir.placeholder : "");
         if (!S.ws) S.ws = {};
         if (!S.ws[w.id]) S.ws[w.id] = Date.now();
-        const restSec = timedEx ? 60 : p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60;
-        rest(restSec);
+        const rs = restFor(nm, ex[1], o.r);
+        rest(rs[0], rs[1]);
         liveTick(w.n);
       }
       save();
