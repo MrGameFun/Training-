@@ -2519,15 +2519,25 @@ const DBL = (() => { const a = []; for (let i = 1; i <= 20; i++) a.push(i); a.pu
 const isDb = nm => /гантел|^Молотки|^Гоблет|^Концентрир|^Жим Арнольда/i.test(nm) && !/блок|кроссовер/i.test(nm);
 const dbUp = w => DBL.find(x => x > w + 0.01) || w + 2.5;
 const dbDown = w => { const l = DBL.filter(x => x < w - 0.01); return l.length ? l[l.length - 1] : Math.max(1, w - 1); };
-const Q = (nm, pl) => {
+// when an exercise was last done (ms), 0 if never
+const LT = nm => {
+  for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x && x[1].some(t => t[2])) return new Date(S.h[j].t).getTime() || 0; }
+  return 0;
+};
+// back after a break: 3–6 weeks off → start ~10% lighter, 6+ weeks → ~20%
+const BREAK_D = 21, BREAK_LONG_D = 42;
+const breakOf = (nm, now) => { const t = LT(nm), d = t ? Math.floor((now - t) / 864e5) : 0; return d >= BREAK_D ? { d, f: d >= BREAK_LONG_D ? 0.8 : 0.9, wk: Math.round(d / 7) } : null; };
+const Q = (nm, pl, now = Date.now()) => {
   const ss = LS(nm, 2), ls = ss[0];
   if (!ls) return null;
   const p = P(pl), mx = Math.max(...ls.map(t => +t[0] || 0));
+  const brk = breakOf(nm, now), brkT = brk ? "Перерыв " + brk.wk + " " + plural(brk.wk, "неделя", "недели", "недель") : "";
   if (!mx) {
     const dn = ls.filter(t => t[2] && +t[1] > 0);
     if (!dn.length || exKind(nm) === "w") return null;
     const timed = exKind(nm) === "time", unit = timed ? "сек" : "повт", reps = dn.map(t => +t[1]), lo = Math.min(...reps), hi = p.hi || Math.max(...reps);
     const feB = FE(nm);
+    if (brk) { const r = Math.max(timed ? 10 : 1, Math.round(lo * (brk.f + 0.05))); return { w: 0, r, kind: "push", bw: true, back: true, why: brkT + " — сегодня цель " + r + " " + unit + ", дальше будем прибавлять как обычно" }; }
     if (dn.length >= p.n && reps.every(r => r >= hi) && feB !== 3) { const r = lo + (timed ? 5 : feB === 1 ? 3 : 2); return { w: 0, r, kind: "up", bw: true, why: "В прошлый раз все подходы по " + hi + "+ " + unit + (feB === 1 ? " и было легко" : "") + " — сегодня цель " + r + " " + unit }; }
     return { w: 0, r: Math.min(hi, Math.max(p.lo || 0, lo + (timed ? 5 : 1))), kind: "push", bw: true, why: "Было " + reps.join(", ") + " " + unit + ". Доведи все подходы до " + hi };
   }
@@ -2537,12 +2547,17 @@ const Q = (nm, pl) => {
     const dn = ls.filter(t => t[2] && +t[1] > 0);
     if (!dn.length) return null;
     const mn = Math.min(...dn.map(t => +t[0] || 0)), reps = dn.filter(t => (+t[0] || 0) === mn).map(t => +t[1]);
+    if (brk) { const nw = mn + (brk.f < 0.9 ? 10 : 5); return { w: nw, r: p.lo, kind: "down", assist: true, back: true, why: brkT + " — берём противовес " + fmtKg(nw) + " кг (было " + fmtKg(mn) + "), потом снова будем его убирать" }; }
     if (dn.length >= p.n && dn.every(t => +t[1] >= (p.hi || p.lo))) { const nw = Math.max(0, mn - 5); return { w: nw, r: p.lo, kind: "up", assist: true, why: "Все подходы по " + (p.hi || p.lo) + "+ — убираем 5 кг противовеса" + (nw === 0 ? ": пробуй без гравитрона!" : "") }; }
     return { w: mn, r: Math.min(p.hi || 99, Math.min(...reps) + 1), kind: "push", assist: true, why: "Было " + reps.join(", ") + " с противовесом " + fmtKg(mn) + " кг. Доведи все подходы до " + (p.hi || p.lo) };
   }
   const done = ls.filter(t => t[2] && +t[0] > 0), work = done.filter(t => +t[0] === mx), heavy = ls.filter(t => +t[0] >= mx * 0.7);
   if (!p.hi) return { w: mx, r: Math.max(...work.map(t => +t[1] || 0)) || p.lo, kind: "push", why: "" };
   const reps = work.map(t => +t[1] || 0), was = reps.join(", ");
+  if (brk && p.lo) {
+    const t = mx * brk.f, bw = isDb(nm) ? (DBL.filter(x => x <= t + 0.01).pop() || 1) : Math.max(2.5, Math.min(mx - 2.5, r25(t)));
+    if (bw < mx) return { w: bw, r: p.lo, kind: "down", back: true, from: mx, why: brkT + " — начнём с " + fmtKg(bw) + " кг (было " + fmtKg(mx) + "), дальше вес пойдёт вверх как обычно" };
+  }
   const cap = S.cap && +S.cap[nm];
   if (cap && mx >= cap && reps.length) {
     // the machine has no heavier plate: grow by reps, then by tempo
@@ -2575,7 +2590,7 @@ const Q = (nm, pl) => {
   if (Math.min(...reps) >= p.hi) return { w: mx, r: p.hi, kind: "push", why: "Повторы есть, теперь сделай все " + p.n + " " + plural(p.n, "подход", "подхода", "подходов") + " по " + p.hi + " — и вес вырастет" };
   return { w: mx, r: Math.min(p.hi, Math.max(p.lo, Math.min(...reps) + 1)), kind: "push", why: "Было " + was + ". Добей все подходы до " + p.hi + " — и вес вырастет" };
 };
-const G = (id, nm, pl) => { const q = Q(nm, pl); return q ? { w: q.w, up: q.kind === "up", down: q.kind === "down" } : null; };
+const G = (id, nm, pl) => { const q = Q(nm, pl); return q ? { w: q.w, r: q.r, up: q.kind === "up", down: q.kind === "down", back: !!q.back } : null; };
 const R = () => {
   const b = {};
   S.h.forEach(h => h.e.forEach(x => x[1].forEach(t => {
@@ -3136,6 +3151,7 @@ function stallOf(nm, pts, now) {
   if (!pts || pts.length < 4 || (S.adj && S.adj[nm])) return 0;
   const last3 = pts.slice(-3), ref = pts[pts.length - 4];
   if (now - last3[2].d.getTime() > 21 * 864e5) return 0;
+  if (last3[0].d.getTime() - ref.d.getTime() >= BREAK_D * 864e5) return 0; // came back after a break: lighter sessions are planned, not a stall
   if (Math.max(...last3.map(p => p.e)) > ref.e + 0.5) return 0;
   let mw = 0;
   for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x) { x[1].forEach(t => { if (t[2] && +t[0] > mw) mw = +t[0]; }); if (mw) break; } }
@@ -3291,8 +3307,8 @@ function renderHome() {
     if (!pb) return;
     const pp = P(x[1]), g = G(next.id, x[0], x[1]);
     let gw = +pb[0], gr = +pb[1];
-    if (g && g.up) { gw = g.w; gr = pp.lo; } else if (pp.hi && gr < pp.hi) gr++;
-    goals.push('<div class="tg"><div><b>' + homeEsc(x[0]) + '</b><span>было ' + fmtKg(+pb[0]) + ' × ' + pb[1] + '</span></div><i class="' + (gw > +pb[0] ? "up" : "") + '">' + fmtKg(gw) + ' × ' + gr + '</i></div>');
+    if (g && g.back) { gw = g.w; gr = g.r; } else if (g && g.up) { gw = g.w; gr = pp.lo; } else if (pp.hi && gr < pp.hi) gr++;
+    goals.push('<div class="tg"><div><b>' + homeEsc(x[0]) + '</b><span>было ' + fmtKg(+pb[0]) + ' × ' + pb[1] + '</span></div><i class="' + (gw > +pb[0] && !(g && g.back) ? "up" : "") + '">' + fmtKg(gw) + ' × ' + gr + '</i></div>');
   });
   const gl = $("today-goals");
   gl.hidden = !goals.length;
