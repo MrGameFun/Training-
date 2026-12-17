@@ -1596,6 +1596,10 @@ body.tg .fr-back:not(.lv-back){display:none}
 
 .plates{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:6px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .plates[hidden]{display:none}
+.warmup{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;font-size:13px;color:var(--mute)}
+.warmup[hidden]{display:none}
+.warmup button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:5px 9px;font:inherit;font-weight:600;cursor:pointer}
+.warmup button.on{border-color:var(--acc-fg);color:var(--acc-fg)}
 .plates svg{width:58%;max-width:230px;height:auto;flex:none}
 .pl-t{display:flex;flex-direction:column;min-width:0}.pl-t b{font-size:16px}.pl-t span{font-size:12px;color:var(--mute);line-height:1.3}
 :root[data-style^="board"] .plates{border-radius:3px;border:1.5px dashed var(--line);background:transparent}
@@ -1856,6 +1860,7 @@ body.tg .fr-back:not(.lv-back){display:none}
     </div>
     <div class="ex-goal" id="ex-goal" hidden></div>
     <div class="plates" id="plates" hidden></div>
+    <div class="warmup" id="warmup" hidden></div>
     <div class="wu" id="wu-block" hidden></div>
 
     <div class="timer-wrap" id="timer-wrap" hidden>
@@ -2493,6 +2498,27 @@ function drawPlates(nm, w) {
     '<rect x="103" y="' + (cy - 2) + '" width="94" height="4" fill="var(--mute)" opacity=".5"/>' +
     L.replace(/x="(-?[\d.]+)"/g, (m, v) => 'x="' + (+v - sleeve) + '"') + R.replace(/x="(-?[\d.]+)"/g, (m, v) => 'x="' + (+v + sleeve) + '"') + '</svg>' +
     '<div class="pl-t"><b>' + fmtKg(w) + ' кг</b><span>' + (per.length ? "гриф 20 + на сторону " + per.join(" + ") : "пустой гриф") + '</span></div>';
+}
+// warm-up ladder before the first work set of a basic lift: bar → ~50% → ~70% → ~85% (shorter for dumbbells and machines)
+function warmupOf(nm, w) {
+  w = +w; const le = LIBMAP[nm];
+  if (!(w > 0) || !le || le.k !== "b" || exKind(nm) !== "w") return [];
+  let st;
+  if (isBarbell(nm)) {
+    if (w < 40) return [];
+    st = [[20, 10], [Math.max(20, r25(w * 0.5)), 8], [r25(w * 0.7), 5]];
+    if (w >= 60) st.push([r25(w * 0.85), 3]);
+  } else if (isDb(nm)) {
+    if (w < 12) return [];
+    const dn = x => DBL.filter(d => d <= x + 0.01).pop() || 1;
+    st = [[dn(w * 0.5), 10], [dn(w * 0.75), 5]];
+  } else {
+    if (w < 30) return [];
+    st = [[Math.max(5, Math.round(w * 0.5 / 5) * 5), 10], [Math.round(w * 0.75 / 5) * 5, 5]];
+  }
+  const out = [];
+  st.forEach(x => { if (x[0] < w - 0.01 && (!out.length || x[0] > out[out.length - 1][0] + 0.01)) out.push(x); });
+  return out;
 }
 let FOCUS = null; // which set is open in the focus input: { key: "workout:exercise", j }
 // how the last session of an exercise felt: 1 easy, 2 ok, 3 hard, 0 not marked
@@ -3792,7 +3818,12 @@ function renderActive() {
   const sets = $("sets-list");
   { let f0 = -1; for (let j = 0; j < p.n; j++) { const tt = S.s[w.id + ":" + curEx + ":" + j]; if (!(tt && tt.d)) { f0 = j; break; } }
     const t0 = f0 >= 0 ? S.s[w.id + ":" + curEx + ":" + f0] || {} : {};
-    drawPlates(nm, f0 >= 0 ? (t0.w || sugW(f0)) : 0); }
+    drawPlates(nm, f0 >= 0 ? (t0.w || sugW(f0)) : 0);
+    // warm-up only until the first work set is done
+    const wu = $("warmup"), ws = f0 === 0 ? warmupOf(nm, parseFloat(String(t0.w || sugW(0) || "").replace(",", "."))) : [];
+    wu.hidden = !ws.length;
+    wu.innerHTML = ws.length ? '<span>Разминка:</span>' + ws.map(x => '<button type="button" data-w="' + x[0] + '">' + fmtKg(x[0]) + ' × ' + x[1] + '</button>').join("") : "";
+    wu.querySelectorAll("button").forEach(b => b.onclick = () => { const on = !b.classList.contains("on"); wu.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.toggle("on", on); drawPlates(nm, on ? +b.dataset.w : (t0.w || sugW(0))); }); }
   sets.innerHTML = "";
   let firstOpen = -1;
   for (let j = 0; j < p.n; j++) { const tt = S.s[w.id + ":" + curEx + ":" + j]; if (!(tt && tt.d)) { firstOpen = j; break; } }
