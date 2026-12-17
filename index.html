@@ -2882,23 +2882,36 @@ function renderCycleRings() {
     '<div class="cy-chain">' + ICON.flame + (c.chain ? c.chain + " " + plural(c.chain, "цикл", "цикла", "циклов") + " подряд" : "Цепочка начнётся с первого полного цикла") + (c.best > c.chain ? " · рекорд " + c.best : "") + '</div></div></div>';
 }
 const REC_WIN = { pec: 72, lat: 72, mid: 72, lowback: 72, quad: 72, glute: 72, ham: 72 };
-function recoveryData() {
-  const last = {}, now = Date.now();
+// how long a region needs after one session: base window, longer after a big or hard session, shorter after a couple of sets
+function recWin(r, load, hard) {
+  const base = REC_WIN[r] || 48;
+  return Math.max(24, base + (load >= 8 ? 24 : load >= 5 ? 12 : load <= 2 ? -12 : 0) + (hard ? 12 : 0));
+}
+function recoveryData(now = Date.now()) {
+  // per region: start and end of rest after its latest sessions (a later light session can't cut short an earlier heavy one)
+  const st = {}, end = {};
   S.h.forEach(h => {
-    const t = new Date(h.t).getTime();
+    const t = new Date(h.t).getTime(), load = {}, hard = {}, prim = {};
     h.e.forEach(x => {
-      if (!x[1].some(s => s[2])) return;
-      const rg = exRegions(x[0]);
-      rg.p.forEach(r => { if (!(last[r] >= t)) last[r] = t; });
-      rg.s.forEach(r => { const tt = t - 18 * 36e5; if (!(last[r] >= tt)) last[r] = tt; });
+      const n = x[1].filter(s => s[2]).length;
+      if (!n) return;
+      const rg = exRegions(x[0]), hd = +x[2] === 3;
+      rg.p.forEach(r => { load[r] = (load[r] || 0) + n; prim[r] = 1; if (hd) hard[r] = 1; });
+      rg.s.forEach(r => { load[r] = (load[r] || 0) + n * 0.5; if (hd) hard[r] = 1; });
+    });
+    Object.keys(load).forEach(r => {
+      const t0 = prim[r] ? t : t - 18 * 36e5, e = t0 + recWin(r, load[r], hard[r]) * 36e5;
+      if (!(st[r] >= t0)) st[r] = t0;
+      if (!(end[r] >= e)) end[r] = e;
     });
   });
   const fills = {}, rem = {};
   Object.keys(Object.assign({}, BODY.f, BODY.b)).forEach(r => {
-    if (last[r] === undefined) return;
-    const hrs = Math.max(0, (now - last[r]) / 36e5), win = REC_WIN[r] || 48;
+    if (st[r] === undefined) return;
+    const hrs = Math.max(0, (now - st[r]) / 36e5);
     if (hrs > 14 * 24) return;
-    if (hrs < win) { fills[r] = ["#F59E0B", +(0.95 - 0.5 * hrs / win).toFixed(2)]; rem[r] = win - hrs; }
+    const left = (end[r] - now) / 36e5;
+    if (left > 0) { const win = Math.max(1, (end[r] - st[r]) / 36e5); fills[r] = ["#F59E0B", +(0.95 - 0.5 * Math.min(1, hrs / win)).toFixed(2)]; rem[r] = left; }
     else fills[r] = ["var(--acc-fg)", 0.9];
   });
   const ready = [], rest = [];
@@ -2920,7 +2933,7 @@ function renderRecovery() {
     '<div class="rm-line"><b>Готовы</b>' + (d.ready.length ? d.ready.join(", ") : "пока нет, всё ещё отдыхает") + '</div>' +
     (d.rest.length ? '<div class="rm-line"><b>Отдыхают</b>' + d.rest.map(x => x[0] + " " + hrs(x[1])).join(", ") + '</div>' : "") + '</div></div>' +
     '<div class="rm-leg"><span><i style="background:#F59E0B"></i>отдыхают</span><span><i style="background:var(--acc-fg)"></i>готовы</span><span><i style="background:var(--mute);opacity:.5"></i>давно не работали</span></div>' +
-    '<div class="bal-note">Ориентир 48–72 часа на группу, это не медицинская рекомендация.</div>';
+    '<div class="bal-note">Ориентир 48–72 часа на группу, дольше после объёмной тренировки или оценки «Тяжело». Это не медицинская рекомендация.</div>';
 }
 function renderBalance(cnt, total) {
   const box = $("bal-card");
