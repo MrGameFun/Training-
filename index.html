@@ -1843,6 +1843,11 @@ body.tg .fr-back:not(.lv-back){display:none}
 .rb-b b{font-size:12px;line-height:1.25}
 .rb-hex{width:58px;height:64px;display:grid;place-items:center;margin-bottom:6px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);color:var(--mute);font-weight:800;font-size:18px}
 .rb-hex svg{width:20px;height:20px}
+.rb-pg{display:flex;flex-direction:column;align-items:center;gap:3px;width:72px;margin-top:5px;font-size:11px}
+.rb-pg .rpg-bar{width:100%;height:5px}
+.rb-pg em{font-style:normal;font-variant-numeric:tabular-nums}
+.rb-pg.ok{color:var(--acc-fg);font-weight:700}
+:root[data-style^="board"] .rb-pg em,:root[data-style^="board"] .rb-pg.ok{font-family:var(--st)}
 .rb-b.got{color:var(--ink)}
 .rb-b.got .rb-hex{background:var(--acc-fg);color:var(--bg)}
 .rp-boss2.dk .rb-sil{fill:#4E4C45;stroke:#77736A;stroke-width:1.2}
@@ -4815,15 +4820,24 @@ const BOSS_SVG = '<svg class="rb-sil" viewBox="0 0 100 124" aria-hidden="true"><
 function rpgBadges(R_) {
   let sets = 0, prs = 0, chain = R_.chainNow;
   R_.works.forEach(x => { sets += x.sets; prs += x.prs; chain = Math.max(chain, x.chain); });
-  const kills = Object.values(R_.weeks).filter(w => w.kill).length, qw = Object.values(R_.qWeeks || {}).some(n => n >= RPG.weekNeed);
+  const kills = Object.values(R_.weeks).filter(w => w.kill).length, qv = Object.values(R_.qWeeks || {});
+  const bestWk = qv.reduce((a, n) => Math.max(a, n), 0), days = qv.reduce((a, n) => a + n, 0);
+  const minGrp = MG.reduce((a, [g]) => Math.min(a, Math.floor((R_.grp[g] || 0) / RPG.grp) + 1), 99);
+  // [строка 1, строка 2, сейчас, нужно, значок, как получить]
   return [
-    ["Первый", "рекорд", prs > 0, "★", "Побей свой рекорд в любом упражнении."],
-    ["4 цикла", "подряд", chain >= 4, "×4", "Закрой 4 цикла графика подряд: все тренировки по плану."],
-    ["Победил", "босса", kills > 0, "⚔", "Победи босса недели: набери подходы до ориентира во всех группах."],
-    ["100", "подходов", sets >= 100, "100", "Сделай 100 рабочих подходов. Сейчас " + sets + "."],
-    ["Неделя", "заданий", qw, "7", "Закрой задания дня " + RPG.weekNeed + " дней за одну неделю."],
-    ["Уровень", "5", R_.lvl.l >= 5, "5", "Дойди до 5-го уровня. Сейчас " + R_.lvl.l + "-й."]
-  ];
+    ["Первый", "рекорд", prs, 1, "★", "Побей свой рекорд в любом упражнении."],
+    ["10", "рекордов", prs, 10, "★10", "Побей свои рекорды 10 раз."],
+    ["4 цикла", "подряд", chain, 4, "×4", "Закрой 4 цикла графика подряд: все тренировки по плану."],
+    ["8 циклов", "подряд", chain, 8, "×8", "Закрой 8 циклов графика подряд."],
+    ["Победил", "босса", kills, 1, "⚔", "Победи босса недели: набери подходы до ориентира во всех группах."],
+    ["5", "боссов", kills, 5, "⚔5", "Победи 5 боссов недели."],
+    ["100", "подходов", sets, 100, "100", "Сделай 100 рабочих подходов."],
+    ["1000", "подходов", sets, 1000, "1K", "Сделай 1000 рабочих подходов."],
+    ["Неделя", "заданий", bestWk, RPG.weekNeed, "7", "Закрой задания дня " + RPG.weekNeed + " дней за одну неделю."],
+    ["30 дней", "заданий", days, 30, "30", "Закрой задания дня 30 раз."],
+    ["Всё тело", "ур. 3", minGrp, 3, "3", "Дотяни все 6 групп мышц до 3-го уровня."],
+    ["Уровень", "10", R_.lvl.l, 10, "10", "Дойди до 10-го уровня."]
+  ].map(b => b.concat([b[2] >= b[3]]));
 }
 const Q_KINDS = [["gym", "День зала"], ["rest", "Выходной"], ["work", "Смена и отъезд"]];
 function qCfgGet() {
@@ -4889,7 +4903,7 @@ function renderRpgProfile() {
     wkHtml += '<div class="rw-d ' + cls + (k === today ? " now" : "") + '"><span class="rw-c">' + inner + '</span><span class="rw-n">' + nm + '</span></div>';
   }
   const rl = Math.floor(R_.rec / RPG.rec) + 1, rc = R_.rec % RPG.rec;
-  const bd = rpgBadges(R_), got = bd.filter(b => b[2]).length;
+  const bd = rpgBadges(R_), got = bd.filter(b => b[6]).length;
   const dark = /dark/.test(getComputedStyle(document.documentElement).colorScheme || "");
   const seen = S.rpgBoss && +S.rpgBoss.wk === +w.wk ? S.rpgBoss.hp : null, hit = seen !== null && hp < seen ? seen - hp : 0;
   box.innerHTML =
@@ -4908,7 +4922,7 @@ function renderRpgProfile() {
     '<div class="sec-head"><h2 class="sec-title">Неделя заданий</h2><span class="sec-right">' + R_.qWeek + ' из ' + RPG.weekNeed + ' до +' + RPG.week + ' XP</span></div>' +
     '<div class="card rp-wk"><div class="rw-row">' + wkHtml + '</div><div class="rw-rec"><span>Восстановление · ур. ' + rl + '</span>' + xpBar(rc, RPG.rec) + '<em>' + rc + ' / ' + RPG.rec + '</em></div></div>' +
     '<div class="sec-head"><h2 class="sec-title">Значки</h2><span class="sec-right">' + got + ' из ' + bd.length + '</span></div>' +
-    '<div class="card rp-bd">' + bd.map((b, i) => '<button type="button" class="rb-b' + (b[2] ? " got" : "") + '" data-i="' + i + '"><span class="rb-hex">' + (b[2] ? b[3] : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>') + '</span><b>' + b[0] + '</b><b>' + b[1] + '</b></button>').join("") + '</div>' +
+    '<div class="card rp-bd">' + bd.map((b, i) => '<button type="button" class="rb-b' + (b[6] ? " got" : "") + '" data-i="' + i + '"><span class="rb-hex">' + (b[6] ? b[4] : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>') + '</span><b>' + b[0] + '</b><b>' + b[1] + '</b>' + (b[6] ? '<span class="rb-pg ok">получен</span>' : '<span class="rb-pg">' + xpBar(Math.min(b[2], b[3]), b[3]) + '<em>' + fmtQ(Math.min(b[2], b[3])) + ' / ' + fmtQ(b[3]) + '</em></span>') + '</button>').join("") + '</div>' +
     '<div class="card rp-how"><div class="hc-title">Как считается XP</div><ul>' +
     '<li>Выход в зал до +' + RPG.base + ' (в доле сделанных подходов плана), рабочий подход +' + RPG.set + ', рекорд +' + RPG.pr + ' (до ' + RPG.prMax + ' за тренировку).</li>' +
     '<li>Уровень группы мышц — каждые ' + RPG.grp + ' XP её подходов. Подходы сверх недельного ориентира XP не дают.</li>' +
@@ -4929,7 +4943,7 @@ function renderRpgProfile() {
   det();
   box.querySelector(".rf-svg").onclick = e => { const p = e.target.closest && e.target.closest("[data-g]"); if (p) pick(p.dataset.g); };
   box.querySelectorAll(".rf-chip").forEach(b => b.onclick = () => pick(b.dataset.g));
-  box.querySelectorAll(".rb-b").forEach(b => b.onclick = () => { const x = bd[+b.dataset.i]; sxToast((x[2] ? "Получен: " : "") + x[0] + " " + x[1].toLowerCase() + (x[2] ? "" : ". " + x[4])); });
+  box.querySelectorAll(".rb-b").forEach(b => b.onclick = () => { const x = bd[+b.dataset.i]; sxToast((x[6] ? "Получен: " : "") + x[0] + " " + x[1].toLowerCase() + (x[6] ? "" : ". " + x[5] + " Сейчас " + fmtQ(x[2]) + " из " + fmtQ(x[3]) + ".")); });
   renderQCfg();
   // кольцо заливается после показа; босс вздрагивает, если с прошлого взгляда получил урон
   const ring = box.querySelector(".rh-val");

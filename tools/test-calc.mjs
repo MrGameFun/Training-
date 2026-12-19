@@ -141,11 +141,11 @@ const live = await ev(() => {
   const sel = leg && leg.classList.contains("sel");
   box.querySelector('.rf-m[data-g="Спина"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
   const det2 = document.getElementById("rf-det").textContent;
-  const r = [polys > 30, /Ноги/.test(det), sel, /Спина/.test(det2), box.querySelectorAll(".rb-b").length, box.querySelectorAll(".rw-d").length, !!box.querySelector(".rh-val")];
+  const r = [polys > 30, /Ноги/.test(det), sel, /Спина/.test(det2), box.querySelectorAll(".rb-b").length, box.querySelectorAll(".rw-d").length, !!box.querySelector(".rh-val"), box.querySelectorAll(".rb-b:not(.got) .rb-pg em").length];
   pfOpen("");
   return r;
 });
-ok(live[0] && live[1] && live[2] && live[3] && live[4] === 6 && live[5] === 7 && live[6], "прокачка: персонаж по нажатию на мышцу и чип, 6 значков, неделя из 7 дней, кольцо уровня", live);
+ok(live[0] && live[1] && live[2] && live[3] && live[4] === 12 && live[5] === 7 && live[6] && live[7] >= 1, "прокачка: персонаж по нажатию на мышцу и чип, 12 значков с прогрессом, неделя из 7 дней, кольцо уровня", live);
 const lvup = await ev(() => {
   rpgLevelUp({ l: 6, cur: 0, need: 4700 });
   const ov = document.querySelector(".rpg-lvup"), txt = ov ? ov.textContent : "";
