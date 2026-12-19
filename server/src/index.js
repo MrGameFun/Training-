@@ -22,6 +22,9 @@ const RANKS = [
   { name: "Платина", icon: "💠", min: 420 }, { name: "Алмаз", icon: "💎", min: 600 },
 ];
 const SEASON_NAMES = ["Зима", "Весна", "Лето", "Осень"];
+// звания прокачки — те же, что в приложении (каждые 5 уровней)
+const RPG_TITLES = ["Новичок", "Завсегдатай", "Атлет", "Железный", "Ветеран", "Легенда зала"];
+const rpgTitle = l => RPG_TITLES[Math.min(RPG_TITLES.length - 1, Math.floor((l - 1) / 5))];
 const rankOf = p => { let i = 0; RANKS.forEach((r, k) => { if (p >= r.min) i = k; }); return i; };
 // сезон, в который попадает момент now (shift — сдвиг на N сезонов)
 export function seasonOf(now, tz = DEF_TZ, shift = 0) {
@@ -262,7 +265,7 @@ async function boardRows(db, gid, from, to, meId) {
       (SELECT COUNT(*) FROM records r WHERE r.user_id = u.id AND r.t >= ?2 AND r.t < ?3) AS records,
       (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last,
       (SELECT COALESCE(SUM(${PTS_SQL}), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS pts,
-      u.live_t, u.live_n
+      u.live_t, u.live_n, u.lvl
     FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?1`).bind(gid, from, to).all();
   const now = Date.now();
   const rows = results.map(r => {
@@ -482,6 +485,8 @@ const ROUTES = {
     const st = [
       db.prepare("UPDATE users SET sched = COALESCE(?1, sched), next = COALESCE(?2, next), tz = COALESCE(?3, tz), away = COALESCE(?5, away) WHERE id = ?4").bind(sc, clean(body.next, 60) || null, body.tz == null ? null : Math.round(num(body.tz, -720, 840)), user.id, cleanAway(body.away)),
     ];
+    // уровень прокачки: приложение считает его само и присылает вместе с тренировками
+    if (body.rpg && typeof body.rpg === "object" && body.rpg.l != null) st.push(db.prepare("UPDATE users SET lvl = ?1, xp = ?2 WHERE id = ?3").bind(Math.round(num(body.rpg.l, 1, 999)), Math.round(num(body.rpg.xp, 0, 1e8)), user.id));
     // слияние, а не замена: телефон со свежей историей и старый ноутбук не затирают друг друга.
     // Удаляем только то, что это устройство само раньше отправило и потом убрало (del), и пересчитываем рекорды тех тренировок, что пришли.
     const del = Array.isArray(body.del) ? [...new Set(body.del.slice(0, 300).map(t => Math.round(num(t, 0, now + 864e5))).filter(t => t >= from))] : [];
@@ -960,12 +965,14 @@ async function onUpdate(env, upd, origin) {
     // /me
     const s = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(vol),0) AS vol, COALESCE(SUM(dur),0) AS dur FROM workouts WHERE user_id = ? AND t >= ? AND t < ?`).bind(me.id, mr.from, mr.to).first();
     const rc = await db.prepare("SELECT COUNT(*) AS n FROM records WHERE user_id = ? AND t >= ? AND t < ?").bind(me.id, mr.from, mr.to).first();
+    const lv = await db.prepare("SELECT lvl, xp FROM users WHERE id = ?").bind(me.id).first();
     const places = [];
     for (const g of T.teams.slice(0, 5)) {
       const rows = await boardRows(db, g.id, mr.from, mr.to, me.id), i = rows.findIndex(r => r.me);
       if (i >= 0) places.push("• «" + esc(g.name) + "»: " + (i + 1) + "-е место из " + rows.length + ", " + pts(rows[i].pts) + (i > 0 ? " (до " + (i) + "-го: " + pts(rows[i - 1].pts - rows[i].pts) + ")" : ""));
     }
     await send(env, chatId, "👤 <b>" + esc(me.name) + "</b> · " + MONTHS[mr.m] + "\n\n" +
+      (lv && lv.lvl ? "⭐ Уровень <b>" + lv.lvl + "</b> · " + rpgTitle(lv.lvl) + "\n\n" : "") +
       "Тренировок: <b>" + s.n + "</b>\nТоннаж: <b>" + tons(s.vol) + "</b>\nРекордов: <b>" + rc.n + "</b>" + (s.dur ? "\nВ зале: <b>" + Math.round(s.dur / 60 * 10) / 10 + " ч</b>" : "") +
       (places.length ? "\n\n" + places.join("\n") : ""));
     return;

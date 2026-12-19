@@ -1378,6 +1378,8 @@ body.tg .fr-back:not(.lv-back){display:none}
 .fr-champ .fr-cn{color:var(--ink);font-weight:700}
 .fr-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
 .fr-row:last-child{border-bottom:0}
+.fr-lvl{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--acc-soft);color:var(--acc-fg);font-size:11px;font-weight:700;vertical-align:1px}
+:root[data-style^="board"] .fr-lvl{border-radius:2px;font-family:var(--st);letter-spacing:.04em}
 .fr-row.me .fr-nm{color:var(--acc-fg)}
 .fr-pl{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--line)}
 .fr-pl.p1{background:#FBBF24;color:#111}.fr-pl.p2{background:#CBD5E1;color:#111}.fr-pl.p3{background:#D97706;color:#fff}
@@ -7228,7 +7230,8 @@ function frPayload() {
   let next = ""; try { next = getNextWorkout().n || ""; } catch (e) {}
   // what this device sent before and no longer has (deleted or moved to another date) — only that may be removed on the server
   const ws = workouts.slice(-300), have = new Set(ws.map(w => w.t)), del = (S.frSent || []).filter(t => t >= from && !have.has(t));
-  return { sv: 2, from, del, workouts: ws, records: records.slice(-500), sched: sched(), next, tz: -new Date().getTimezoneOffset(), away: (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 864e5))).slice(0, 20) };
+  let rpg = null; try { const R_ = rpgCalc(); rpg = { l: R_.lvl.l, xp: R_.total }; } catch (e) {}
+  return { sv: 2, from, del, workouts: ws, records: records.slice(-500), sched: sched(), next, rpg, tz: -new Date().getTimezoneOffset(), away: (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 864e5))).slice(0, 20) };
 }
 let _frSyncing = null;
 async function frSync(force) {
@@ -7398,7 +7401,7 @@ function frAv(r) {
 function frBoardHTML(rows) {
   if (!rows.length) return '<div class="card"><b style="font-size:16px">Таблица пока пустая</b><p class="hint" style="margin-top:4px">В этом месяце ещё никто не тренировался. Запиши тренировку — и окажешься первым. Позови друзей кодом команды, чтобы было с кем соревноваться.</p></div>';
   const top = Math.max(1, rows[0].pts);
-  return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + (r.live ? ' <span class="fr-live" title="' + homeEsc(liveTxt(r.live)) + '">в зале</span>' : '') + '</div><div class="fr-st">' +
+  return rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + homeEsc(r.name) + (r.me ? " (ты)" : "") + (r.lvl ? ' <span class="fr-lvl">ур. ' + (+r.lvl) + '</span>' : '') + (r.live ? ' <span class="fr-live" title="' + homeEsc(liveTxt(r.live)) + '">в зале</span>' : '') + '</div><div class="fr-st">' +
     r.workouts + " " + plural(r.workouts, "тренировка", "тренировки", "тренировок") + " · " + fmtT(r.vol) + " · " + r.records + " " + plural(r.records, "рекорд", "рекорда", "рекордов") +
     '</div><div class="fr-bar">' + (r.pts ? '<i style="width:' + Math.round(r.pts / top * 100) + '%"></i>' : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("");
 }
