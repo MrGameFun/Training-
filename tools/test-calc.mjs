@@ -243,6 +243,15 @@ const sg = await ev(() => {
   return [order.slice(0, 3).join("|") === "Присед со штангой|Жим штанги лёжа|Становая тяга", g[0] === 6 && g[1] === 3 && g[2] === null, badges.every(x => /за мес\.|рекорд/.test(x)), badges];
 });
 ok(sg[0] && sg[1] && sg[2], "сила: присед, жим и становая первыми; прирост считается одной функцией за период", sg);
+const bb = await ev(() => {
+  // boss on home says what is left; manual backup is open without a server copy; recovery rows carry the partly-ready flag
+  showView("home"); renderHome();
+  const bs = document.getElementById("rpg-boss"), w = rpgCalc().week;
+  const txt = bs.textContent, killed = !!w.kill;
+  const d = recoveryData(), shapeOk = d.rest.every(x => x.length === 3 && typeof x[2] === "boolean");
+  return [killed || (/осталось \d+ из \d+ HP/.test(txt) && /Добей: /.test(txt)), document.getElementById("bk-man").open, shapeOk, txt];
+});
+ok(bb[0] && bb[1] && bb[2], "босс: на главной «осталось N из M HP» и чем добить; ручная копия открыта; карта отдыха знает про частично готовые группы", bb);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

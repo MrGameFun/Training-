@@ -1731,6 +1731,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 .rpg-bar.boss i{background:#DC2626}
 .rpg-bar.won i{background:var(--acc-fg)!important}
 .rpg-boss{padding:12px 16px;cursor:pointer}
+.rb-left{margin-top:8px;font-size:13px;color:var(--mute)}
 .rb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .rb-l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .rb-hp{font-size:17px;color:#DC2626;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -2285,7 +2286,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
         <button class="btn-sm" id="bk-srv-restore" type="button" style="margin-top:10px;width:100%">Восстановить с сервера</button>
         <p class="hint" id="bk-srv-msg" style="margin-top:8px"></p>
       </div>
-      <details class="bk-man" id="bk-man"><summary>Ручной экспорт и импорт</summary>
+      <details class="bk-man" id="bk-man" open><summary>Ручной экспорт и импорт</summary>
       <textarea id="bk" rows="4" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:12px" aria-label="Данные"></textarea>
       <div class="actions" style="margin-top:10px">
         <button class="btn" id="ex">Экспорт</button>
@@ -2295,7 +2296,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
       <p class="hint" id="bn" style="margin-top:8px">Экспорт → сохрани текст. Для переноса вставь и нажми Импорт.</p>
       </details>
       <p class="hint tg-sync" id="tg-sync" hidden></p>
-      <div class="bk-prev" id="bk-prev" hidden><p class="hint" id="bk-prev-t"></p><button class="btn-sm" id="bk-prev-go" type="button">Вернуть как было до восстановления</button></div>
+      <div class="bk-prev" id="bk-prev" hidden><p class="hint" id="bk-prev-t"></p><button class="link" id="bk-prev-go" type="button">Вернуть как было до восстановления</button></div>
     </div>
 
     </div>
@@ -3193,7 +3194,8 @@ function recoveryData(now = Date.now()) {
   const ready = [], rest = [];
   Object.keys(GROUP_REGIONS).forEach(g => {
     const left = Math.max(0, ...GROUP_REGIONS[g].map(r => rem[r] || 0));
-    if (left > 0) rest.push([g, left]); else ready.push(g);
+    const part = left > 0 && GROUP_REGIONS[g].some(r => fills[r] && !rem[r]);
+    if (left > 0) rest.push([g, left, part]); else ready.push(g);
   });
   rest.sort((a, b) => b[1] - a[1]);
   return { fills, ready, rest };
@@ -3206,8 +3208,8 @@ function renderRecovery() {
   const hrs = h => h >= 36 ? "~" + Math.round(h / 24) + " дн" : "~" + Math.max(6, Math.round(h / 6) * 6) + " ч";
   box.innerHTML = '<div class="hc-sub" style="margin-top:0">Жёлтые мышцы ещё восстанавливаются, зелёные готовы к нагрузке.</div>' +
     '<div class="rm"><div class="rm-body">' + bodySVG("fb", d.fills, 140, true) + '</div><div class="rm-info">' +
-    '<div class="rm-line"><b>Готовы</b>' + (d.ready.length ? d.ready.join(", ") : "пока нет, всё ещё отдыхает") + '</div>' +
-    (d.rest.length ? '<div class="rm-line"><b>Отдыхают</b>' + d.rest.map(x => x[0] + " " + hrs(x[1])).join(", ") + '</div>' : "") + '</div></div>' +
+    '<div class="rm-line"><b>Готовы</b>' + (d.ready.length ? d.ready.join(", ") : "пока нет, все группы ещё отдыхают") + '</div>' +
+    (d.rest.length ? '<div class="rm-line"><b>Отдыхают</b>' + d.rest.map(x => x[0] + " " + hrs(x[1]) + (x[2] ? " (часть уже готова)" : "")).join(", ") + '</div>' : "") + '</div></div>' +
     '<div class="rm-leg"><span><i style="background:#F59E0B"></i>отдыхают</span><span><i style="background:var(--acc-fg)"></i>готовы</span><span><i style="background:var(--mute);opacity:.5"></i>давно не работали</span></div>' +
     '<div class="bal-note">Ориентир 48–72 часа на группу, дольше после объёмной тренировки или оценки «Тяжело». Это не медицинская рекомендация.</div>';
 }
@@ -4799,8 +4801,10 @@ function renderRpgHome() {
   card.querySelectorAll(".rq-row:not(.auto)").forEach(b => b.onclick = () => qToggle(b.dataset.q));
   $("rq-lvl").onclick = () => { showView("profile"); pfOpen("rpg"); };
   const w = R_.week, hp = bossHp(w), max = BOSS_HP();
-  bs.innerHTML = '<div class="rb-top"><div><div class="rb-l">Босс недели</div><div class="hc-title">' + bossName(w.wk) + '</div></div><b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : hp + " / " + max + " HP") + '</b></div>' +
-    '<div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : hp / max * 100).toFixed(1) + '%"></i></div>';
+  bs.innerHTML = '<div class="rb-top"><div><div class="rb-l">Босс недели</div><div class="hc-title">' + bossName(w.wk) + '</div></div><b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : "осталось " + Math.ceil(hp) + " из " + max + " HP") + '</b></div>' +
+    '<div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : hp / max * 100).toFixed(1) + '%"></i></div>' +
+    (w.kill ? "" : (() => { const lf = MG.map(([g]) => [g, Math.ceil(WEEK_T[g][0] - (w.dmg[g] || 0))]).filter(x => x[1] > 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
+      return lf.length ? '<div class="rb-left">Добей: ' + lf.map(x => x[0].toLowerCase() + " — " + x[1] + " " + plural(x[1], "подход", "подхода", "подходов")).join(", ") + '</div>' : ""; })());
   bs.onclick = () => { showView("profile"); pfOpen("rpg"); };
   bs.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bs.onclick(); } };
 }
@@ -7212,8 +7216,8 @@ async function bkRestore() {
 function bkNote() {
   const box = $("bk-srv"); if (!box) return;
   box.hidden = !frOn() || !FR.bk;
+  $("bk-man").open = box.hidden;
   if (box.hidden) return;
-  $("bk-man").open = false;
   const b = FR.bk, t = b.t ? new Date(b.t) : null, today = t && t.toDateString() === new Date().toDateString();
   $("bk-srv-t").textContent = FR.bkErr ? FR.bkErr : !t ? "Ещё не сохранялась" :
     (today ? "Сегодня в " + t.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : t.toLocaleDateString("ru-RU")) + " · " + b.n + " " + plural(b.n, "тренировка", "тренировки", "тренировок") + " · сохраняется сама";
