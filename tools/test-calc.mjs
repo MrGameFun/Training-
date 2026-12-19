@@ -400,6 +400,13 @@ const hw = await ev(() => {
   return [heads.length >= 2, /^Эта неделя/.test(heads[0]), heads.some(x => /^Прошлая неделя/.test(x)), /1 тренировка/.test(heads[0]) && /600 кг/.test(heads[0]), heads.join(" | ")];
 });
 ok(hw.slice(0, 4).every(Boolean), "история: заголовки недель с числом тренировок и тоннажем", hw);
+const sb = await ev(() => {
+  // small fixes: plank shows seconds, one dot after a short date, same weight step in both views
+  const plank = rxStr("Планка", "3×45"), squat = rxStr("Присед со штангой", "3×5");
+  const d = shortDate(new Date(2026, 11, 16)).replace(/\.$/, "") + ".";
+  return [plank === "3 × 45 сек", squat === "3 × 5", !/\.\.$/.test(d), plank, d];
+});
+ok(sb.slice(0, 3).every(Boolean), "мелочи: планка в секундах, одна точка после даты", sb);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

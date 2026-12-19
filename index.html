@@ -3278,6 +3278,8 @@ function renderBalance(cnt, total) {
   box.innerHTML = s + notes + '<div class="bal-note">Период тот же, что в блоке «Мышечный фокус» выше. Чем ровнее фигура, тем равномернее нагрузка.</div>';
 }
 const homeEsc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// prescription like "3×45" → "3 × 45 сек" for timed exercises
+const rxStr = (nm, rx) => String(rx || "").replace("×", " × ") + (typeof exKind === "function" && exKind(nm) === "time" && /\d$/.test(String(rx || "")) ? " сек" : "");
 // Schedule. S.sched = { mode: "shift", work, off, gym: [offsets of off days], start: "YYYY-MM-DD" (first off day) }
 //                  or { mode: "week", gym: [0..6, Monday = 0] }. Older data had only S.firstOff (3/3, gym on 1st and 3rd off day).
 function sched() {
@@ -3517,7 +3519,7 @@ function stallOf(nm, pts, now) {
 }
 function coachTips() {
   const tips = [], now = Date.now();
-  if (S.h.length && !S.wt.length && !(S.tipHide && S.tipHide["wt-first"] > now)) tips.push({ id: "wt-first", kind: "info", tag: "Вес", title: "Запиши свой вес", text: "Одна цифра раз в неделю, и приложение покажет, не уходит ли сила вместе с весом.", act: "Записать", hideDays: 14, fn: () => { S.pgTab = "telo"; save(); showView("progress"); setTimeout(() => { const i = $("wt-in"); if (i) { i.scrollIntoView({ behavior: "smooth", block: "center" }); i.focus(); } }, 80); } });
+  if (S.h.length && !S.wt.length && !(S.tipHide && S.tipHide["wt-first"] > now)) tips.push({ id: "wt-first", kind: "info", tag: "Вес", title: "Запиши свой вес", text: "Записывай вес 3–4 раза в неделю, и приложение покажет, не уходит ли сила вместе с весом.", act: "Записать", hideDays: 14, fn: () => { S.pgTab = "telo"; save(); showView("progress"); setTimeout(() => { const i = $("wt-in"); if (i) { i.scrollIntoView({ behavior: "smooth", block: "center" }); i.focus(); } }, 80); } });
   const m = strengthSeries();
   // 1. stalled lifts: no growth over the last 3 sessions
   const stalls = [];
@@ -3678,7 +3680,7 @@ function renderHome() {
   gl.innerHTML = goals.length ? '<div class="tg-lab">Цели на сегодня</div>' + goals.join("") : "";
   $("today-pv").innerHTML = next.e.slice(0, 3).map(x => {
     const g = G(next.id, x[0], x[1]);
-    return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(x[1])}${g ? " · " + g.w + " кг" : ""}</span></div>`;
+    return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(rxStr(x[0], x[1]))}${g ? " · " + g.w + " кг" : ""}</span></div>`;
   }).join("") + (next.e.length > 3 ? `<div><span>и ещё ${next.e.length - 3}</span><span></span></div>` : "");
 
   const r = resumeInfo();
@@ -3974,7 +3976,7 @@ function catToggle(w) {
 function catOpen(w) {
   const on = W.some(x => x.id === w.id);
   $("cat-body").innerHTML = '<div class="cat-top"><div>' + bodySVG("fb", progFills(w), 110, true) + '</div><div><div class="hc-sub">' + w.c + '</div><div class="sx-h">' + homeEsc(w.n) + '</div><p class="hint">' + (w.m || "") + '</p></div></div>' +
-    '<div class="sx-list">' + w.e.map((x, i) => '<div class="sx-m"><b>' + (i + 1) + '. ' + homeEsc(x[0]) + '</b><span>' + homeEsc(x[1].replace("×", " × ")) + '</span></div>').join("") + '</div>' +
+    '<div class="sx-list">' + w.e.map((x, i) => '<div class="sx-m"><b>' + (i + 1) + '. ' + homeEsc(x[0]) + '</b><span>' + homeEsc(rxStr(x[0], x[1])) + '</span></div>').join("") + '</div>' +
     '<div class="sx-acts"><button class="btn" id="cat-close" type="button">Закрыть</button>' +
     (on ? '<button class="btn" id="cat-go" type="button">Начать</button><button class="btn" id="cat-tg" type="button">Убрать</button>' : '<button class="btn pri" id="cat-tg" type="button">Добавить в план</button>') + '</div>';
   $("cat-sheet").hidden = false;
@@ -3987,7 +3989,7 @@ function catOpen(w) {
 function planOpen(w) {
   const busy = Object.keys(S.s).some(k => k.startsWith(w.id + ":") && S.s[k] && S.s[k].d);
   $("cat-body").innerHTML = '<div class="cat-top"><div>' + bodySVG("fb", progFills(w), 110, true) + '</div><div><div class="hc-sub">Мой план</div><div class="sx-h">' + homeEsc(w.n) + '</div><p class="hint">' + homeEsc(w.m || "") + '</p></div></div>' +
-    '<div class="sx-list">' + w.e.map((x, i) => '<div class="sx-m"><b>' + (i + 1) + '. ' + homeEsc(S.alt[w.id + ":" + i] || x[0]) + '</b><span>' + homeEsc(x[1].replace("×", " × ")) + '</span></div>').join("") + '</div>' +
+    '<div class="sx-list">' + w.e.map((x, i) => '<div class="sx-m"><b>' + (i + 1) + '. ' + homeEsc(S.alt[w.id + ":" + i] || x[0]) + '</b><span>' + homeEsc(rxStr(S.alt[w.id + ":" + i] || x[0], x[1])) + '</span></div>').join("") + '</div>' +
     '<div class="sx-acts"><button class="btn" id="pl-close" type="button">Закрыть</button><button class="btn" id="pl-edit" type="button">Править</button><button class="btn pri" id="pl-go" type="button">' + (busy ? "Продолжить" : "Начать") + '</button></div>';
   $("cat-sheet").hidden = false;
   $("pl-close").onclick = () => { $("cat-sheet").hidden = true; };
@@ -4093,7 +4095,7 @@ function renderActive() {
   chips.innerHTML = "";
   const chip = (txt, cls) => { const c = document.createElement("span"); c.className = "chip" + (cls ? " " + cls : ""); c.textContent = txt; chips.appendChild(c); };
   const uni = uniOf(nm);
-  chip(ex[1].replace("×", " × ") + (uni ? " на " + uni : ""));
+  chip(rxStr(nm, ex[1]) + (uni ? " на " + uni : ""));
   const le = LIBMAP[nm];
   if (le) chip(le.g + " · " + (le.k === "b" ? "базовое" : "изолирующее"), "mute");
 
@@ -4358,7 +4360,7 @@ function renderActive() {
         if (rack) inp.addEventListener("input", relabel);
         return box;
       };
-      row.append(mkStep(iw, "w", isDb(nm) ? 1 : 2.5, 0, "sw"), mkStep(ir, "r", timedEx ? 5 : 1, p.lo || 0, "sr"));
+      row.append(mkStep(iw, "w", 2.5, 0, "sw"), mkStep(ir, "r", timedEx ? 5 : 1, p.lo || 0, "sr"));
       if (timedEx) row.appendChild(plankTimer(k, ir, +sugR(j) || p.lo || 30));
       if (ls && ls[j] && (+ls[j][0] || (bwEx && +ls[j][1]))) {
         const pv = document.createElement("div");
@@ -5209,7 +5211,7 @@ function renderStrengthList(pFrom) {
     b.className = "sg-row" + (nm === sgSel ? " on" : "");
     const bb = best[nm];
     b.setAttribute("aria-expanded", nm === sgSel);
-    b.innerHTML = '<div class="sg-n"><b>' + homeEsc(nm) + '</b><span>1ПМ ≈ ' + Math.round(last.e) + ' кг' + (bb ? ' · <span class="tr">🏆 ' + fmtKg(bb.w) + '×' + bb.r + '</span>' : '') + '</span></div>' + spark + '<i class="' + cls + '">' + txt + '</i>';
+    b.innerHTML = '<div class="sg-n"><b>' + homeEsc(nm) + '</b><span>1ПМ ≈ ' + fmtKg(Math.round(last.e * 2) / 2) + ' кг' + (bb ? ' · <span class="tr">🏆 ' + fmtKg(bb.w) + '×' + bb.r + '</span>' : '') + '</span></div>' + spark + '<i class="' + cls + '">' + txt + '</i>';
     b.onclick = () => { sgSel = sgSel === nm ? null : nm; renderStrengthList(pFrom); if (sgSel) { renderStrength(); const d = $("sg-detail"); setTimeout(() => { if (d && d.scrollIntoView) d.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 30); } };
     box.appendChild(b);
     if (nm === sgSel) box.appendChild(det);
@@ -6258,7 +6260,7 @@ function openExDetail(name) {
   }
   const ser = strengthSeries()[name];
   const lastP = ser && ser.length ? ser[ser.length - 1] : null;
-  sec("Ваши результаты", lastP ? "Расчётный максимум (1ПМ): " + Math.round(lastP.e) + " кг, последний раз " + shortDate(lastP.d) + "." : "Пока нет записей с весом по этому упражнению.");
+  sec("Ваши результаты", lastP ? "Расчётный максимум (1ПМ): " + Math.round(lastP.e) + " кг, последний раз " + shortDate(lastP.d).replace(/\.$/, "") + "." : "Пока нет записей с весом по этому упражнению.");
   const add = sec("Добавить в тренировку", "");
   const sel = document.createElement("select");
   sel.className = "pf-sel";
