@@ -2167,7 +2167,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
         <p class="hint" id="sg-note" style="margin:8px 0 0"></p>
       </div>
     </div>
-    <p class="hint" style="margin:8px 4px 0">Нажми на упражнение — откроется график. 🏆 — лучший подход.</p>
+    <p class="hint" style="margin:8px 4px 0">Нажми на упражнение — откроется график. 🏆 — лучший подход. Прирост — насколько вырос расчётный 1ПМ за выбранный период.</p>
     </div>
 
     <div class="pg-p" data-p="telo">
@@ -3675,9 +3675,10 @@ function renderHome() {
   lb.onclick = () => showView("progress");
 
   // recent records
-  const rr = recentRecords(3), rc = $("rec-home");
+  const rr = recentRecords(3), rc = $("rec-home"), ser30 = strengthSeries(), from30 = Date.now() - 30 * 864e5;
+  const g30 = nm => { const g = strengthGain(ser30[nm], from30); return g > 0 ? "+" + fmtKg(g) + " кг за мес." : "рекорд"; };
   rc.innerHTML = rr.length
-    ? rr.map(x => { const gname = muscleOf(x.n); return `<div class="res-row"><div class="res-ic">${gname ? bodySVG(gname === "Спина" ? "b" : "f", groupFills(gname), 40, true) : DUMBBELL}</div><div class="res-main"><b>${homeEsc(x.n)}</b><span>${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${fmtKg(x.w)} кг × ${x.r}</span></div><div class="res-badge">+${Math.round(x.d)} кг</div></div>`; }).join("")
+    ? rr.map(x => { const gname = muscleOf(x.n); return `<div class="res-row"><div class="res-ic">${gname ? bodySVG(gname === "Спина" ? "b" : "f", groupFills(gname), 40, true) : DUMBBELL}</div><div class="res-main"><b>${homeEsc(x.n)}</b><span>${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${fmtKg(x.w)} кг × ${x.r}</span></div><div class="res-badge">${g30(x.n)}</div></div>`; }).join("")
     : '<p class="hint" style="margin:0">Рекорды появятся, когда вы побьёте свой результат.</p>';
 
   renderWeightHome();
@@ -5092,10 +5093,7 @@ function renderMuscleFocus() {
 }
 function renderStrengthList(pFrom) {
   const m = strengthSeries(), box = $("sg-list");
-  const names = Object.keys(m).sort((a, b) => {
-    const ka = LIBMAP[a] && LIBMAP[a].k === "b" ? 1 : 0, kb = LIBMAP[b] && LIBMAP[b].k === "b" ? 1 : 0;
-    return kb - ka || m[b].length - m[a].length || a.localeCompare(b, "ru");
-  });
+  const names = strengthOrder(m);
   const det = $("sg-detail");
   if (!names.length) { box.innerHTML = '<p class="hint" style="padding:8px 0">Здесь появятся упражнения, когда ты запишешь подходы с весом.</p>'; det.hidden = true; return; }
   if (sgSel && !m[sgSel]) sgSel = null;
@@ -5106,9 +5104,8 @@ function renderStrengthList(pFrom) {
   det.hidden = !sgSel;
   shown.forEach(nm => {
     const pts = m[nm], last = pts[pts.length - 1];
-    const before = pts.filter(p => p.d.getTime() < pFrom), inside = pts.filter(p => p.d.getTime() >= pFrom);
-    const base = before.length ? before[before.length - 1] : inside[0];
-    const dv = pts.length > 1 && base !== last ? Math.round((last.e - base.e) * 2) / 2 : null;
+    const inside = pts.filter(p => p.d.getTime() >= pFrom);
+    const dv = strengthGain(pts, pFrom);
     const sp = (inside.length >= 2 ? inside : pts.slice(-6));
     let spark = "";
     if (sp.length >= 2) {
@@ -5136,6 +5133,19 @@ function renderStrengthList(pFrom) {
     box.appendChild(mb);
   }
 }
+// one way to count gain everywhere: estimated 1RM now minus 1RM before the period (or at its first session), to 0,5 kg
+function strengthGain(pts, pFrom) {
+  if (!pts || pts.length < 2) return null;
+  const last = pts[pts.length - 1], before = pts.filter(p => p.d.getTime() < pFrom), inside = pts.filter(p => p.d.getTime() >= pFrom);
+  const base = before.length ? before[before.length - 1] : inside[0];
+  return base && base !== last ? Math.round((last.e - base.e) * 2) / 2 : null;
+}
+// main lifts first, then other compound lifts, then by how often they were done
+const MAIN_LIFTS = ["Присед со штангой", "Жим штанги лёжа", "Становая тяга"];
+function strengthOrder(m) {
+  const mi = n => { const i = MAIN_LIFTS.indexOf(n); return i < 0 ? 9 : i; }, kb = n => LIBMAP[n] && LIBMAP[n].k === "b" ? 0 : 1;
+  return Object.keys(m).sort((a, b) => mi(a) - mi(b) || kb(a) - kb(b) || m[b].length - m[a].length || a.localeCompare(b, "ru"));
+}
 function strengthSeries() {
   const m = {};
   S.h.forEach(h => h.e.forEach(x => {
@@ -5150,7 +5160,7 @@ function strengthSeries() {
 }
 function renderStrength() {
   const m = strengthSeries();
-  const names = Object.keys(m).sort((a, b) => m[b].length - m[a].length || a.localeCompare(b, "ru"));
+  const names = strengthOrder(m);
   const sel = $("sg-ex"), chart = $("sg-chart"), note = $("sg-note");
   sel.innerHTML = "";
   if (!names.length) {

@@ -232,6 +232,17 @@ const pc = await ev(() => {
   return [sheet, rows === w.e.length, stayed, started, cleared, S.h.length === n0, currentView === "home", !document.getElementById("btn-cancel").hidden];
 });
 ok(pc.every(Boolean), "план: карточка показывает состав и ничего не запускает, «Отменить» убирает отметки без записи в историю", pc);
+const sg = await ev(() => {
+  // main lifts first; home and Progress count gain the same way
+  const order = strengthOrder({ "Болгарские сплит-приседы": [1, 2, 3], "Становая тяга": [1], "Жим штанги лёжа": [1, 2], "Присед со штангой": [1], "Сгибания со штангой": [1, 2, 3, 4] });
+  const d = (n, e) => ({ d: new Date(Date.now() - n * 864e5), e });
+  const pts = [d(40, 80), d(20, 83), d(5, 86)];
+  const g = [strengthGain(pts, Date.now() - 30 * 864e5), strengthGain(pts, Date.now() - 10 * 864e5), strengthGain([d(3, 50)], 0)];
+  showView("home"); renderHome();
+  const badges = [...document.querySelectorAll("#rec-home .res-badge")].map(b => b.textContent);
+  return [order.slice(0, 3).join("|") === "Присед со штангой|Жим штанги лёжа|Становая тяга", g[0] === 6 && g[1] === 3 && g[2] === null, badges.every(x => /за мес\.|рекорд/.test(x)), badges];
+});
+ok(sg[0] && sg[1] && sg[2], "сила: присед, жим и становая первыми; прирост считается одной функцией за период", sg);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
