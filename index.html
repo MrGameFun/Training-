@@ -979,6 +979,13 @@ body.resting #view-active{padding-bottom:96px}
 .mc-up{font-size:12px;color:var(--mute);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
+.h-item .pl-skip{color:var(--mute)}
+:root[data-style^="board"] .dn-card{border:0;border-radius:3px;box-shadow:var(--paper-sh);background-image:var(--grain);background-size:160px}
+:root[data-style^="board"] .dn-ic,:root[data-style^="board"] .dn-pts,:root[data-style^="board"] .dn-rec i{border-radius:3px}
+:root[data-style^="board"] .dn-title{font-family:var(--st);text-transform:uppercase;letter-spacing:.02em;font-weight:700}
+:root[data-style^="board"] .dn-stats div{border-radius:3px;background:transparent;border:1.5px dashed var(--line)}
+:root[data-style^="board"] .dn-stats b{font-family:var(--st);font-weight:700}
+:root[data-style^="board"] .dn-card-pv{border-radius:6px}
 .dn-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .dn-ic{width:56px;height:56px;flex:none;border-radius:18px;background:var(--acc);color: var(--on);display:grid;place-items:center}
 .dn-ic svg{width:30px;height:30px}
@@ -4846,7 +4853,7 @@ function renderRpgDone(entry) {
   const w = R_.week, hp = bossHp(w);
   el.innerHTML = '<div class="rx-top"><b id="rx-n">+' + gained + ' XP</b>' + (up ? '<span class="rx-up">Новый уровень: ' + L1.l + '!</span>' : '<span>уровень ' + L1.l + ' · ' + L1.cur + ' / ' + L1.need + '</span>') + '</div>' +
     xpBar(L1.cur, L1.need) +
-    '<div class="rx-rows">' + rows.map(r => '<div><span>' + r[0] + '</span><b>+' + r[1] + '</b></div>').join("") + '</div>' +
+    '<div class="rx-rows">' + rows.filter(r => r[1] > 0).map(r => '<div><span>' + r[0] + '</span><b>+' + r[1] + '</b></div>').join("") + '</div>' +
     (x.boss || x.kill ? '<div class="rx-boss">' + bossName(w.wk) + ': ' + (x.kill ? "побеждён" : "−" + x.boss + " HP, осталось " + hp + " из " + BOSS_HP()) + '</div>' : "") +
     (gs ? '<div class="rx-gs">' + gs + '</div>' : "");
   // XP набегает счётчиком, полоска уровня дозаполняется с прежнего места
@@ -4856,7 +4863,7 @@ function renderRpgDone(entry) {
     const to = bar.style.width, from = up ? 0 : Math.max(0, (L1.cur - gained) / L1.need * 100);
     bar.style.transition = "none"; bar.style.width = from.toFixed(1) + "%";
     const t0 = performance.now(), dur = 900;
-    const tick = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); n.textContent = "+" + Math.round(gained * e) + " XP"; if (k < 1) requestAnimationFrame(tick); };
+    const tick = t => { const k = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - Math.pow(1 - k, 3); n.textContent = "+" + Math.round(gained * e) + " XP"; if (k < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = ""; bar.style.width = to; }));
   }
@@ -6288,7 +6295,10 @@ function renderProgress() {
       h.e.forEach(x => {
         const p = document.createElement("div");
         p.className = "pl";
-        p.textContent = x[0] + ": " + x[1].map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1])).join(", ") + (FEEL_W[+x[2]] ? " · " + FEEL_W[+x[2]] : "");
+        // empty sets that were never filled in say nothing, so they are left out; an exercise with none says so
+        const shown = x[1].filter(t => t[2] || t[0] || t[1]);
+        if (!shown.length) p.classList.add("pl-skip");
+        p.textContent = x[0] + ": " + (shown.length ? shown.map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1])).join(", ") : "не делал") + (FEEL_W[+x[2]] ? " · " + FEEL_W[+x[2]] : "");
         det.appendChild(p);
       });
       const del = document.createElement("button");

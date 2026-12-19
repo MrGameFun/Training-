@@ -326,6 +326,16 @@ const bc = await ev(() => {
   return [hiddenEmpty, shownFull, isBarbell("Присед со штангой"), !isBarbell("Жим в тренажёре на плечи")];
 });
 ok(bc.every(Boolean), "копия: откат к пустым данным спрятан; подсказка про максимум тренажёра не для штанги", bc);
+const hs = await ev(() => {
+  // history: empty sets left out, a skipped exercise reads «не делал»
+  const hh = S.h;
+  S.h = S.h.concat([{ id: W[0].id, n: "Тест", t: new Date().toISOString(), e: [["Присед со штангой", [["50", "5", true], ["", "", false]]], ["Жим штанги лёжа", [["", "", false], ["", "", false]]]] }]);
+  const pt = S.pgTab; showView("progress"); renderProgress();
+  const txt = document.getElementById("history-list").textContent;
+  S.h = hh; S.pgTab = pt; renderProgress(); showView("home");
+  return [!/\?×\?/.test(txt), /не делал/.test(txt), /50×5/.test(txt.replace(/\s/g, "")) || /50 × 5/.test(txt)];
+});
+ok(hs[0] && hs[1], "история: без «?×?», пропущенное упражнение — «не делал»", hs);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
