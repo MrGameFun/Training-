@@ -1854,6 +1854,12 @@ body.tg .fr-back:not(.lv-back){display:none}
 .rb-b.got .rb-hex{background:var(--acc-fg);color:var(--bg)}
 .rp-boss2.dk .rb-sil{fill:#4E4C45;stroke:#77736A;stroke-width:1.2}
 .rp-qc{padding:12px 14px}
+.rp-intro{border:2px solid var(--acc-fg)}
+.rp-intro ol{margin:8px 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35}
+.rp-intro p{margin:6px 0 10px;font-size:13px;color:var(--mute)}
+.rp-ok{width:100%;min-height:44px;border-radius:10px;background:var(--acc);color:var(--on,#fff);font-weight:700;font-size:15px}
+:root[data-style^="board"] .rp-intro{border:2.5px solid var(--ink);border-radius:4px;box-shadow:3px 3px 0 var(--ink)}
+:root[data-style^="board"] .rp-ok{border-radius:3px;font-family:var(--st);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .qc-k{padding:8px 0 12px;border-bottom:1px dashed var(--line)}
 .qc-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .qc-h b{font-size:15px}
@@ -4908,7 +4914,13 @@ function renderRpgProfile() {
   const bd = rpgBadges(R_), got = bd.filter(b => b[6]).length;
   const dark = /dark/.test(getComputedStyle(document.documentElement).colorScheme || "");
   const seen = S.rpgBoss && +S.rpgBoss.wk === +w.wk ? S.rpgBoss.hp : null, hit = seen !== null && hp < seen ? seen - hp : 0;
-  box.innerHTML =
+  const intro = S.rpgIntro ? "" : '<div class="card rp-intro"><div class="hc-title">Как устроена прокачка</div><ol>' +
+    '<li><b>Тренируйся.</b> За выход в зал, подходы и рекорды приходит XP, растёт уровень и мышцы персонажа.</li>' +
+    '<li><b>Закрывай задания дня</b> на главной: сон, белок, шаги и другие. Их можно настроить внизу этой вкладки.</li>' +
+    '<li><b>Бей босса недели:</b> набери подходы до ориентира во всех группах мышц до воскресенья.</li>' +
+    '<li><b>Собирай значки</b> за рекорды, серии циклов и закрытые дни.</li></ol>' +
+    '<p>Штрафов нет: пропуск только не даёт бонуса.</p><button type="button" class="rp-ok" id="rp-intro-ok">Понятно</button></div>';
+  box.innerHTML = intro +
     '<div class="card rp-hero"><div class="rh-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + RR + '" class="rh-trk"/><circle cx="50" cy="50" r="' + RR + '" class="rh-val" style="stroke-dasharray:' + CIRC.toFixed(1) + ';stroke-dashoffset:' + CIRC.toFixed(1) + '" data-off="' + (CIRC * (1 - frac)).toFixed(1) + '"/></svg><div class="rh-in"><span>уровень</span><b>' + L_.l + '</b></div></div>' +
     '<div class="rh-t"><b>' + titleOf(L_.l) + '</b><span class="rh-next">до ' + (L_.l + 1) + '-го ещё ' + (L_.need - L_.cur) + ' XP</span>' +
     '<span class="rh-ch' + (ch ? "" : " off") + '">' + (ch ? ch + " " + plural(ch, "цикл", "цикла", "циклов") + " подряд · +" + chPct + "%" : sched() ? "серия с первого полного цикла" : "задай график для серии") + '</span>' +
@@ -4947,6 +4959,7 @@ function renderRpgProfile() {
   box.querySelectorAll(".rf-chip").forEach(b => b.onclick = () => pick(b.dataset.g));
   box.querySelectorAll(".rb-b").forEach(b => b.onclick = () => { const x = bd[+b.dataset.i]; sxToast((x[6] ? "Получен: " : "") + x[0] + " " + x[1].toLowerCase() + (x[6] ? "" : ". " + x[5] + " Сейчас " + fmtQ(x[2]) + " из " + fmtQ(x[3]) + ".")); });
   renderQCfg();
+  const io = $("rp-intro-ok"); if (io) io.onclick = () => { S.rpgIntro = 1; save(); const c = box.querySelector(".rp-intro"); if (c) c.remove(); };
   // кольцо заливается после показа; босс вздрагивает, если с прошлого взгляда получил урон
   const ring = box.querySelector(".rh-val");
   requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.strokeDashoffset = ring.dataset.off; }));
@@ -6437,7 +6450,7 @@ function startTravel() {
 }
 
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null, rpgIntro: S.rpgIntro ? 1 : 0 });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -6481,6 +6494,7 @@ function applyBackup(o) {
     if (o.q && typeof o.q === "object") S.q = o.q;
     if (o.qOff !== undefined) S.qOff = !!o.qOff;
     if (o.qCfg && typeof o.qCfg === "object") S.qCfg = o.qCfg;
+    if (o.rpgIntro) S.rpgIntro = 1;
     canonAll();
     if (!save()) { try { localStorage.removeItem(BK_PREV); } catch (e) {} save(); } // снимок не влез — важнее сохранить восстановленное
     applyLook();

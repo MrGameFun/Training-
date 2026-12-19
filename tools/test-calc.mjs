@@ -173,6 +173,18 @@ const qc = await ev(() => {
 ok(qc[0] && qc[1] && qc[2] && qc[3], "прокачка: свои задания и цели, прошлые дни не меняются", qc);
 const pay = await ev(() => { const p = frPayload(); return [!!p.rpg, p.rpg && p.rpg.l >= 1, p.rpg && p.rpg.xp >= 0]; });
 ok(pay[0] && pay[1] && pay[2], "прокачка: уровень уходит друзьям вместе с тренировками", pay);
+const intro = await ev(() => {
+  const keep = S.rpgIntro; delete S.rpgIntro;
+  pfOpen("rpg");
+  const box = document.getElementById("rpg-body"), shown = !!box.querySelector(".rp-intro");
+  document.getElementById("rp-intro-ok").click();
+  const gone = !box.querySelector(".rp-intro");
+  pfOpen(""); pfOpen("rpg");
+  const again = !!document.getElementById("rpg-body").querySelector(".rp-intro");
+  pfOpen(""); S.rpgIntro = keep || 1; save();
+  return [shown, gone, !again];
+});
+ok(intro[0] && intro[1] && intro[2], "прокачка: объяснение при первом входе, после «Понятно» больше не показывается", intro);
 const cap = await ev(() => { const keep = S.h; S.h = [{ id: "f1", n: "Т", t: new Date().toISOString(), e: [["Жим штанги лёжа", Array.from({ length: 30 }, () => ["40", "10", true])]] }]; const w = [...rpgCalc().works.values()][0]; S.h = keep; return [w.setXp, w.base]; });
 ok(cap[0] === 200 && cap[1] === 100, "прокачка: подходы на грудь сверх 20 в неделю XP не дают", cap);
 const bal = await ev(() => {
