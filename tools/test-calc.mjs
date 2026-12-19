@@ -377,6 +377,19 @@ const hd = await ev(() => {
   return [r[0].t === "впервые", r[1].t === "+2,5 кг" && r[1].c === "up", r[2].t === "+2 повт", r[3].t === "+10 сек", r[4].c === "same" && r[4].t === "=", chip, r.map(x => x && x.t).join("|")];
 });
 ok(hd.slice(0, 6).every(Boolean), "история: изменение к прошлому разу у каждого упражнения", hd);
+const hr = await ev(() => {
+  // history row: a small figure with the worked muscles and a bar of done sets
+  const hh = S.h;
+  S.h = S.h.concat([{ id: W[0].id, n: "Тест строки", t: new Date().toISOString(), e: [["Присед со штангой", [["60", "5", true], ["60", "5", false]]], ["Жим штанги лёжа", [["", "", false]]]] }]);
+  showView("progress"); renderProgress();
+  const row = document.querySelector("#history-list .h-item summary");
+  const fig = row && row.querySelector(".h-fig svg"), bar = row && row.querySelector(".h-bar i");
+  const lit = Object.keys(histFills(S.h[S.h.length - 1])).length, none = Object.keys(histFills({ e: [["Жим штанги лёжа", [["", "", false]]]] })).length;
+  const w = bar ? bar.style.width : "";
+  S.h = hh; renderProgress(); showView("home");
+  return [!!fig, w === "33%", lit > 0, none === 0, w];
+});
+ok(hr.slice(0, 4).every(Boolean), "история: в строке фигурка с мышцами и полоска подходов", hr);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

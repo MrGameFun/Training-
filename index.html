@@ -980,6 +980,15 @@ body.resting #view-active{padding-bottom:96px}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .h-item .pl-skip{color:var(--mute)}
+.h-item summary{gap:10px}
+.h-fig{flex:none;display:grid;place-items:center;width:44px}
+.h-fig svg{width:44px;height:auto;display:block}
+.h-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.h-name{overflow:hidden;text-overflow:ellipsis}
+.h-bar{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.h-bar i{display:block;height:100%;background:var(--acc-fg);border-radius:inherit}
+.h-cnt{flex:none;color:var(--mute);font-size:13px;white-space:nowrap}
+:root[data-style^="board"] .h-bar{border-radius:1px}
 .pl-d{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;vertical-align:1px;background:var(--line);color:var(--mute)}
 .pl-d.up{background:var(--acc-soft);color:var(--acc-fg)}
 .pl-d.down{color:#DC2626}
@@ -5802,6 +5811,19 @@ function progFills(w) {
   Object.keys(acc).forEach(r => { f[r] = ["var(--acc-fg)", +(0.25 + 0.75 * acc[r] / mx).toFixed(2)]; });
   return f;
 }
+// the muscles a finished workout worked: done sets only, primary regions count fully, secondary by half
+function histFills(h) {
+  const acc = {};
+  h.e.forEach(x => {
+    const n = x[1].filter(t => t[2]).length; if (!n) return;
+    const rg = exRegions(x[0]);
+    rg.p.forEach(r => { acc[r] = (acc[r] || 0) + n; });
+    rg.s.forEach(r => { acc[r] = (acc[r] || 0) + n * 0.5; });
+  });
+  const mx = Math.max(0, ...Object.values(acc)), f = {};
+  Object.keys(acc).forEach(r => { f[r] = ["var(--acc-fg)", +(0.25 + 0.75 * acc[r] / mx).toFixed(2)]; });
+  return f;
+}
 function groupFills(g) {
   const f = {};
   (GROUP_REGIONS[g] || []).forEach(r => { f[r] = ["var(--acc-fg)", 1]; });
@@ -6331,8 +6353,9 @@ function renderProgress() {
       det.className = "h-item";
       det.innerHTML = `
         <summary>
-          <span>${d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${homeEsc(h.n)}</span>
-          <span style="color:var(--mute);font-size:13px">${dn}/${tot}${prOf(h) ? " " + ICON.trophy + prOf(h) : ""}</span>
+          <span class="h-fig" aria-hidden="true">${bodySVG("fb", histFills(h), 38)}</span>
+          <span class="h-main"><span class="h-name">${d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${homeEsc(h.n)}</span><span class="h-bar" title="${dn} из ${tot} подходов"><i style="width:${tot ? Math.round(dn / tot * 100) : 0}%"></i></span></span>
+          <span class="h-cnt">${dn}/${tot}${prOf(h) ? " " + ICON.trophy + prOf(h) : ""}</span>
         </summary>
       `;
       h.e.forEach(x => {
