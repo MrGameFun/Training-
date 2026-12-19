@@ -851,6 +851,7 @@ body.resting #view-active{padding-bottom:96px}
 .am-menu{position:absolute;right:0;top:50px;z-index:300;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:210px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
 .am-menu button{text-align:left;padding:12px 12px;border-radius:10px;font-size:15px;font-weight:600}
 .am-menu button:hover{background:var(--bg)}
+.am-menu .am-cancel{color:var(--oxide,#B23A2C)}
 .am-menu #btn-finish{color:var(--acc-fg)}
 .ex-btns{display:flex;gap:8px;flex-wrap:wrap}
 .ex-btns .btn-sm{display:inline-flex;align-items:center;gap:6px;min-height:36px}
@@ -2066,6 +2067,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
           <button type="button" id="btn-together" hidden>Тренироваться вместе</button>
           <button type="button" id="btn-edit-active">Править тренировку</button>
           <button type="button" id="btn-finish">Завершить и сохранить</button>
+          <button type="button" id="btn-cancel" class="am-cancel">Отменить тренировку</button>
         </div>
       </div>
     </div>
@@ -3851,7 +3853,7 @@ function renderWorkouts() {
       </div>
       <div class="arrow">›</div>
     `;
-    el.onclick = () => startWorkout(w.id);
+    el.onclick = () => planOpen(w);
     list.appendChild(el);
   });
   // catalog
@@ -3899,6 +3901,18 @@ function catOpen(w) {
   $("cat-close").onclick = () => { $("cat-sheet").hidden = true; };
   $("cat-tg").onclick = () => catToggle(w);
   if ($("cat-go")) $("cat-go").onclick = () => { $("cat-sheet").hidden = true; startWorkout(w.id); };
+}
+
+// plan card: what's inside, then start or edit; nothing starts until "Начать"
+function planOpen(w) {
+  const busy = Object.keys(S.s).some(k => k.startsWith(w.id + ":") && S.s[k] && S.s[k].d);
+  $("cat-body").innerHTML = '<div class="cat-top"><div>' + bodySVG("fb", progFills(w), 110, true) + '</div><div><div class="hc-sub">Мой план</div><div class="sx-h">' + homeEsc(w.n) + '</div><p class="hint">' + homeEsc(w.m || "") + '</p></div></div>' +
+    '<div class="sx-list">' + w.e.map((x, i) => '<div class="sx-m"><b>' + (i + 1) + '. ' + homeEsc(S.alt[w.id + ":" + i] || x[0]) + '</b><span>' + homeEsc(x[1].replace("×", " × ")) + '</span></div>').join("") + '</div>' +
+    '<div class="sx-acts"><button class="btn" id="pl-close" type="button">Закрыть</button><button class="btn" id="pl-edit" type="button">Править</button><button class="btn pri" id="pl-go" type="button">' + (busy ? "Продолжить" : "Начать") + '</button></div>';
+  $("cat-sheet").hidden = false;
+  $("pl-close").onclick = () => { $("cat-sheet").hidden = true; };
+  $("pl-go").onclick = () => { $("cat-sheet").hidden = true; startWorkout(w.id); };
+  $("pl-edit").onclick = () => { $("cat-sheet").hidden = true; startWorkout(w.id); ensurePlan(); EDIT = true; renderActive(); };
 }
 
 $("btn-add-workout").onclick = () => {
@@ -4459,6 +4473,26 @@ $("btn-finish").onclick = () => {
   const msg = dn < tot ? "Сделано " + dn + " из " + tot + " подходов. Остальные не попадут в историю. Завершить и сохранить?" : "Завершить тренировку и сохранить?";
   if (confirm(msg)) finishWorkout();
 };
+$("btn-cancel").onclick = () => {
+  $("am-menu").hidden = true;
+  const w = wk();
+  const dn = Object.keys(S.s).filter(k => k.startsWith(w.id + ":") && !/:w\d+$/.test(k) && S.s[k] && S.s[k].d).length;
+  if (!confirm(dn ? "Отменить тренировку? Отмеченные подходы (" + dn + ") не сохранятся в историю." : "Закрыть тренировку без сохранения?")) return;
+  cancelWorkout();
+};
+// leave the workout without saving: marks and the timer go, the plan and replacements stay
+function cancelWorkout() {
+  stopT(false);
+  const w = wk();
+  Object.keys(S.s).forEach(k => { if (k.startsWith(w.id + ":")) delete S.s[k]; });
+  if (S.ws) delete S.ws[w.id];
+  if (S.fl) Object.keys(S.fl).forEach(k => { if (k.startsWith(w.id + ":")) delete S.fl[k]; });
+  liveOff();
+  EDIT = false;
+  save();
+  showView("home");
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const m = $("am-menu"); if (m && !m.hidden) { m.hidden = true; $("btn-more").setAttribute("aria-expanded", "false"); } } });
 
 function finishWorkout() {
   stopT(false);

@@ -219,6 +219,19 @@ const wt1 = await ev(() => {
   return [a, !b, /упражнени[ея] |упражнений /.test(document.getElementById("lib-count").textContent)];
 });
 ok(wt1.every(Boolean), "вес: без записей блок в «Ещё» скрыт, с записями виден; «141 упражнение» без ошибки в падеже", wt1);
+const pc = await ev(() => {
+  // plan card: preview first, nothing starts; cancel drops marks and goes home
+  showView("workouts"); renderWorkouts();
+  const w = W[0], card = document.querySelector("#workouts-list .w-card"); card.click();
+  const sheet = !document.getElementById("cat-sheet").hidden, rows = document.querySelectorAll("#cat-body .sx-m").length, stayed = currentView === "workouts";
+  document.getElementById("pl-go").click();
+  const started = currentView === "active" && cur === w.id;
+  S.s[w.id + ":0:0"] = { w: "50", r: "5", d: true }; S.ws = S.ws || {}; S.ws[w.id] = Date.now();
+  const n0 = S.h.length; cancelWorkout();
+  const cleared = !Object.keys(S.s).some(k => k.startsWith(w.id + ":")) && !(S.ws && S.ws[w.id]);
+  return [sheet, rows === w.e.length, stayed, started, cleared, S.h.length === n0, currentView === "home", !document.getElementById("btn-cancel").hidden];
+});
+ok(pc.every(Boolean), "план: карточка показывает состав и ничего не запускает, «Отменить» убирает отметки без записи в историю", pc);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
