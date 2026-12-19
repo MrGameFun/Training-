@@ -336,6 +336,20 @@ const hs = await ev(() => {
   return [!/\?×\?/.test(txt), /не делал/.test(txt), /50×5/.test(txt.replace(/\s/g, "")) || /50 × 5/.test(txt)];
 });
 ok(hs[0] && hs[1], "история: без «?×?», пропущенное упражнение — «не делал»", hs);
+const qw = await ev(() => {
+  // quest week in the profile: today's cell is not dressed as the home hero card; an empty bar draws no fill
+  const qq = S.q, key = ymd(new Date());
+  S.q = Object.assign({}, S.q || {}); delete S.q[key];
+  renderRpgProfile();
+  const cell = document.querySelector(".rp-wk .rw-d.now");
+  const st = cell ? getComputedStyle(cell) : null;
+  const plain = !!st && st.paddingTop === "0px" && st.marginBottom === "0px";
+  const box = document.createElement("div"); box.innerHTML = xpBar(0, 100) + xpBar(30, 100);
+  const bars = box.querySelectorAll(".rpg-bar");
+  S.q = qq; renderRpgProfile();
+  return [!!cell, plain, !cell || !cell.classList.contains("today"), !bars[0].querySelector("i"), !!bars[1].querySelector("i")];
+});
+ok(qw.every(Boolean), "прокачка: клетка сегодняшнего дня без стиля главной, пустая полоска без заливки", qw);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
