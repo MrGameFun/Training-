@@ -146,6 +146,13 @@ const live = await ev(() => {
   return r;
 });
 ok(live[0] && live[1] && live[2] && live[3] && live[4] === 6 && live[5] === 7 && live[6], "прокачка: персонаж по нажатию на мышцу и чип, 6 значков, неделя из 7 дней, кольцо уровня", live);
+const lvup = await ev(() => {
+  rpgLevelUp({ l: 6, cur: 0, need: 4700 });
+  const ov = document.querySelector(".rpg-lvup"), txt = ov ? ov.textContent : "";
+  if (ov) ov.querySelector(".lu-ok").click();
+  return [!!ov, /Новый уровень/.test(txt) && /6/.test(txt), !document.querySelector(".rpg-lvup")];
+});
+ok(lvup[0] && lvup[1] && lvup[2], "прокачка: экран нового уровня открывается и закрывается кнопкой", lvup);
 const cap = await ev(() => { const keep = S.h; S.h = [{ id: "f1", n: "Т", t: new Date().toISOString(), e: [["Жим штанги лёжа", Array.from({ length: 30 }, () => ["40", "10", true])]] }]; const w = [...rpgCalc().works.values()][0]; S.h = keep; return [w.setXp, w.base]; });
 ok(cap[0] === 200 && cap[1] === 100, "прокачка: подходы на грудь сверх 20 в неделю XP не дают", cap);
 const bal = await ev(() => {

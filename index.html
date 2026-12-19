@@ -1844,7 +1844,27 @@ body.tg .fr-back:not(.lv-back){display:none}
 .rb-hex{width:58px;height:64px;display:grid;place-items:center;margin-bottom:6px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);color:var(--mute);font-weight:800;font-size:18px}
 .rb-hex svg{width:20px;height:20px}
 .rb-b.got{color:var(--ink)}
-.rb-b.got .rb-hex{background:var(--acc-fg);color:#fff}
+.rb-b.got .rb-hex{background:var(--acc-fg);color:var(--bg)}
+.rp-boss2.dk .rb-sil{fill:#4E4C45;stroke:#77736A;stroke-width:1.2}
+.rp-boss2.dk.won .rb-sil{opacity:.5}
+.rpg-lvup{position:fixed;inset:0;z-index:350;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.55);animation:luBg .25s ease-out}
+.lu-card{width:100%;max-width:320px;background:var(--card);color:var(--ink);border-radius:18px;padding:24px 20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:luIn .45s cubic-bezier(.2,.9,.3,1.3)}
+.lu-l{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.lu-ring{position:relative;width:150px;height:150px;margin:14px auto 10px}
+.lu-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.lu-ring .rh-val{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1) .15s}
+.lu-ring .rh-in b{font-size:58px}
+.lu-t{font-size:22px;font-weight:800}
+.lu-s{font-size:14px;color:var(--mute);margin-top:4px}
+.lu-ok{margin-top:18px;width:100%;min-height:48px;border-radius:12px;background:var(--acc);color:var(--on,#fff);font-weight:700;font-size:16px}
+@keyframes luBg{from{opacity:0}}
+@keyframes luIn{from{opacity:0;transform:scale(.85) translateY(20px)}}
+.dn-xp .rpg-bar i{transition:width 1s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.rpg-lvup,.lu-card{animation:none}.lu-ring .rh-val,.dn-xp .rpg-bar i{transition:none}}
+:root[data-style^="board"] .lu-card{border:2.5px solid var(--ink);border-radius:4px;box-shadow:4px 4px 0 var(--ink)}
+:root[data-style^="board"] .lu-t,:root[data-style^="board"] .lu-ring .rh-in b,:root[data-style^="board"] .lu-ok{font-family:var(--st);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+:root[data-style^="board"] .lu-s{font-family:var(--hw);font-size:19px}
+:root[data-style^="board"] .lu-ok{border-radius:3px}
 @media (prefers-reduced-motion:reduce){.rh-val{transition:none}.rf-m.lag,.rb-fig.hit,.rb-pop{animation:none}.rb-pop{opacity:1}}
 :root[data-style^="board"] .rh-in b,:root[data-style^="board"] .rh-t>b,:root[data-style^="board"] .rd-top b,:root[data-style^="board"] .rf-chip,:root[data-style^="board"] .rb-b b,:root[data-style^="board"] .rh-ch,:root[data-style^="board"] .rw-n,:root[data-style^="board"] .rw-c,:root[data-style^="board"] .rb-hex,:root[data-style^="board"] .rd-top em,:root[data-style^="board"] .rb-info .rb-hp{font-family:var(--st)}
 :root[data-style^="board"] .rh-t>b,:root[data-style^="board"] .rd-top b,:root[data-style^="board"] .rb-b b{text-transform:uppercase;letter-spacing:.03em;font-weight:600}
@@ -4648,6 +4668,24 @@ function qToggle(id) {
 }
 const xpBar = (cur, need, cls) => '<div class="rpg-bar' + (cls ? " " + cls : "") + '"><i style="width:' + Math.max(0, Math.min(100, cur / need * 100)).toFixed(1) + '%"></i></div>';
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function rpgLevelUp(L) {
+  const old = document.querySelector(".rpg-lvup"); if (old) old.remove();
+  const RR = 44, C = 2 * Math.PI * RR, ttl = titleOf(L.l), newTitle = L.l > 1 && titleOf(L.l - 1) !== ttl;
+  const ov = document.createElement("div");
+  ov.className = "rpg-lvup"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Новый уровень " + L.l);
+  ov.innerHTML = '<div class="lu-card"><div class="lu-l">Новый уровень</div><div class="lu-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + RR + '" class="rh-trk"/><circle cx="50" cy="50" r="' + RR + '" class="rh-val" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + C.toFixed(1) + '"/></svg><div class="rh-in"><span>уровень</span><b>' + L.l + '</b></div></div>' +
+    '<div class="lu-t">' + ttl + '</div><div class="lu-s">' + (newTitle ? "Новое звание! " : "") + 'До ' + (L.l + 1) + '-го уровня ' + L.need + ' XP</div><button type="button" class="lu-ok">Дальше</button></div>';
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector(".lu-ok").onclick = close;
+  document.addEventListener("keydown", onKey);
+  ov.querySelector(".lu-ok").focus();
+  const ring = ov.querySelector(".rh-val");
+  requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.strokeDashoffset = "0"; }));
+  confetti(); buzz && buzz("record");
+}
 function renderRpgHome() {
   const card = $("rpg-q"), bs = $("rpg-boss");
   if (!card || !bs) return;
@@ -4655,7 +4693,7 @@ function renderRpgHome() {
   card.hidden = !on; bs.hidden = !on;
   if (!on) return;
   const R_ = rpgCalc(), q = qDay(new Date()), L_ = R_.lvl;
-  if (S.rpgLv && L_.l > S.rpgLv) { sxToast("Новый уровень: " + L_.l + "! " + titleOf(L_.l)); confetti(); }
+  if (S.rpgLv && L_.l > S.rpgLv) rpgLevelUp(L_);
   if (S.rpgLv !== L_.l) { S.rpgLv = L_.l; save(); }
   // в день зала задания под тренировкой, в остальные дни над ней
   const tb = $("today-block");
@@ -4686,18 +4724,31 @@ function renderRpgDone(entry) {
   el.hidden = !x;
   if (!x) return;
   const gained = x.xp + (x.kill ? RPG.boss : 0), L1 = R_.lvl, L0 = lvlOf(R_.total - gained);
-  if (L1.l > L0.l) { S.rpgLv = L1.l; save(); }
+  const up = L1.l > L0.l;
+  if (up) { S.rpgLv = L1.l; save(); }
   const rows = [["Выход в зал", x.base], ["Рабочие подходы · " + Math.round(x.setXp / RPG.set) + " × " + RPG.set, x.setXp]];
   if (x.prs) rows.push([plural(x.prs, "Рекорд", "Рекорда", "Рекордов") + " · " + x.prs + " × " + RPG.pr, x.pr]);
   if (x.mult > 1) rows.push(["Серия циклов · ×" + String(Math.round(x.mult * 10) / 10).replace(".", ","), x.xp - x.base - x.setXp - x.pr]);
   if (x.kill) rows.push(["Босс недели побеждён", RPG.boss]);
   const gs = MG.filter(([g]) => x.gg[g]).map(([g]) => '<span class="rx-g">' + g + ' +' + x.gg[g] + '</span>').join("");
   const w = R_.week, hp = bossHp(w);
-  el.innerHTML = '<div class="rx-top"><b>+' + gained + ' XP</b>' + (L1.l > L0.l ? '<span class="rx-up">Новый уровень: ' + L1.l + '!</span>' : '<span>уровень ' + L1.l + ' · ' + L1.cur + ' / ' + L1.need + '</span>') + '</div>' +
+  el.innerHTML = '<div class="rx-top"><b id="rx-n">+' + gained + ' XP</b>' + (up ? '<span class="rx-up">Новый уровень: ' + L1.l + '!</span>' : '<span>уровень ' + L1.l + ' · ' + L1.cur + ' / ' + L1.need + '</span>') + '</div>' +
     xpBar(L1.cur, L1.need) +
     '<div class="rx-rows">' + rows.map(r => '<div><span>' + r[0] + '</span><b>+' + r[1] + '</b></div>').join("") + '</div>' +
     (x.boss || x.kill ? '<div class="rx-boss">' + bossName(w.wk) + ': ' + (x.kill ? "побеждён" : "−" + x.boss + " HP, осталось " + hp + " из " + BOSS_HP()) + '</div>' : "") +
     (gs ? '<div class="rx-gs">' + gs + '</div>' : "");
+  // XP набегает счётчиком, полоска уровня дозаполняется с прежнего места
+  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bar = el.querySelector(".rpg-bar i"), n = $("rx-n");
+  if (!still && bar && n) {
+    const to = bar.style.width, from = up ? 0 : Math.max(0, (L1.cur - gained) / L1.need * 100);
+    bar.style.transition = "none"; bar.style.width = from.toFixed(1) + "%";
+    const t0 = performance.now(), dur = 900;
+    const tick = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); n.textContent = "+" + Math.round(gained * e) + " XP"; if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = ""; bar.style.width = to; }));
+  }
+  if (up) setTimeout(() => { if (currentView === "done") rpgLevelUp(L1); }, 1100);
 }
 const RPG_PART = { f: { pec: "Грудь", oblique: "Пресс", abs: "Пресс", bicep: "Руки", tricep: "Руки", trap: "Спина", delt: "Плечи", glute: "Ноги", quad: "Ноги", calf: "Ноги", forearm: "Руки" }, b: { trap: "Спина", rdelt: "Плечи", lat: "Спина", tricep: "Руки", lowback: "Спина", forearm: "Руки", glute: "Ноги", adduct: "Ноги", ham: "Ноги", calf: "Ноги", mid: "Спина" } };
 // ступени цвета по уровню группы: каждая заметно темнее предыдущей
@@ -4762,6 +4813,7 @@ function renderRpgProfile() {
   }
   const rl = Math.floor(R_.rec / RPG.rec) + 1, rc = R_.rec % RPG.rec;
   const bd = rpgBadges(R_), got = bd.filter(b => b[2]).length;
+  const dark = /dark/.test(getComputedStyle(document.documentElement).colorScheme || "");
   const seen = S.rpgBoss && +S.rpgBoss.wk === +w.wk ? S.rpgBoss.hp : null, hit = seen !== null && hp < seen ? seen - hp : 0;
   box.innerHTML =
     '<div class="card rp-hero"><div class="rh-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + RR + '" class="rh-trk"/><circle cx="50" cy="50" r="' + RR + '" class="rh-val" style="stroke-dasharray:' + CIRC.toFixed(1) + ';stroke-dashoffset:' + CIRC.toFixed(1) + '" data-off="' + (CIRC * (1 - frac)).toFixed(1) + '"/></svg><div class="rh-in"><span>уровень</span><b>' + L_.l + '</b></div></div>' +
@@ -4772,7 +4824,7 @@ function renderRpgProfile() {
     '<div class="card rp-fig"><div class="rf-wrap">' + rpgFigure(lv, lag, RPG_SEL) + '</div><div class="rf-det" id="rf-det"></div>' +
     '<div class="rf-chips">' + MG.map(([g]) => '<button type="button" class="rf-chip' + (g === RPG_SEL ? " on" : "") + (lag[g] ? " lag" : "") + '" data-g="' + g + '" aria-pressed="' + (g === RPG_SEL) + '"><i style="opacity:' + rpgOp(lv[g]) + '"></i>' + g + ' <b>' + lv[g] + '</b></button>').join("") + '</div></div>' +
     '<div class="sec-head"><h2 class="sec-title">Босс недели</h2><span class="sec-right">пн–вс</span></div>' +
-    '<div class="card rp-boss2' + (w.kill ? " won" : "") + '"><div class="rb-fig">' + BOSS_SVG + (hit ? '<b class="rb-pop">−' + Math.round(hit) + '</b>' : "") + '</div><div class="rb-info"><div class="hc-title">' + bossName(w.wk) + '</div>' +
+    '<div class="card rp-boss2' + (w.kill ? " won" : "") + (dark ? " dk" : "") + '"><div class="rb-fig">' + BOSS_SVG + (hit ? '<b class="rb-pop">−' + Math.round(hit) + '</b>' : "") + '</div><div class="rb-info"><div class="hc-title">' + bossName(w.wk) + '</div>' +
     '<b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : Math.ceil(hp) + " / " + max + " HP") + '</b>' +
     '<div class="rp-hp">' + MG.map(([g]) => { const lo = WEEK_T[g][0], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g.slice(0, 3).toLowerCase() + '</span></div>'; }).join("") + '</div>' +
     '<p>' + (w.kill ? "Награда +" + RPG.boss + " XP получена. Новый босс в понедельник." : (left.length ? "Добить: " + left.map(x => x[0].toLowerCase() + " " + Math.ceil(x[1])).join(", ") + ". " : "") + "Рекорд в базе снимает ещё " + RPG.crit + " HP.") + '</p></div></div>' +
