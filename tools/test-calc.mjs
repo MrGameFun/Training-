@@ -281,6 +281,21 @@ const xd = await ev(() => {
   return [before.kind !== "gym" || !!dayInfo(d), after.kind === "gym", after.ids[0] === "tr" && after.ids.includes("sl"), marked.closed === after.closed, fresh.kind === "gym" && fresh.ids.includes("tr"), after.ids.join(",")];
 });
 ok(xd.slice(1, 5).every(Boolean), "задания: тренировка в день смены или выходной делает его днём зала, отметки остаются", xd);
+const xn = await ev(() => {
+  // no snapshot on a day off: marks from the rest set still count after a workout, the day stays closed
+  const hs = S.sched, hq = S.q, hh = S.h, hc = S.qCfg;
+  S.sched = { mode: "week", gym: [0] }; S.qCfg = null; S.q = Object.assign({}, S.q || {}); S.h = S.h.slice();
+  const d = new Date(); d.setDate(d.getDate() - 400);
+  while (!dayInfo(d) || dayInfo(d).kind !== "rest") d.setDate(d.getDate() + 1);
+  const key = ymd(d);
+  S.q[key] = { st: true, mo: true, sl: true };
+  const before = qDay(d);
+  S.h.push({ id: W[0].id, t: d.toISOString(), e: [["Присед со штангой", [["50", "5", true]]]] });
+  const after = qDay(d);
+  S.sched = hs; S.q = hq; S.h = hh; S.qCfg = hc;
+  return [before.closed, after.kind === "gym", after.closed, after.xp >= before.xp, after.ids.join(","), before.xp, after.xp];
+});
+ok(xn.slice(0, 4).every(Boolean), "задания: без снимка отметки выходного остаются после тренировки, закрытый день не раскрывается", xn);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

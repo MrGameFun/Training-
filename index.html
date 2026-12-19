@@ -4670,6 +4670,12 @@ function qDay(date) {
   if (m._s > 0) { const snap = Q_IDS.filter(id => m._s & Q_BIT(id)); if (snap.length) { ids = snap; need = Math.max(1, Math.min(snap.length, m._n || snap.length)); } }
   // tasks were marked before the workout: keep them and add the workout, so a closed day stays closed
   if (tr && !ids.includes("tr")) ids = ["tr"].concat(ids);
+  else if (tr && !(m._s > 0) && di && di.kind !== "gym" && Q_SET[di.kind]) {
+    // no snapshot: marks from the shift or rest set still count, and a day closed before stays closed
+    const [oids, oneed] = qSet(di.kind, key), marked = oids.filter(id => id === "wa" ? (m.wa || 0) > 0 : !!m[id]);
+    marked.forEach(id => { if (!ids.includes(id)) ids = ids.concat(id); });
+    need = Math.min(need, oneed + 1);
+  }
   const wm = m._w || waMax();
   const done = id => id === "tr" ? trainedOn(key) : id === "wa" ? (m.wa || 0) >= wm : !!m[id];
   const n = ids.filter(done).length;
