@@ -266,6 +266,21 @@ const gh = await ev(() => {
   return r;
 });
 ok(gh.every(Boolean), "главная в день зала: тренировка первой, задания под ней, цикл и «Ещё» свёрнуты", gh);
+const xd = await ev(() => {
+  // a workout on a shift day or a day off: the day counts as a gym day, tasks marked before it stay
+  const d = new Date(); d.setDate(d.getDate() - 400);
+  const key = ymd(d), hq = S.q, hh = S.h;
+  S.q = Object.assign({}, S.q || {}); S.h = S.h.slice();
+  const before = qDay(d);
+  S.q[key] = { sl: true, pr: true, _s: Q_BIT("sl") | Q_BIT("pr") | Q_BIT("wa"), _n: 2 };
+  const marked = qDay(d);
+  S.h.push({ id: W[0].id, t: d.toISOString(), e: [["Присед со штангой", [["50", "5", true]]]] });
+  const after = qDay(d);
+  delete S.q[key]; const fresh = qDay(d);
+  S.q = hq; S.h = hh;
+  return [before.kind !== "gym" || !!dayInfo(d), after.kind === "gym", after.ids[0] === "tr" && after.ids.includes("sl"), marked.closed === after.closed, fresh.kind === "gym" && fresh.ids.includes("tr"), after.ids.join(",")];
+});
+ok(xd.slice(1, 5).every(Boolean), "задания: тренировка в день смены или выходной делает его днём зала, отметки остаются", xd);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

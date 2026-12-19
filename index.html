@@ -4661,12 +4661,15 @@ const weekOf = d => { const x = dayOnly(new Date(d)); x.setDate(x.getDate() - (x
 const bossName = wk => BOSS_NAMES[Math.abs(Math.round(+wk / (7 * 864e5))) % BOSS_NAMES.length];
 const trainedOn = key => S.h.some(h => ymd(h.t) === key && h.e.some(x => x[1].some(t => t[2])));
 function qDay(date) {
-  const key = ymd(date), di = dayInfo(date);
-  const kind = di ? (Q_SET[di.kind] ? di.kind : "rest") : (trainedOn(key) ? "gym" : "rest");
+  const key = ymd(date), di = dayInfo(date), tr = trainedOn(key);
+  // a workout on a shift day or a day off makes it a gym day
+  const kind = tr ? "gym" : di ? (Q_SET[di.kind] ? di.kind : "rest") : "rest";
   const m = (S.q && S.q[key]) || {};
   // набор заданий дня запоминается при первой отметке, поэтому смена настроек не переписывает прошлые дни
   let [ids, need] = qSet(kind, key);
   if (m._s > 0) { const snap = Q_IDS.filter(id => m._s & Q_BIT(id)); if (snap.length) { ids = snap; need = Math.max(1, Math.min(snap.length, m._n || snap.length)); } }
+  // tasks were marked before the workout: keep them and add the workout, so a closed day stays closed
+  if (tr && !ids.includes("tr")) ids = ["tr"].concat(ids);
   const wm = m._w || waMax();
   const done = id => id === "tr" ? trainedOn(key) : id === "wa" ? (m.wa || 0) >= wm : !!m[id];
   const n = ids.filter(done).length;
