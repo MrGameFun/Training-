@@ -4050,7 +4050,7 @@ function renderActive() {
       (!adj && q && q.why ? '<span class="why">' + homeEsc(q.why) + '</span>' : '') +
       (light ? '<span class="why warn">Подход вышел тяжёлым — следующий можно облегчить до ' + fmtKg(light) + ' кг</span>' : '') +
       (stall && !q.cap ? '<span class="why warn">Вес стоит на месте 3 тренировки. <button class="link" id="eg-deload" type="button">Сделать разгрузку</button></span>' : '') +
-      (!adj && q && q.kind === "up" && q.from ? '<span class="mute"><button class="link" id="eg-cap" type="button">' + (/гантел|Молотки|Гоблет/i.test(nm) ? "Тяжелее " + fmtKg(q.from) + " кг гантелей нет?" : fmtKg(q.from) + " кг — максимум тренажёра?") + '</button></span>' : '') +
+      (!adj && q && q.kind === "up" && q.from && !isBarbell(nm) ? '<span class="mute"><button class="link" id="eg-cap" type="button">' + (/гантел|Молотки|Гоблет/i.test(nm) ? "Тяжелее " + fmtKg(q.from) + " кг гантелей нет?" : fmtKg(q.from) + " кг — максимум тренажёра?") + '</button></span>' : '') +
       (!adj && q && q.cap ? '<span class="mute">' + (/гантел|Молотки|Гоблет/i.test(nm) ? "Самые тяжёлые гантели " : "Максимум тренажёра ") + fmtKg(S.cap[nm]) + ' кг · <button class="link" id="eg-uncap" type="button">убрать</button></span>' : '');
     if ($("eg-cap")) $("eg-cap").onclick = () => { S.cap = S.cap || {}; S.cap[nm] = q.from; save(); renderActive(); };
     if ($("eg-uncap")) $("eg-uncap").onclick = () => { delete S.cap[nm]; save(); renderActive(); };
@@ -6593,12 +6593,15 @@ function applyBackup(o) {
 }
 function bkPrevRead() { try { const o = JSON.parse(localStorage.getItem(BK_PREV) || "null"); return o && o.s && Array.isArray(o.s.h) && Date.now() - o.t < 14 * 864e5 ? o : null; } catch (e) { return null; } }
 function bkPrevNote() {
-  const o = bkPrevRead(), box = $("bk-prev"); if (!box) return;
+  // nothing worth going back to: an empty history would only wipe the current one
+  const o0 = bkPrevRead(), o = o0 && o0.s.h.length ? o0 : null, box = $("bk-prev"); if (!box) return;
   box.hidden = !o;
   if (o) $("bk-prev-t").textContent = "Перед восстановлением " + new Date(o.t).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + " сохранились прежние данные: " + o.s.h.length + " " + plural(o.s.h.length, "тренировка", "тренировки", "тренировок") + ".";
 }
 $("bk-prev-go").onclick = () => {
-  const o = bkPrevRead(); if (!o || !confirm("Вернуть данные, которые были до восстановления? Текущие заменятся ими.")) return;
+  const o = bkPrevRead(); if (!o || !o.s.h.length) return;
+  const pt = n => n + " " + plural(n, "тренировка", "тренировки", "тренировок");
+  if (!confirm("Вернуть данные, которые были до восстановления? Сейчас " + pt(S.h.length) + ", станет " + pt(o.s.h.length) + ".")) return;
   Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o.s);
   W = Array.isArray(S.plan) && S.plan.length ? S.plan : DEF;
   try { localStorage.removeItem(BK_PREV); } catch (e) {}

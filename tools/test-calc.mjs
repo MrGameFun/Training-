@@ -315,6 +315,17 @@ const lg = await ev(() => {
   return [heads.join(",") === LIB_GROUPS.slice(1).join(","), ok, cards === LIB.length, one, heads.join(",")];
 });
 ok(lg.slice(0, 4).every(Boolean), "справочник: заголовки групп, каждое упражнение в своей группе, базовые первыми", lg);
+const bc = await ev(() => {
+  // rollback after restore: hidden when the saved data has no workouts; the cap hint is not offered on a barbell
+  const key = BK_PREV, had = localStorage.getItem(key);
+  localStorage.setItem(key, JSON.stringify({ t: Date.now(), s: { h: [] } })); bkPrevNote();
+  const hiddenEmpty = document.getElementById("bk-prev").hidden;
+  localStorage.setItem(key, JSON.stringify({ t: Date.now(), s: { h: [{ t: new Date().toISOString(), e: [] }] } })); bkPrevNote();
+  const shownFull = !document.getElementById("bk-prev").hidden;
+  if (had === null) localStorage.removeItem(key); else localStorage.setItem(key, had); bkPrevNote();
+  return [hiddenEmpty, shownFull, isBarbell("Присед со штангой"), !isBarbell("Жим в тренажёре на плечи")];
+});
+ok(bc.every(Boolean), "копия: откат к пустым данным спрятан; подсказка про максимум тренажёра не для штанги", bc);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
