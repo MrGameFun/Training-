@@ -3244,7 +3244,7 @@ function renderRecovery() {
   box.hidden = !S.h.length;
   if (!S.h.length) return;
   const d = recoveryData();
-  const hrs = h => h >= 36 ? "~" + Math.round(h / 24) + " дн" : "~" + Math.max(6, Math.round(h / 6) * 6) + " ч";
+  const hrs = recHrs;
   box.innerHTML = '<div class="hc-sub" style="margin-top:0">Жёлтые мышцы ещё восстанавливаются, зелёные готовы к нагрузке.</div>' +
     '<div class="rm"><div class="rm-body">' + bodySVG("fb", d.fills, 140, true) + '</div><div class="rm-info">' +
     '<div class="rm-line"><b>Готовы</b>' + (d.ready.length ? d.ready.join(", ") : "пока нет, все группы ещё отдыхают") + '</div>' +
@@ -4833,6 +4833,16 @@ function rpgCalc(now = Date.now()) {
 }
 const BOSS_HP = () => MG.reduce((a, [g]) => a + WEEK_T[g][0], 0);
 const bossHp = w => Math.max(0, BOSS_HP() - MG.reduce((a, [g]) => a + (w.dmg[g] || 0), 0));
+// что осталось добить боссу, с учётом карты восстановления: добивать зовём только готовые группы,
+// уставшие показываем отдельно — пусть восстановятся (до 6 ч до готовности не считаем, как в подсказке замены)
+function bossLeft(w) {
+  const rm = new Map(recoveryData().rest), go = [], wait = [];
+  MG.forEach(([g]) => { const n = Math.ceil(WEEK_T[g][0] - (w.dmg[g] || 0)); if (n <= 0) return; const h = rm.get(g) || 0; if (h > 6) wait.push([g, n, h]); else go.push([g, n]); });
+  go.sort((a, b) => a[1] - b[1]); wait.sort((a, b) => a[2] - b[2]);
+  return { go, wait };
+}
+const recHrs = h => h >= 36 ? "~" + Math.round(h / 24) + " дн" : "~" + Math.max(6, Math.round(h / 6) * 6) + " ч";
+const restTxt = wait => wait.map(x => x[0].toLowerCase() + " " + recHrs(x[2])).join(", ");
 function chainNowOf(an, len, needOf, closed, di0) {
   // серия на сегодня: текущий цикл, если уже закрыт, и закрытые до него подряд
   let c = closed[di0.k] ? 1 : 0;
@@ -4901,8 +4911,9 @@ function renderRpgHome() {
   const w = R_.week, hp = bossHp(w), max = BOSS_HP();
   bs.innerHTML = '<div class="rb-top"><div><div class="rb-l">Босс недели</div><div class="hc-title">' + bossName(w.wk) + '</div></div><b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : "осталось " + Math.ceil(hp) + " из " + max + " HP") + '</b></div>' +
     '<div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : hp / max * 100).toFixed(1) + '%"></i></div>' +
-    (w.kill ? "" : (() => { const lf = MG.map(([g]) => [g, Math.ceil(WEEK_T[g][0] - (w.dmg[g] || 0))]).filter(x => x[1] > 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
-      return lf.length ? '<div class="rb-left">Добей: ' + lf.map(x => x[0].toLowerCase() + " — " + x[1] + " " + plural(x[1], "подход", "подхода", "подходов")).join(", ") + '</div>' : ""; })());
+    (w.kill ? "" : (() => { const { go, wait } = bossLeft(w), lf = go.slice(0, 3);
+      if (lf.length) return '<div class="rb-left">Добей: ' + lf.map(x => x[0].toLowerCase() + " — " + x[1] + " " + plural(x[1], "подход", "подхода", "подходов")).join(", ") + (wait.length ? ". Отдыхают: " + restTxt(wait) : "") + '</div>';
+      return wait.length ? '<div class="rb-left">Сейчас добивать нечего: ' + restTxt(wait) + ' до восстановления. Босс подождёт.</div>' : ""; })());
   bs.onclick = () => { showView("profile"); pfOpen("rpg"); };
   bs.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bs.onclick(); } };
 }
@@ -5071,7 +5082,7 @@ function renderRpgProfile() {
     '<div class="card rp-boss2' + (w.kill ? " won" : "") + (dark ? " dk" : "") + '"><div class="rb-fig">' + BOSS_SVG + (hit ? '<b class="rb-pop">−' + Math.round(hit) + '</b>' : "") + '</div><div class="rb-info"><div class="hc-title">' + bossName(w.wk) + '</div>' +
     '<b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : Math.ceil(hp) + " / " + max + " HP") + '</b>' +
     '<div class="rp-hp">' + MG.map(([g]) => { const lo = WEEK_T[g][0], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g.slice(0, 3).toLowerCase() + '</span></div>'; }).join("") + '</div>' +
-    '<p>' + (w.kill ? "Награда +" + RPG.boss + " XP получена. Новый босс в понедельник." : (left.length ? "Добить: " + left.map(x => x[0].toLowerCase() + " " + Math.ceil(x[1])).join(", ") + ". " : "") + "Рекорд в базе снимает ещё " + RPG.crit + " HP.") + '</p></div></div>' +
+    '<p>' + (w.kill ? "Награда +" + RPG.boss + " XP получена. Новый босс в понедельник." : (() => { const { go, wait } = bossLeft(w); return (go.length ? "Добить: " + go.map(x => x[0].toLowerCase() + " " + x[1]).join(", ") + ". " : "") + (wait.length ? "Ждут восстановления: " + restTxt(wait) + ". " : ""); })() + "Рекорд в базе снимает ещё " + RPG.crit + " HP.") + '</p></div></div>' +
     '<div class="sec-head"><h2 class="sec-title">Неделя заданий</h2><span class="sec-right">' + R_.qWeek + ' из ' + RPG.weekNeed + ' до +' + RPG.week + ' XP</span></div>' +
     '<div class="card rp-wk"><div class="rw-row">' + wkHtml + '</div><div class="rw-rec"><span>Восстановление · ур. ' + rl + '</span>' + xpBar(rc, RPG.rec) + '<em>' + rc + ' / ' + RPG.rec + '</em></div></div>' +
     '<div class="sec-head"><h2 class="sec-title">Значки</h2><span class="sec-right">' + got + ' из ' + bd.length + '</span></div>' +
