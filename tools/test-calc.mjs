@@ -252,6 +252,20 @@ const bb = await ev(() => {
   return [killed || (/осталось \d+ из \d+ HP/.test(txt) && /Добей: /.test(txt)), document.getElementById("bk-man").open, shapeOk, txt];
 });
 ok(bb[0] && bb[1] && bb[2], "босс: на главной «осталось N из M HP» и чем добить; ручная копия открыта; карта отдыха знает про частично готовые группы", bb);
+const gh = await ev(() => {
+  // gym day (here: a workout in progress): the workout first, tasks and boss under it, cycle and «Ещё» folded
+  const w = W[0], k = w.id + ":0:0", had = S.s[k], hm = S.homeMore;
+  S.homeMore = true; S.s[k] = { w: "40", r: "5", d: true };
+  showView("home"); renderHome();
+  const tb = document.getElementById("today-block"), q = document.getElementById("rpg-q");
+  const first = q.hidden || !!(tb.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const r = [document.body.classList.contains("gymday"), first, document.getElementById("home-more").hidden, getComputedStyle(document.getElementById("cyc")).display === "none"];
+  if (had) S.s[k] = had; else delete S.s[k];
+  S.homeMore = hm; renderHome();
+  r.push(!document.body.classList.contains("gymday") || !!resumeInfo() || !!(dayInfo(new Date()) && dayInfo(new Date()).kind === "gym"));
+  return r;
+});
+ok(gh.every(Boolean), "главная в день зала: тренировка первой, задания под ней, цикл и «Ещё» свёрнуты", gh);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

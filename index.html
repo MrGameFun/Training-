@@ -1788,7 +1788,8 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 :root[data-style^="board"] .rq-cnt.ok,:root[data-style^="board"] .rb-hp.ok{color:var(--acc-fg)}
 :root[data-style^="board"] .rpg-bar.boss i,:root[data-style^="board"] .rp-st.lag .rpg-bar i{background:var(--oxide)}
 :root[data-style^="board"] .dn-xp,:root[data-style^="board"] .rx-g{border-radius:3px}
-:root[data-style^="board"] .rpg-q:not([hidden])+.today2{margin-top:26px}
+:root[data-style^="board"] .home-card:not([hidden])+.today2{margin-top:26px}
+body.gymday #cyc,body.gymday #coach .coach.info{display:none}
 .rp-hero{display:flex;align-items:center;gap:16px}
 .rh-ring{position:relative;width:104px;height:104px;flex:none}
 .rh-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -3547,11 +3548,21 @@ function todaySwap(next) {
   const g = mine.gs.slice(0, 2).join(" и ");
   return { w: best.w, ok: best.r.k === 0, why: g + " ещё " + (mine.gs.length > 1 ? "отдыхают" : "отдыхает") + " " + hh + "." };
 }
+// gym day: today is a gym day by the schedule and the workout is not done yet, or a workout is in progress
+function gymToday() {
+  if (resumeInfo()) return true;
+  const di = dayInfo(new Date());
+  return !!di && di.kind === "gym" && !trainedOn(ymd(new Date()));
+}
 function renderHome() {
   document.body.classList.toggle("fresh", !S.h.length);
   homeMoreSet(!!S.homeMore);
   const aw = awayOf(new Date());
   $("away-card").hidden = !aw;
+  // on a gym day the workout comes first (renderRpgHome puts the tasks under it), the rest stays folded
+  const gd = !aw && gymToday();
+  document.body.classList.toggle("gymday", gd);
+  if (gd) homeMoreSet(false);
   if (aw) {
     $("away-t").textContent = "✈️ В отъезде до " + ruDate(aw.t);
     $("away-train").onclick = startTravel;
@@ -3681,7 +3692,7 @@ function renderHome() {
   const g30 = nm => { const g = strengthGain(ser30[nm], from30); return g > 0 ? "+" + fmtKg(g) + " кг за мес." : "рекорд"; };
   rc.innerHTML = rr.length
     ? rr.map(x => { const gname = muscleOf(x.n); return `<div class="res-row"><div class="res-ic">${gname ? bodySVG(gname === "Спина" ? "b" : "f", groupFills(gname), 40, true) : DUMBBELL}</div><div class="res-main"><b>${homeEsc(x.n)}</b><span>${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${fmtKg(x.w)} кг × ${x.r}</span></div><div class="res-badge">${g30(x.n)}</div></div>`; }).join("")
-    : '<p class="hint" style="margin:0">Рекорды появятся, когда вы побьёте свой результат.</p>';
+    : '<p class="hint" style="margin:0">Рекорды появятся, когда ты побьёшь свой результат.</p>';
 
   renderWeightHome();
   renderCoach();
@@ -3709,7 +3720,7 @@ function homeMoreSet(open) {
   m.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false");
   b.querySelector("span").textContent = open ? "Свернуть" : "Ещё: вес, статистика, рекорды";
 }
-$("home-more-btn").onclick = () => { S.homeMore = !S.homeMore; save(); homeMoreSet(S.homeMore); };
+$("home-more-btn").onclick = () => { const open = $("home-more").hidden; S.homeMore = open; save(); homeMoreSet(open); };
 $("today-meta-btn").onclick = () => { const pv = $("today-pv"); pv.hidden = !pv.hidden; $("today-meta-btn").classList.toggle("open", !pv.hidden); };
 $("res-all").onclick = () => showView("progress");
 $("wt-home-go").onclick = () => { showView("progress"); setTimeout(() => { const e = $("wt-card"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); };
@@ -4785,7 +4796,7 @@ function renderRpgHome() {
   if (S.rpgLv !== L_.l) { S.rpgLv = L_.l; save(); }
   // в день зала задания под тренировкой, в остальные дни над ней
   const tb = $("today-block");
-  if (tb && tb.parentNode) { if (q.kind === "gym") { tb.after(card); card.after(bs); } else { tb.before(card); tb.after(bs); } }
+  if (tb && tb.parentNode) { if (q.kind === "gym" || document.body.classList.contains("gymday")) { tb.after(card); card.after(bs); } else { tb.before(card); tb.after(bs); } }
   card.innerHTML = '<div class="rq-head"><div><div class="hc-title">Задания дня</div><div class="rq-sub">' + Q_KIND[q.kind] + ' · ' + (q.need === q.ids.length ? "нужны все " + q.need : "хватит " + q.need + " из " + q.ids.length) + '</div></div>' +
     '<b class="rq-cnt' + (q.closed ? " ok" : "") + '">' + (q.closed ? "✓" : Math.min(q.n, q.need) + " / " + q.need) + '</b></div>' +
     q.ids.map(id => {
