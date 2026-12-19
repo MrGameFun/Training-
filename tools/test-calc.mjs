@@ -114,6 +114,25 @@ ok(await ev(() => S.h.length) === r[4], "«Вернуть как было» во
 // сбой сохранения
 const w = await ev(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; const res = save(); Storage.prototype.setItem = o; const vis = !document.getElementById("save-warn").hidden; save(); return [res, vis, document.getElementById("save-warn").hidden]; });
 ok(w[0] === false && w[1] && w[2], "переполнение памяти: save() сообщает о сбое, плашка видна и пропадает после удачного сохранения", w);
+// прокачка: XP из истории, задания дня на главной, экран «Прокачка» в профиле, итог после тренировки
+const rp = await ev(() => {
+  const R0 = rpgCalc(), lv = R0.lvl, n0 = R0.total;
+  showView("home"); renderHome();
+  const card = document.getElementById("rpg-q"), rows = card.querySelectorAll(".rq-row");
+  const btn = [...rows].find(b => !b.disabled);
+  const id = btn && btn.dataset.q; if (btn) btn.click();
+  const key = ymd(new Date()), marked = !!(S.q && S.q[key] && S.q[key][id]);
+  const n1 = rpgCalc().total;
+  pfOpen("rpg");
+  const body = document.getElementById("rpg-body").textContent;
+  pfOpen("");
+  renderRpgDone(S.h[S.h.length - 1]);
+  const dx = document.getElementById("dn-xp");
+  return [lv.l >= 1, R0.works.size, !card.hidden, rows.length, marked, n1 > n0, /Босс недели/.test(body) && /Статы/.test(body), !dx.hidden && /XP/.test(dx.textContent), !document.getElementById("rpg-boss").hidden];
+});
+ok(rp[0] && rp[1] >= 1 && rp[2] && rp[3] === 3 && rp[4] && rp[5] && rp[6] && rp[7] && rp[8], "прокачка: уровень из истории, 3 задания на главной, отметка даёт XP, экран прокачки и итог XP", rp);
+const cap = await ev(() => { const keep = S.h; S.h = [{ id: "f1", n: "Т", t: new Date().toISOString(), e: [["Жим штанги лёжа", Array.from({ length: 30 }, () => ["40", "10", true])]] }]; const w = [...rpgCalc().works.values()][0]; S.h = keep; return [w.setXp, w.base]; });
+ok(cap[0] === 200 && cap[1] === 100, "прокачка: подходы на грудь сверх 20 в неделю XP не дают", cap);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
