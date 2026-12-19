@@ -350,6 +350,20 @@ const qw = await ev(() => {
   return [!!cell, plain, !cell || !cell.classList.contains("today"), !bars[0].querySelector("i"), !!bars[1].querySelector("i")];
 });
 ok(qw.every(Boolean), "прокачка: клетка сегодняшнего дня без стиля главной, пустая полоска без заливки", qw);
+const hc = await ev(async () => {
+  // history: an opened workout shows its own card; its records match the trophy count in the row
+  const hh = S.h, pt = S.pgTab;
+  S.h = S.h.concat([{ id: W[0].id, n: "Тест карточки", t: new Date().toISOString(), e: [["Присед со штангой", [["60", "5", true], ["60", "5", true]]], ["Жим штанги лёжа", [["", "", false]]]] }]);
+  showView("progress"); renderProgress();
+  const det = document.querySelector("#history-list .h-item");
+  det.open = true; det.dispatchEvent(new Event("toggle"));
+  const img = det.querySelector(".h-card-pv");
+  for (let i = 0; i < 50 && img.hidden; i++) await new Promise(r => setTimeout(r, 100));
+  const recOk = S.h.every(h => histRecs(h).length === prOf(h));
+  S.h = hh; S.pgTab = pt; renderProgress(); showView("home");
+  return [!img.hidden, /^data:image\/jpeg/.test(img.src || ""), recOk];
+});
+ok(hc.every(x => x === true), "история: карточка тренировки рисуется при раскрытии, рекорды совпадают со строкой", hc);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

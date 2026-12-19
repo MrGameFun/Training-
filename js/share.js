@@ -137,6 +137,54 @@ async function cardSave() {
 }
 
 
+// ---------- the same card for any workout in the history: drawn when its row is opened, saved on a tap ----------
+// records are counted against every earlier workout, the same way the summary screen counts them
+function histRecs(entry) {
+  const run = {}, recs = [];
+  S.h.slice().sort((a, b) => new Date(a.t) - new Date(b.t)).some(h => {
+    const mine = h === entry;
+    h.e.forEach(x => {
+      if (exKind(x[0]) === "assist") return;
+      let b = null;
+      x[1].forEach(t => { const w = +t[0], r = +t[1]; if (t[2] && w > 0 && r > 0) { const e = w * (1 + r / 30); if (!b || e > b.e) b = { e, w, r }; } });
+      if (!b) return;
+      const p = run[x[0]];
+      if (mine && p && b.e > p.e + 0.01) recs.push({ n: x[0], w: b.w, r: b.r, d: b.w > p.w ? "+" + fmtKg(b.w - p.w) + " кг" : b.r > p.r ? "+" + (b.r - p.r) + " повт." : "новый 1ПМ" });
+      if (!p || b.e > p.e) run[x[0]] = b;
+    });
+    return mine;
+  });
+  return recs;
+}
+const HCARD = new WeakMap();
+async function histCard(entry, img) {
+  if (HCARD.has(entry)) { img.src = HCARD.get(entry).src; img.hidden = false; return; }
+  const recs = histRecs(entry), bgi = await boardAssets().catch(() => null), c = bgi ? boardWorkout(entry, recs, bgi) : cardDraw(entry, recs);
+  const it = { src: c.toDataURL("image/jpeg", 0.7), blob: null, url: null, recs: recs.length };
+  it.blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
+  HCARD.set(entry, it);
+  img.src = it.src; img.hidden = false;
+}
+async function histCardSave(entry, msg) {
+  const it = HCARD.get(entry); if (!it || !it.blob) return;
+  const f = new File([it.blob], "hashmark.jpg", { type: "image/jpeg" });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { return; }
+  if (TG && TG.app && TG.app.downloadFile && frOn()) {
+    try {
+      if (!it.url) {
+        if (msg) msg.textContent = "Готовлю картинку…";
+        const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(it.blob); });
+        const st = cardStats(entry);
+        const j = await frCall("/card", { jpg: b64, t: new Date(entry.t).getTime(), n: entry.n, vol: Math.round(st.vol), recs: it.recs, dur: entry.dur || 0 });
+        it.url = j.url;
+      }
+      if (msg) msg.textContent = "";
+      TG.app.downloadFile({ url: it.url, file_name: "hashmark.jpg" }); return;
+    } catch (e) { if (msg) msg.textContent = "Не получилось сохранить, попробуй ещё раз."; return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(it.blob); a.download = "hashmark.jpg"; a.click();
+}
+
 // ---------- share cards on the chalkboard: the gym wall photo as background, numbers written in chalk ----------
 let BOARD_A = null, BOARD_MARK = null;
 function boardAssets() {

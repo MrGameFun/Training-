@@ -980,6 +980,11 @@ body.resting #view-active{padding-bottom:96px}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .h-item .pl-skip{color:var(--mute)}
+.h-card{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0 4px}
+.h-card-pv{display:block;width:56%;max-width:240px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
+.h-card-msg{font-size:12px;color:var(--mute);text-align:center}
+.h-card-pv[hidden]+.h-card-msg{display:none}
+:root[data-style^="board"] .h-card-pv{border-radius:6px}
 :root[data-style^="board"] .dn-card{border:0;border-radius:3px;box-shadow:var(--paper-sh);background-image:var(--grain);background-size:160px}
 :root[data-style^="board"] .dn-ic,:root[data-style^="board"] .dn-pts,:root[data-style^="board"] .dn-rec i{border-radius:3px}
 :root[data-style^="board"] .dn-title{font-family:var(--st);text-transform:uppercase;letter-spacing:.02em;font-weight:700}
@@ -6306,6 +6311,13 @@ function renderProgress() {
       del.style.marginTop = "8px";
       del.textContent = "Удалить";
       del.onclick = () => { if (!confirm("Удалить тренировку «" + h.n + "» от " + d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + "?")) return; const k = hKey(S.h[idx]); S.hDel = (S.hDel || []).concat(k).slice(-300); S.h.splice(idx, 1); save(); renderProgress(); if (typeof frSync === "function") frSync(); };
+      // the workout's own card, drawn the first time the row is opened; a tap saves or shares it
+      const cw = document.createElement("div"); cw.className = "h-card";
+      const ci = document.createElement("img"); ci.className = "h-card-pv"; ci.alt = "Карточка тренировки"; ci.hidden = true;
+      const cm = document.createElement("span"); cm.className = "h-card-msg"; cm.textContent = "Нажми на карточку, чтобы сохранить";
+      cw.append(ci, cm); det.appendChild(cw);
+      ci.onclick = () => typeof histCardSave === "function" && histCardSave(h, cm);
+      det.addEventListener("toggle", () => { if (det.open && ci.hidden && typeof histCard === "function") histCard(h, ci).catch(() => { cw.hidden = true; }); });
       const ed = document.createElement("button");
       ed.className = "btn-sm"; ed.style.margin = "8px 8px 0 0"; ed.textContent = "Изменить";
       ed.onclick = () => heOpen(idx);
