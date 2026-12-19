@@ -656,7 +656,7 @@ body.he-open { overflow: hidden; }
 .ex-head { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; }
 .ex-head-text { flex: 1; min-width: 0; }
 .ex-head .ex-title { font-size: 22px; line-height: 1.2; margin: 0; text-align: left; }
-.ex-body { flex: none; width: 60px; height: 76px; border-radius: 16px; background: var(--acc-soft); display: flex; align-items: center; justify-content: center; }
+.ex-body { flex: none; width: 60px; height: 76px; overflow: hidden; border-radius: 16px; background: var(--acc-soft); display: flex; align-items: center; justify-content: center; }
 .ex-body:empty { display: none; }
 .ex-meta:empty { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -858,7 +858,16 @@ body.resting #view-active{padding-bottom:96px}
 .am-menu .am-cancel{color:var(--oxide,#B23A2C)}
 .am-menu #btn-finish{color:var(--acc-fg)}
 .ex-btns{display:flex;gap:8px;flex-wrap:wrap}
-.ex-btns .btn-sm{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.ex-btns .btn-sm{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+/* шапка упражнения: название во всю ширину, ниже — мини-фигура в строке чипов (44px), ниже кнопки */
+.ex-head{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"t t" "f c" "b b";column-gap:10px;align-items:center}
+.ex-head-text{display:contents}
+.ex-head .ex-title{grid-area:t}
+.ex-head .ex-body{grid-area:f;width:auto;min-width:36px;height:44px;padding:0 4px;border-radius:8px;margin-top:8px}
+.ex-head .ex-body svg{height:40px!important;width:auto!important}
+.ex-head .chips{grid-area:c;align-self:center}
+.ex-head .ex-btns{grid-area:b}
+.ex-head .ex-body:empty+.ex-head-text .chips{grid-column:1/-1}
 #btn-swap.on{border-color:var(--acc-fg);color:var(--acc-fg)}
 .alt-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}
 .alt-panel .hint{margin:0 0 8px}
@@ -1526,7 +1535,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .tg-lab,:root[data-style^="board"] .fr-nm,:root[data-style^="board"] .fr-pts b,:root[data-style^="board"] .pf-id b,
 :root[data-style^="board"] .pf-stats b,:root[data-style^="board"] .feel button,:root[data-style^="board"] .sx-h,:root[data-style^="board"] .lv-t b{font-family:var(--st)}
 :root[data-style^="board"] .header h1{font-weight:700;letter-spacing:.01em;text-transform:uppercase;font-size:30px;line-height:1}
-:root[data-style^="board"] .ex-title{font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1.02;font-size:clamp(22px,7.4vw,30px)}
+:root[data-style^="board"] .ex-title{font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1.02;font-size:clamp(26px,8.7vw,34px)}
 :root[data-style^="board"] .hc-title{font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:15px}
 :root[data-style^="board"] .btn,:root[data-style^="board"] .btn-sm,:root[data-style^="board"] .td-start,:root[data-style^="board"] .seg button,:root[data-style^="board"] .feel button{text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 :root[data-style^="board"] .nav-item{text-transform:uppercase;letter-spacing:.06em;font-size:10px;font-weight:500}
@@ -1675,20 +1684,22 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 @keyframes fzneed{30%{transform:translateX(-6px)}60%{transform:translateX(6px)}}
 .fz-pm{width:clamp(60px,19vw,80px);height:68px;flex:none;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:clamp(17px,5vw,21px);font-weight:700;touch-action:manipulation}
 .fz-pm:active{background:var(--acc-soft)}
-.fz-num{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
-.fz-num input{width:100%;text-align:center;border:0;background:transparent;color:var(--ink);font:inherit;font-size:clamp(40px,13.5vw,56px);font-weight:800;line-height:1.05;padding:0;outline:none;font-variant-numeric:tabular-nums}
-.fz-r .fz-num input{font-size:clamp(36px,11.5vw,48px)}
-.fz-num input::placeholder{color:var(--mute);opacity:.6}
-.fz-num span{font-size:13px;color:var(--mute)}
+.fz-num{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:5px;overflow:hidden}
+.fz-num input{width:1.2ch;max-width:100%;text-align:right;border:0;background:transparent;color:var(--ink);font:inherit;font-size:clamp(56px,18.5vw,76px);font-weight:800;line-height:1;height:1.08em;padding:0;outline:none;font-variant-numeric:tabular-nums}
+.fz-num input::placeholder{color:var(--mute);opacity:.45}
+.fz-num span{flex:none;font-size:15px;line-height:1;color:var(--mute);white-space:nowrap}
+.fz-num input.tick{animation:fztick .12s ease-out}
+@keyframes fztick{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fz-num input.tick{animation:none}}
 .fz-prev{font-size:14px;color:var(--mute);margin:2px 2px 10px}
 .fz-rec{width:100%;height:66px;touch-action:manipulation;border:0;border-radius:14px;background:var(--acc);color:var(--on);font:inherit;font-size:20px;font-weight:800}
 .fz-rec:active{transform:translateY(2px)}
 .fz-undo{display:block;margin:10px auto 0;font-size:13px}
 .fz-done{text-align:center;font-weight:700;color:var(--mute);padding:12px 0}
 .fz-tape{display:flex;gap:6px;margin:4px 0 6px}
-.fz-tk{flex:1;min-width:0;height:46px;border-radius:10px;border:2px dashed var(--line);background:transparent;color:var(--mute);font:inherit;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.fz-tk{flex:1;min-width:0;height:46px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font:inherit;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .fz-tk.d{border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
-.fz-tk.c{border:2.5px solid var(--ink);color:var(--ink);background:var(--card)}
+.fz-tk.c{border:2.5px solid var(--acc);color:var(--ink);background:var(--card)}
 .fz-tk b{display:block;font-size:14px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}.fz-tk small{display:block;font-size:11px;line-height:1.1;opacity:.8}
 .fz-mode{display:block;margin:6px auto 4px;font-size:13px;color:var(--mute)}
 .fz .plank,.fz [class*="plank"]{margin:0 0 10px}
@@ -1697,12 +1708,12 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 :root[data-style^="board"] .fz-pm{font-family:var(--st);font-weight:600}
 :root[data-style^="board"] .fz-num input{font-family:var(--st);font-weight:600}
 :root[data-style^="board"] .fz-lab,:root[data-style^="board"] .fz-rec,:root[data-style^="board"] .fz-tk,:root[data-style^="board"] .fz-done{font-family:var(--st);letter-spacing:.06em;text-transform:uppercase}
-:root[data-style^="board"] .fz-rec{box-shadow:0 3px 0 rgba(0,0,0,.45)}
+:root[data-style^="board"] .fz-rec{background:var(--oxide);color:#F6F1E4;box-shadow:3px 3px 0 var(--ink)}
+:root[data-style^="board"] .fz-rec:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 :root[data-style^="board"] .fz-prev{font-family:var(--hw);font-size:18px}
-:root[data-style^="board"] .fz-tk{border-color:#8C846F;background:rgba(127,127,127,.08)}
-:root[data-style="board-n"] .fz-tk{border-color:#6E685C}
+:root[data-style^="board"] .fz-tk{border:1px solid var(--line);background:transparent}
 :root[data-style^="board"] .fz-tk.d{border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
-:root[data-style^="board"] .fz-tk.c{border:2.5px solid var(--ink);background:var(--card);color:var(--ink)}
+:root[data-style^="board"] .fz-tk.c{border:2.5px solid var(--oxide);background:var(--card);color:var(--ink)}
 /* «Доска»: неактивные элементы контрастнее */
 :root[data-style^="board"] .btn:disabled{opacity:.55}
 :root[data-style^="board"] .set-row:not(.cur):not(.done) input{color:var(--ink);opacity:.75}
@@ -4197,10 +4208,10 @@ function renderActive() {
       box.innerHTML =
         '<div class="fz-lab">Подход ' + (F + 1) + ' из ' + p.n + (t.d ? ' · записан' : '') + '</div>' +
         '<div class="fz-row fz-w"' + (timedEx ? ' hidden' : '') + '><button type="button" class="fz-pm" data-f="w" data-d="-1" aria-label="Меньше вес"></button>' +
-        '<label class="fz-num"><input id="fz-w" type="text" inputmode="decimal" autocomplete="off" aria-label="Вес, кг" placeholder="' + (bwEx ? "0" : "кг") + '"><span>' + (bwEx ? "доп. кг" : rack ? "кг, гантель" : "кг") + '</span></label>' +
+        '<label class="fz-num"><input id="fz-w" type="text" inputmode="decimal" autocomplete="off" aria-label="Вес, кг" placeholder="0"><span>' + (bwEx ? "доп. кг" : rack ? "кг, гантель" : "кг") + '</span></label>' +
         '<button type="button" class="fz-pm" data-f="w" data-d="1" aria-label="Больше вес"></button></div>' +
         '<div class="fz-row fz-r"><button type="button" class="fz-pm" data-f="r" data-d="-1" aria-label="Меньше повторов"></button>' +
-        '<label class="fz-num"><input id="fz-r" type="text" inputmode="numeric" autocomplete="off" aria-label="' + (timedEx ? "Секунды" : "Повторы") + '" placeholder="' + (timedEx ? "сек" : "повт") + '"><span>' + (timedEx ? "секунд" : "повторов") + '</span></label>' +
+        '<label class="fz-num"><input id="fz-r" type="text" inputmode="numeric" autocomplete="off" aria-label="' + (timedEx ? "Секунды" : "Повторы") + '" placeholder="0"><span>' + (timedEx ? "секунд" : "повторов") + '</span></label>' +
         '<button type="button" class="fz-pm" data-f="r" data-d="1" aria-label="Больше повторов"></button></div>' +
         (ls && ls[F] && (+ls[F][0] || (bwEx && +ls[F][1])) ? '<div class="fz-prev">прошлый раз ' + homeEsc(bwEx ? setStr(nm, ls[F][0], ls[F][1]) : fmtKg(+ls[F][0]) + " × " + (ls[F][1] || "?")) + '</div>' : '') +
         '<button type="button" class="fz-rec" id="fz-rec">' + (t.d ? "Сохранить" : "Записал") + '</button>' +
@@ -4209,6 +4220,12 @@ function renderActive() {
       const iw = $("fz-w"), ir = $("fz-r");
       iw.value = wv0 ? fmtN(num(wv0)) : ""; ir.value = rv0;
       const wStep = timedEx ? 0 : 2.5, rStep = timedEx ? 5 : 1;
+      // одно число и подпись в строку: поле по ширине текста, шрифт уменьшается, только если «102,5 кг» не влезает
+      const fit = inp => { const lb = inp.parentNode, sp = lb.querySelector("span"); inp.style.fontSize = ""; const cs = getComputedStyle(inp), cv = fit.c || (fit.c = document.createElement("canvas").getContext("2d"));
+        cv.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; const t = inp.value || inp.placeholder || "0", tw = cv.measureText(t).width + 2, room = lb.clientWidth - sp.offsetWidth - 5, fs = parseFloat(cs.fontSize);
+        const k2 = tw > room && room > 0 ? room / tw : 1; if (k2 < 1) inp.style.fontSize = Math.floor(fs * k2) + "px"; inp.style.width = Math.ceil(tw * k2) + "px"; };
+      const tick = inp => { inp.classList.remove("tick"); void inp.offsetWidth; inp.classList.add("tick"); };
+      requestAnimationFrame(() => { fit(iw); fit(ir); });
       const lab = () => box.querySelectorAll(".fz-pm").forEach(b => {
         const d = +b.dataset.d, f = b.dataset.f, cur = num(f === "w" ? iw.value : ir.value);
         b.textContent = f === "w" ? (rack && cur > 0 ? (d < 0 ? "↓ " + fmtKg(dbDown(cur)) : "↑ " + fmtKg(dbUp(cur))) : (d < 0 ? "−" : "+") + "2,5") : (d < 0 ? "−" : "+") + rStep;
@@ -4218,12 +4235,12 @@ function renderActive() {
         const f = b.dataset.f, d = +b.dataset.d, inp = f === "w" ? iw : ir, cur = num(inp.value);
         const base = isFinite(cur) ? cur : f === "r" ? (p.lo || 0) : 0;
         const nv = f === "w" && rack && base > 0 ? (d > 0 ? dbUp(base) : dbDown(base)) : Math.max(0, Math.round((base + d * (f === "w" ? wStep || 2.5 : rStep)) * 100) / 100);
-        inp.value = f === "w" ? fmtN(nv) : String(nv);
+        inp.value = f === "w" ? fmtN(nv) : String(nv); fit(inp); tick(inp);
         (S.s[k] = S.s[k] || {})[f] = String(nv); save(); lab(); buzz("tap");
         if (f === "w") drawPlates(nm, nv);
       });
-      iw.oninput = () => { const v = num(iw.value); (S.s[k] = S.s[k] || {}).w = isFinite(v) ? String(v) : ""; save(); lab(); drawPlates(nm, v); };
-      ir.oninput = () => { (S.s[k] = S.s[k] || {}).r = ir.value.replace(/\D/g, ""); save(); };
+      iw.oninput = () => { fit(iw); const v = num(iw.value); (S.s[k] = S.s[k] || {}).w = isFinite(v) ? String(v) : ""; save(); lab(); drawPlates(nm, v); };
+      ir.oninput = () => { fit(ir); (S.s[k] = S.s[k] || {}).r = ir.value.replace(/\D/g, ""); save(); };
       if (timedEx) box.insertBefore(plankTimer(k, ir, +sugR(F) || p.lo || 30), $("fz-rec"));
       drawPlates(nm, num(iw.value));
       $("fz-rec").onclick = () => {
@@ -4430,6 +4447,7 @@ function renderActive() {
   POP = "";
   $("btn-prev-ex").disabled = curEx === 0;
   $("btn-next-ex").textContent = curEx === w.e.length - 1 ? "Завершить тренировку" : "Следующее →";
+  $("btn-next-ex").classList.toggle("pri", !$("fz-rec"));
 }
 let SWAP = "", POP = "";
 
