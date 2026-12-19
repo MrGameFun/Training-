@@ -1594,6 +1594,14 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] #wt-chart svg polyline{filter:drop-shadow(0 0 1.5px rgba(236,230,216,.5))}
 
 :root[data-style="board-n"] .today2{--iron:#2C2C27;box-shadow:0 0 0 1px #3D3C35,0 12px 24px -12px rgba(0,0,0,.8)}
+/* board: tips, profile subscreens and history rows in the same paper style */
+:root[data-style^="board"] .coach,:root[data-style^="board"] .h-item{border:0;border-radius:3px;box-shadow:var(--paper-sh);background-image:var(--grain);background-size:160px}
+:root[data-style^="board"] .co-title,:root[data-style^="board"] .co-act,:root[data-style^="board"] .co-hide,:root[data-style^="board"] .pf-subh h2,:root[data-style^="board"] .h-item summary{font-family:var(--st)}
+:root[data-style^="board"] .co-title,:root[data-style^="board"] .pf-subh h2{text-transform:uppercase;font-weight:700;letter-spacing:.01em}
+:root[data-style^="board"] .pf-subh h2{font-size:26px}
+:root[data-style^="board"] .co-act,:root[data-style^="board"] .co-hide{border-radius:2px;text-transform:uppercase;letter-spacing:.05em}
+:root[data-style^="board"] .h-item summary{font-weight:600;letter-spacing:.01em}
+body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 :root[data-style="board-n"] .set-row.cur{box-shadow:2px 2px 0 rgba(236,230,216,.55)}
 :root[data-style^="board"] .sty-pv b{font-family:var(--st)}
 
@@ -2924,10 +2932,10 @@ function showView(name) {
   const el = $("view-" + name);
   if (el) el.classList.add("active");
   document.querySelectorAll(".nav-item").forEach(b => {
-    b.classList.toggle("active", b.dataset.view === name);
+    b.classList.toggle("active", b.dataset.view === (name === "library" ? "workouts" : name));
   });
   document.body.classList.toggle("in-wo", name === "active");
-  if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; }
+  if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; } else window.scrollTo(0, 0);
   if (name === "active") wakeOn(); else wakeOff();
   const mn = $("am-menu"); if (mn) mn.hidden = true;
   if (name === "home") renderHome();
@@ -3438,7 +3446,7 @@ function stallOf(nm, pts, now) {
 }
 function coachTips() {
   const tips = [], now = Date.now();
-  if (S.h.length && !S.wt.length && !(S.tipHide && S.tipHide["wt-first"] > now)) tips.push({ id: "wt-first", kind: "info", tag: "Вес", title: "Запиши свой вес", text: "Одна цифра раз в неделю, и приложение покажет, не уходит ли сила вместе с весом.", act: "Записать", hideDays: 14, fn: () => { S.homeMore = true; homeMoreSet(true); setTimeout(() => { const i = $("wt-home-in"); if (i) { i.scrollIntoView({ behavior: "smooth", block: "center" }); i.focus(); } }, 80); } });
+  if (S.h.length && !S.wt.length && !(S.tipHide && S.tipHide["wt-first"] > now)) tips.push({ id: "wt-first", kind: "info", tag: "Вес", title: "Запиши свой вес", text: "Одна цифра раз в неделю, и приложение покажет, не уходит ли сила вместе с весом.", act: "Записать", hideDays: 14, fn: () => { S.pgTab = "telo"; save(); showView("progress"); setTimeout(() => { const i = $("wt-in"); if (i) { i.scrollIntoView({ behavior: "smooth", block: "center" }); i.focus(); } }, 80); } });
   const m = strengthSeries();
   // 1. stalled lifts: no growth over the last 3 sessions
   const stalls = [];
@@ -3667,7 +3675,7 @@ function renderHome() {
   // recent records
   const rr = recentRecords(3), rc = $("rec-home");
   rc.innerHTML = rr.length
-    ? rr.map(x => { const gname = muscleOf(x.n); return `<div class="res-row"><div class="res-ic">${gname ? bodySVG(gname === "Спина" ? "b" : "f", groupFills(gname), 40, true) : DUMBBELL}</div><div class="res-main"><b>${homeEsc(x.n)}</b><span>${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${x.w} кг × ${x.r}</span></div><div class="res-badge">+${Math.round(x.d)} кг</div></div>`; }).join("")
+    ? rr.map(x => { const gname = muscleOf(x.n); return `<div class="res-row"><div class="res-ic">${gname ? bodySVG(gname === "Спина" ? "b" : "f", groupFills(gname), 40, true) : DUMBBELL}</div><div class="res-main"><b>${homeEsc(x.n)}</b><span>${new Date(x.t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} · ${fmtKg(x.w)} кг × ${x.r}</span></div><div class="res-badge">+${Math.round(x.d)} кг</div></div>`; }).join("")
     : '<p class="hint" style="margin:0">Рекорды появятся, когда вы побьёте свой результат.</p>';
 
   renderWeightHome();
@@ -4022,44 +4030,38 @@ function renderActive() {
     eg.innerHTML = '<span class="mute">' + (kind === "time" ? "Первый раз: засеки, сколько продержишься, — дальше приложение будет прибавлять время." : kind === "bw" ? "Первый раз: запиши, сколько повторов выходит, — дальше приложение будет вести прогресс." : firstHint(nm)) + '</span>';
   }
 
-  // warm-up sets for heavy barbell lifts (bar 20 kg)
-  const wu = $("wu-block");
-  let wsets = [];
-  if (tw >= 40 && (/штанг|^Становая|^Румынская/i.test(nm)) && !/гантел/i.test(nm)) {
-    [[20, 10], [r25(tw * 0.5), 5], [r25(tw * 0.7), 3]].forEach(x => { if (x[0] >= 20 && x[0] < tw && !wsets.some(y => y[0] === x[0])) wsets.push(x); });
-  }
-  wu.hidden = !wsets.length;
-  wu.innerHTML = "";
-  if (wsets.length) {
-    const lab = document.createElement("div");
-    lab.className = "wu-lab";
-    lab.textContent = "Разминка · не идёт в рекорды и тоннаж";
-    const row = document.createElement("div");
-    row.className = "wu-row";
-    wsets.forEach((x, i) => {
-      const k = w.id + ":" + curEx + ":w" + i, on = !!(S.s[k] && S.s[k].d);
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "wu-set" + (on ? " on" : "");
-      b.textContent = (on ? "✓ " : "") + fmtKg(x[0]) + " × " + x[1];
-      b.setAttribute("aria-pressed", on);
-      b.setAttribute("aria-label", "Разминка " + fmtKg(x[0]) + " кг на " + x[1]);
-      b.onclick = () => { if (on) delete S.s[k]; else { S.s[k] = { d: true }; if (!S.ws) S.ws = {}; if (!S.ws[w.id]) S.ws[w.id] = Date.now(); } save(); renderActive(); };
-      row.appendChild(b);
-    });
-    wu.append(lab, row);
-  }
-
   // sets
   const sets = $("sets-list");
   { let f0 = -1; for (let j = 0; j < p.n; j++) { const tt = S.s[w.id + ":" + curEx + ":" + j]; if (!(tt && tt.d)) { f0 = j; break; } }
     const t0 = f0 >= 0 ? S.s[w.id + ":" + curEx + ":" + f0] || {} : {};
     drawPlates(nm, f0 >= 0 ? (t0.w || sugW(f0)) : 0);
-    // warm-up only until the first work set is done
-    const wu = $("warmup"), ws = f0 === 0 ? warmupOf(nm, parseFloat(String(t0.w || sugW(0) || "").replace(",", "."))) : [];
-    wu.hidden = !ws.length;
-    wu.innerHTML = ws.length ? '<span>Разминка:</span>' + ws.map(x => '<button type="button" data-w="' + x[0] + '">' + fmtKg(x[0]) + ' × ' + x[1] + '</button>').join("") : "";
-    wu.querySelectorAll("button").forEach(b => b.onclick = () => { const on = !b.classList.contains("on"); wu.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.toggle("on", on); drawPlates(nm, on ? +b.dataset.w : (t0.w || sugW(0))); }); }
+    // one warm-up row: steps from warmupOf, tap marks a step done (not counted in records or tonnage) and shows its plates
+    $("warmup").hidden = true;
+    const wu = $("wu-block"), wkey = i => w.id + ":" + curEx + ":w" + i;
+    const ws = warmupOf(nm, parseFloat(String(t0.w || sugW(0) || "").replace(",", ".")));
+    const anyOn = ws.some((x, i) => S.s[wkey(i)] && S.s[wkey(i)].d);
+    const showWu = ws.length && (f0 === 0 || anyOn);
+    wu.hidden = !showWu;
+    wu.innerHTML = "";
+    if (showWu) {
+      const lab = document.createElement("div");
+      lab.className = "wu-lab";
+      lab.textContent = "Разминка · не идёт в рекорды и тоннаж";
+      const row = document.createElement("div");
+      row.className = "wu-row";
+      ws.forEach((x, i) => {
+        const k = wkey(i), on = !!(S.s[k] && S.s[k].d);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "wu-set" + (on ? " on" : "");
+        b.textContent = (on ? "✓ " : "") + fmtKg(x[0]) + " × " + x[1];
+        b.setAttribute("aria-pressed", on);
+        b.setAttribute("aria-label", "Разминка " + fmtKg(x[0]) + " кг на " + x[1]);
+        b.onclick = () => { if (on) delete S.s[k]; else { S.s[k] = { d: true }; if (!S.ws) S.ws = {}; if (!S.ws[w.id]) S.ws[w.id] = Date.now(); } save(); renderActive(); if (!on) drawPlates(nm, x[0]); };
+        row.appendChild(b);
+      });
+      wu.append(lab, row);
+    } }
   sets.innerHTML = "";
   let firstOpen = -1;
   for (let j = 0; j < p.n; j++) { const tt = S.s[w.id + ":" + curEx + ":" + j]; if (!(tt && tt.d)) { firstOpen = j; break; } }
@@ -5199,8 +5201,8 @@ function goalInfo(ser) {
   };
 }
 function goalText(gi) {
-  if (!S.goal) return "Задайте цель ниже: приложение покажет прогресс и оценит дату.";
-  if (!gi) return "Цель " + fmtKg(+S.goal.kg) + " кг. Запишите вес, чтобы увидеть прогресс.";
+  if (!S.goal) return "Задай цель ниже: приложение покажет прогресс и оценит дату.";
+  if (!gi) return "Цель " + fmtKg(+S.goal.kg) + " кг. Запиши вес, чтобы увидеть прогресс.";
   if (gi.reached) return "Цель " + fmtKg(gi.target) + " кг достигнута. Можно задать новую.";
   const out = ["Цель " + fmtKg(gi.target) + " кг: пройдено " + fmtKg(gi.done) + " из " + fmtKg(gi.total) + " кг (" + gi.pct + "%), осталось " + fmtKg(Math.abs(gi.toGo)) + " кг."];
   const r = gi.rate;
@@ -5209,7 +5211,7 @@ function goalText(gi) {
     const days = Math.round(Math.abs(gi.toGo) / Math.abs(r) * 7);
     if (days > 730) out.push("При таком темпе цель далеко, больше двух лет.");
     else { const d = new Date(); d.setDate(d.getDate() + days); const ds = d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }); out.push("По текущему темпу цель примерно " + ds + (ds.endsWith(".") ? "" : ".")); }
-    if (Math.abs(r) > gi.cur * 0.01) out.push("Темп быстрее примерно 1% веса в неделю: следите за силой и самочувствием.");
+    if (Math.abs(r) > gi.cur * 0.01) out.push("Темп быстрее примерно 1% веса в неделю: следи за силой и самочувствием.");
   } else if (Math.abs(r) <= 0.1) out.push("Тренд пока стоит на месте, это нормально. Проверьте шаги, питание и сон, прежде чем что-то менять.");
   else out.push("Сейчас тренд идёт в сторону от цели.");
   if (S.goal.date) {
@@ -5225,7 +5227,7 @@ function goalText(gi) {
 function addWeight(raw, dateIso, msgEl) {
   const kg = parseFloat(String(raw).replace(",", "."));
   const d = dateIso || isoDay(new Date());
-  if (!isFinite(kg) || kg < 30 || kg > 300) { msgEl.textContent = "Введите вес от 30 до 300 кг."; return false; }
+  if (!isFinite(kg) || kg < 30 || kg > 300) { msgEl.textContent = "Введи вес от 30 до 300 кг."; return false; }
   if (dday(d) > new Date()) { msgEl.textContent = "Дата не может быть в будущем."; return false; }
   const i = S.wt.findIndex(x => x.d === d);
   if (i >= 0) S.wt[i].kg = kg; else S.wt.push({ d, kg });
@@ -5262,7 +5264,7 @@ function renderWeight() {
   $("wt-head").textContent = last ? "Тренд " + fmtKg(last.tr) + " кг" : "Вес ещё не записан";
   $("wt-sub").textContent = last
     ? "Последнее: " + fmtKg(last.kg) + " кг (" + shortDate(last.date) + "). " + (rate === null ? "Темп появится после двух недель взвешиваний." : "Темп: " + signed(rate) + " кг в неделю.")
-    : "Взвешивайтесь утром натощак, лучше 3–4 раза в неделю. Тренд сгладит скачки от воды и еды.";
+    : "Взвешивайся утром натощак, лучше 3–4 раза в неделю. Тренд сгладит скачки от воды и еды.";
   if (!$("wt-date").value) $("wt-date").value = isoDay(new Date());
   if (S.goal && $("wt-goal").value === "") { $("wt-goal").value = S.goal.kg; $("wt-goal-date").value = S.goal.date || ""; }
   const chips = $("wt-chips");
@@ -5324,13 +5326,14 @@ function renderStat3() {
 const DUMBBELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
 function renderWeightHome() {
   const ser = wtSeries(), gi = goalInfo(ser), de = $("wt-home-delta");
+  $("wt-home").hidden = !S.wt.length;
   const td = S.wt.find(x => x.d === isoDay(new Date()));
   $("wt-home-in").placeholder = td ? "Сегодня: " + fmtKg(+td.kg) : "Вес, кг";
   if (!ser.length) {
     $("wt-home-big").textContent = "—";
     de.textContent = ""; de.className = "wt2-delta";
     $("wt-home-spark").innerHTML = "";
-    $("wt-home-sub").textContent = "Запишите вес, чтобы увидеть тренд.";
+    $("wt-home-sub").textContent = "Запиши вес, чтобы увидеть тренд.";
     $("wt-home-bar").hidden = true;
     return;
   }
@@ -5352,7 +5355,7 @@ $("wt-add").onclick = () => { if (addWeight($("wt-in").value, $("wt-date").value
 $("wt-home-add").onclick = () => { if (addWeight($("wt-home-in").value, "", $("wt-home-msg"))) { $("wt-home-in").value = ""; renderHome(); renderWeight(); } };
 $("wt-goal-save").onclick = () => {
   const kg = parseFloat(String($("wt-goal").value).replace(",", ".")), gd = $("wt-goal-date").value;
-  if (!isFinite(kg) || kg < 30 || kg > 300) { $("wt-msg").textContent = "Введите цель от 30 до 300 кг."; return; }
+  if (!isFinite(kg) || kg < 30 || kg > 300) { $("wt-msg").textContent = "Введи цель от 30 до 300 кг."; return; }
   if (gd && dday(gd) <= new Date()) { $("wt-msg").textContent = "Срок должен быть в будущем."; return; }
   const ser = wtSeries();
   const keep = S.goal && Math.abs(+S.goal.kg - kg) < 0.05 && S.goal.start != null && isFinite(+S.goal.start);
@@ -5688,7 +5691,7 @@ function groupFills(g) {
 // Exercises tab
 let lvG = "Все", lvQ = "";
 function renderLibView() {
-  $("lv-sub").textContent = LIB.length + " упражнений с техникой";
+  $("lv-sub").textContent = LIB.length + " " + plural(LIB.length, "упражнение", "упражнения", "упражнений") + " с техникой";
   const chips = $("lv-chips");
   chips.innerHTML = "";
   LIB_GROUPS.forEach(g => {
@@ -6412,7 +6415,7 @@ async function renderProfile() {
     if (mine && mine.av && !u.photo_url && S.myAv !== mine.av) { S.myAv = mine.av; save(); if (!av.querySelector("img")) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = mine.av; av.appendChild(im); } }
   } catch (e) {}
 }
-$("lib-count").textContent = LIB.length + " упражнений · техника и фото";
+$("lib-count").textContent = LIB.length + " " + plural(LIB.length, "упражнение", "упражнения", "упражнений") + " · техника и фото";
 $("lv-back").onclick = () => showView("workouts");
 // the cycle card on Home opens the month calendar
 $("cyc").onclick = e => { if (e.target.closest("button,a")) return; MC.off = 0; MC.sel = null; showView("profile"); pfOpen("sched"); setTimeout(() => { const c = $("month-cal"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); };

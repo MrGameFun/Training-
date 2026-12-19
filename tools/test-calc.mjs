@@ -196,6 +196,29 @@ const bal = await ev(() => {
   return [last.base, R_.week.kill === null || R_.week.kill === undefined, lvlOf(1199).l, lvlOf(1200).l];
 });
 ok(bal[0] === 25 && bal[1] && bal[2] === 1 && bal[3] === 2, "прокачка: выход в зал в доле плана, рекорд в базе не убивает босса сразу, уровень 2 с 1200 XP", bal);
+const wu1 = await ev(() => {
+  // a barbell exercise with a known working weight: one warm-up row, a tap marks it done
+  const w = W.find(x => x.e.some(e => isBarbell(e[0]) && warmupOf(e[0], 80).length)); if (!w) return [false];
+  const i = w.e.findIndex(e => isBarbell(e[0]) && warmupOf(e[0], 80).length), nm = w.e[i][0];
+  const keepS = S.s; S.s = {}; S.s[w.id + ":" + i + ":0"] = { w: "80" };
+  startWorkout(w.id); curEx = i; renderActive();
+  const blk = document.getElementById("wu-block"), old = document.getElementById("warmup");
+  const n = blk.querySelectorAll(".wu-set").length, first = blk.querySelector(".wu-set");
+  first.click();
+  const marked = !!(S.s[w.id + ":" + i + ":w0"] && S.s[w.id + ":" + i + ":w0"].d);
+  const still = document.getElementById("wu-block").querySelector(".wu-set.on");
+  S.s = keepS; showView("home");
+  return [!blk.hidden, old.hidden, n === warmupOf(nm, 80).length, marked, !!still];
+});
+ok(wu1.every(Boolean), "разминка: один ряд шагов, нажатие отмечает шаг", wu1);
+const wt1 = await ev(() => {
+  const keep = S.wt; S.wt = []; showView("home"); renderHome();
+  const a = document.getElementById("wt-home").hidden;
+  S.wt = keep; renderHome();
+  const b = document.getElementById("wt-home").hidden;
+  return [a, !b, /упражнени[ея] |упражнений /.test(document.getElementById("lib-count").textContent)];
+});
+ok(wt1.every(Boolean), "вес: без записей блок в «Ещё» скрыт, с записями виден; «141 упражнение» без ошибки в падеже", wt1);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
