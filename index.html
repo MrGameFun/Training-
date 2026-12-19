@@ -1846,6 +1846,25 @@ body.tg .fr-back:not(.lv-back){display:none}
 .rb-b.got{color:var(--ink)}
 .rb-b.got .rb-hex{background:var(--acc-fg);color:var(--bg)}
 .rp-boss2.dk .rb-sil{fill:#4E4C45;stroke:#77736A;stroke-width:1.2}
+.rp-qc{padding:12px 14px}
+.qc-k{padding:8px 0 12px;border-bottom:1px dashed var(--line)}
+.qc-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.qc-h b{font-size:15px}
+.qc-n{display:flex;align-items:center;gap:6px}
+.qc-n em{font-style:normal;font-size:13px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.qc-pm,.qc-st{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--line);background:none;color:inherit;font-size:18px;font-weight:700;display:grid;place-items:center}
+.qc-pm:disabled,.qc-st:disabled{opacity:.35}
+.qc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.qc-c{font-size:13px;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--mute);min-height:34px}
+.qc-c.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.qc-c:disabled{opacity:.75}
+.qc-tg{padding-top:10px}
+.qc-r{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+.qc-r>span:first-child{font-size:14px}
+.qc-note{font-size:12px;color:var(--mute);margin:10px 0 4px}
+:root[data-style^="board"] .qc-h b,:root[data-style^="board"] .qc-c,:root[data-style^="board"] .qc-n em,:root[data-style^="board"] .qc-r>span:first-child{font-family:var(--st)}
+:root[data-style^="board"] .qc-h b{text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+:root[data-style^="board"] .qc-c,:root[data-style^="board"] .qc-pm,:root[data-style^="board"] .qc-st{border-radius:3px}
 .rp-boss2.dk.won .rb-sil{opacity:.5}
 .rpg-lvup{position:fixed;inset:0;z-index:350;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.55);animation:luBg .25s ease-out}
 .lu-card{width:100%;max-width:320px;background:var(--card);color:var(--ink);border-radius:18px;padding:24px 20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:luIn .45s cubic-bezier(.2,.9,.3,1.3)}
@@ -4554,10 +4573,22 @@ $("dn-bk-go").onclick = () => goProfile("bk");
 // Всё считается из истории (S.h) и отметок заданий (S.q), поэтому уровень есть сразу и с прошлых тренировок.
 // Штрафов нет: пропуск только не даёт бонуса. Подходы в истории всегда в рамках плана упражнения.
 const RPG = { base: 100, set: 10, setsMax: 30, pr: 50, prMax: 3, chainStep: 0.1, chainMax: 0.3, boss: 300, crit: 5, lvA: 500, lvB: 700, day: 50, week: 100, weekNeed: 5, grp: 200, rec: 100 };
-const QX = { tr: ["Тренировка", 0], pr: ["Белок 130 г", 20], mo: ["Растяжка 10 мин", 15], st: ["Шаги 8 000", 15], sl: ["Сон 7+ часов", 20], wa: ["Вода 2 л", 10] };
+// задания: [название, XP, единица, цель по умолчанию, [мин, макс, шаг]]
+const Q_DEF = { tr: ["Тренировка", 0], pr: ["Белок", 20, "г", 130, [60, 250, 10]], mo: ["Растяжка", 15, "мин", 10, [5, 40, 5]], st: ["Шаги", 15, "", 8000, [3000, 20000, 1000]], sl: ["Сон", 20, "ч", 7, [5, 10, 0.5]], wa: ["Вода", 10, "л", 2, [1, 4, 0.5]], ns: ["Без сладкого", 15], md: ["Медитация", 15, "мин", 10, [5, 30, 5]], rd: ["Чтение", 10, "мин", 20, [5, 60, 5]] };
+const Q_IDS = Object.keys(Q_DEF), Q_BIT = id => 1 << Q_IDS.indexOf(id);
 const Q_SET = { gym: [["tr", "pr", "mo"], 2], rest: [["st", "mo", "sl"], 3], work: [["sl", "pr", "wa"], 2], away: [["sl", "pr", "wa"], 2] };
+const Q_MAX = 4;
+const qTg = id => { const t = S.qCfg && S.qCfg.tg && +S.qCfg.tg[id]; return t > 0 ? t : Q_DEF[id][3]; };
+const fmtQ = v => (v >= 1000 ? Math.round(v).toLocaleString("ru-RU").replace(/\u00a0/g, " ") : String(v).replace(".", ","));
+const qLbl = id => { const d = Q_DEF[id]; if (!d || d.length < 4) return d ? d[0] : id; return d[0] + " " + fmtQ(qTg(id)) + (id === "sl" ? "+ ч" : d[2] ? " " + d[2] : ""); };
+const qXp = id => Q_DEF[id] ? Q_DEF[id][1] : 0;
+const waMax = () => Math.max(1, Math.round(qTg("wa") * 2));
+function qSet(kind, key) {
+  const c = S.qCfg, k = kind === "away" ? "work" : kind;
+  if (c && c.sets && c.sets[k] && (!key || !c.from || key >= c.from)) { const ids = c.sets[k].filter(id => Q_DEF[id]); if (ids.length) return [ids, Math.max(1, Math.min(ids.length, (c.need && c.need[k]) || ids.length))]; }
+  return Q_SET[kind];
+}
 const Q_KIND = { gym: "День зала", rest: "Выходной", work: "День смены", away: "Отъезд" };
-const WA_MAX = 4; // бутылки по 0,5 л
 const BOSS_LIFTS = ["Присед со штангой", "Жим штанги лёжа", "Становая тяга"];
 const BOSS_NAMES = ["Голем объёма", "Железный страж", "Титан подходов", "Хозяин грифа", "Каменный великан"];
 const lvlOf = xp => { let l = 1, x = Math.max(0, Math.round(xp)), need = RPG.lvA + RPG.lvB * l; while (x >= need) { x -= need; l++; need = RPG.lvA + RPG.lvB * l; } return { l, cur: x, need }; };
@@ -4569,10 +4600,14 @@ const trainedOn = key => S.h.some(h => ymd(h.t) === key && h.e.some(x => x[1].so
 function qDay(date) {
   const key = ymd(date), di = dayInfo(date);
   const kind = di ? (Q_SET[di.kind] ? di.kind : "rest") : (trainedOn(key) ? "gym" : "rest");
-  const [ids, need] = Q_SET[kind], m = (S.q && S.q[key]) || {};
-  const done = id => id === "tr" ? trainedOn(key) : id === "wa" ? (m.wa || 0) >= WA_MAX : !!m[id];
+  const m = (S.q && S.q[key]) || {};
+  // набор заданий дня запоминается при первой отметке, поэтому смена настроек не переписывает прошлые дни
+  let [ids, need] = qSet(kind, key);
+  if (m._s > 0) { const snap = Q_IDS.filter(id => m._s & Q_BIT(id)); if (snap.length) { ids = snap; need = Math.max(1, Math.min(snap.length, m._n || snap.length)); } }
+  const wm = m._w || waMax();
+  const done = id => id === "tr" ? trainedOn(key) : id === "wa" ? (m.wa || 0) >= wm : !!m[id];
   const n = ids.filter(done).length;
-  return { key, kind, ids, need, m, done, n, closed: n >= need, xp: ids.reduce((a, id) => a + (done(id) ? QX[id][1] : 0), 0) };
+  return { key, kind, ids, need, m, done, n, wm, closed: n >= need, xp: ids.reduce((a, id) => a + (done(id) ? qXp(id) : 0), 0) };
 }
 function rpgCalc(now = Date.now()) {
   const list = S.h.map(h => ({ h, t: new Date(h.t).getTime() })).filter(x => isFinite(x.t) && x.t <= now).sort((a, b) => a.t - b.t);
@@ -4638,7 +4673,7 @@ function rpgCalc(now = Date.now()) {
   new Set(keys).forEach(k => {
     if (k > today) return;
     const [y, m, d] = k.split("-").map(Number), date = new Date(y, m - 1, d), q = qDay(date);
-    const qx = q.ids.reduce((a, id) => a + (id !== "tr" && q.done(id) ? QX[id][1] : 0), 0);
+    const qx = q.ids.reduce((a, id) => a + (id !== "tr" && q.done(id) ? qXp(id) : 0), 0);
     rec += qx; total += qx + (q.closed ? RPG.day : 0);
     if (q.closed) { const wk = +weekOf(date); qWeeks[wk] = (qWeeks[wk] || 0) + 1; }
   });
@@ -4658,7 +4693,8 @@ function qToggle(id) {
   const key = ymd(new Date());
   S.q = S.q || {};
   const m = S.q[key] = S.q[key] || {};
-  if (id === "wa") m.wa = (m.wa || 0) >= WA_MAX ? 0 : (m.wa || 0) + 1;
+  if (!m._s) { const q = qDay(new Date()); m._s = q.ids.reduce((a, x) => a | Q_BIT(x), 0); m._n = q.need; m._w = q.wm; }
+  if (id === "wa") m.wa = (m.wa || 0) >= m._w ? 0 : (m.wa || 0) + 1;
   else m[id] = m[id] ? 0 : 1;
   const old = ymd(new Date(Date.now() - 120 * 864e5));
   Object.keys(S.q).forEach(k => { if (k < old) delete S.q[k]; });
@@ -4702,11 +4738,11 @@ function renderRpgHome() {
     '<b class="rq-cnt' + (q.closed ? " ok" : "") + '">' + (q.closed ? "✓" : Math.min(q.n, q.need) + " / " + q.need) + '</b></div>' +
     q.ids.map(id => {
       const d = q.done(id), wa = id === "wa" ? (q.m.wa || 0) : 0;
-      const dots = id === "wa" ? '<span class="rq-dots" aria-label="' + wa + ' из ' + WA_MAX + ' бутылок">' + Array.from({ length: WA_MAX }, (_, i) => '<i class="' + (i < wa ? "on" : "") + '"></i>').join("") + '</span>' : "";
+      const dots = id === "wa" ? '<span class="rq-dots" aria-label="' + wa + ' из ' + q.wm + ' бутылок">' + Array.from({ length: q.wm }, (_, i) => '<i class="' + (i < wa ? "on" : "") + '"></i>').join("") + '</span>' : "";
       const sub = id === "tr" ? (d ? "записана" : "отметится сама после тренировки") : id === "wa" ? "по 0,5 л, нажимай на каждую" : "";
       return '<button type="button" class="rq-row' + (d ? " done" : "") + (id === "tr" ? " auto" : "") + '" data-q="' + id + '"' + (id === "tr" ? " disabled" : "") + ' aria-pressed="' + d + '">' +
-        '<span class="rq-box">' + (d ? CHECK : "") + '</span><span class="rq-t"><b>' + QX[id][0] + '</b>' + (sub || dots ? '<span>' + sub + dots + '</span>' : "") + '</span>' +
-        '<span class="rq-xp">' + (QX[id][1] ? "+" + QX[id][1] : "") + '</span></button>';
+        '<span class="rq-box">' + (d ? CHECK : "") + '</span><span class="rq-t"><b>' + qLbl(id) + '</b>' + (sub || dots ? '<span>' + sub + dots + '</span>' : "") + '</span>' +
+        '<span class="rq-xp">' + (qXp(id) ? "+" + qXp(id) : "") + '</span></button>';
     }).join("") +
     '<button type="button" class="rq-lvl" id="rq-lvl"><b>Ур. ' + L_.l + '</b>' + xpBar(L_.cur, L_.need) + '<span>' + L_.cur + ' / ' + L_.need + ' XP</span></button>' +
     (q.closed ? '<div class="rq-foot ok">День закрыт: +' + RPG.day + ' XP</div>' : '<div class="rq-foot">Закрой день: +' + RPG.day + ' XP · неделя ' + R_.qWeek + ' из ' + RPG.weekNeed + ' дней</div>');
@@ -4789,6 +4825,47 @@ function rpgBadges(R_) {
     ["Уровень", "5", R_.lvl.l >= 5, "5", "Дойди до 5-го уровня. Сейчас " + R_.lvl.l + "-й."]
   ];
 }
+const Q_KINDS = [["gym", "День зала"], ["rest", "Выходной"], ["work", "Смена и отъезд"]];
+function qCfgGet() {
+  const c = S.qCfg || {}, sets = {}, need = {};
+  Q_KINDS.forEach(([k]) => { const [ids, n] = qSet(k); sets[k] = ids.slice(); need[k] = n; });
+  return { sets, need, tg: Object.assign({}, c.tg || {}) };
+}
+function qCfgSave(c) {
+  const today = ymd(new Date());
+  S.qCfg = { sets: c.sets, need: c.need, tg: c.tg, from: (S.qCfg && S.qCfg.from) || today, ts: Date.now() };
+  // сегодняшний день следует новым настройкам, отметки сохраняются
+  const m = S.q && S.q[today]; if (m) { delete m._s; delete m._n; delete m._w; }
+  save(); buzz && buzz("tap");
+  renderQCfg(); renderRpgHome();
+}
+function renderQCfg() {
+  const box = $("rp-qc"); if (!box) return;
+  const c = qCfgGet(), used = new Set();
+  Q_KINDS.forEach(([k]) => c.sets[k].forEach(id => used.add(id)));
+  box.innerHTML = Q_KINDS.map(([k, nm]) => {
+    const ids = c.sets[k], n = c.need[k];
+    return '<div class="qc-k"><div class="qc-h"><b>' + nm + '</b><span class="qc-n"><button type="button" class="qc-pm" data-k="' + k + '" data-d="-1" aria-label="Меньше заданий нужно"' + (n <= 1 ? " disabled" : "") + '>−</button><em>нужно ' + n + ' из ' + ids.length + '</em><button type="button" class="qc-pm" data-k="' + k + '" data-d="1" aria-label="Больше заданий нужно"' + (n >= ids.length ? " disabled" : "") + '>+</button></span></div>' +
+      '<div class="qc-chips">' + Q_IDS.filter(id => id !== "tr" || k === "gym").map(id => { const on = ids.includes(id), lock = id === "tr"; return '<button type="button" class="qc-c' + (on ? " on" : "") + '" data-k="' + k + '" data-id="' + id + '" aria-pressed="' + on + '"' + (lock ? " disabled" : "") + '>' + Q_DEF[id][0] + '</button>'; }).join("") + '</div></div>';
+  }).join("") +
+    '<div class="qc-tg"><div class="hc-title">Цели</div>' + Q_IDS.filter(id => used.has(id) && Q_DEF[id].length > 3).map(id => {
+      const d = Q_DEF[id], v = qTg(id), [mn, mx] = d[4];
+      return '<div class="qc-r"><span>' + d[0] + '</span><span class="qc-n"><button type="button" class="qc-st" data-id="' + id + '" data-d="-1" aria-label="Уменьшить цель"' + (v <= mn ? " disabled" : "") + '>−</button><em>' + fmtQ(v) + (id === "sl" ? " ч" : d[2] ? " " + d[2] : "") + '</em><button type="button" class="qc-st" data-id="' + id + '" data-d="1" aria-label="Увеличить цель"' + (v >= mx ? " disabled" : "") + '>+</button></span></div>';
+    }).join("") + '</div>' +
+    '<p class="qc-note">До ' + Q_MAX + ' заданий на день. Уже отмеченные дни не меняются.</p>' +
+    '<label class="rp-tg"><input type="checkbox" id="rp-qon"' + (S.qOff ? "" : " checked") + '> Задания дня на главной</label>';
+  box.querySelectorAll(".qc-c").forEach(b => b.onclick = () => {
+    const c2 = qCfgGet(), k = b.dataset.k, id = b.dataset.id, a = c2.sets[k];
+    if (a.includes(id)) { if (a.length <= 1) return sxToast("Нужно хотя бы одно задание"); a.splice(a.indexOf(id), 1); }
+    else { if (a.length >= Q_MAX) return sxToast("Не больше " + Q_MAX + " заданий на день"); a.push(id); }
+    c2.sets[k] = Q_IDS.filter(x => a.includes(x));
+    c2.need[k] = Math.max(1, Math.min(c2.sets[k].length, c2.need[k]));
+    qCfgSave(c2);
+  });
+  box.querySelectorAll(".qc-pm").forEach(b => b.onclick = () => { const c2 = qCfgGet(), k = b.dataset.k; c2.need[k] = Math.max(1, Math.min(c2.sets[k].length, c2.need[k] + +b.dataset.d)); qCfgSave(c2); });
+  box.querySelectorAll(".qc-st").forEach(b => b.onclick = () => { const c2 = qCfgGet(), id = b.dataset.id, [mn, mx, st] = Q_DEF[id][4]; c2.tg[id] = Math.max(mn, Math.min(mx, Math.round((qTg(id) + st * +b.dataset.d) * 10) / 10)); qCfgSave(c2); });
+  $("rp-qon").onchange = e => { S.qOff = !e.target.checked; save(); renderRpgHome(); };
+}
 function renderRpgProfile() {
   const box = $("rpg-body"); if (!box) return;
   const R_ = rpgCalc(), L_ = R_.lvl, w = R_.week, hp = bossHp(w), max = BOSS_HP(), now = Date.now();
@@ -4836,8 +4913,8 @@ function renderRpgProfile() {
     '<li>Выход в зал до +' + RPG.base + ' (в доле сделанных подходов плана), рабочий подход +' + RPG.set + ', рекорд +' + RPG.pr + ' (до ' + RPG.prMax + ' за тренировку).</li>' +
     '<li>Уровень группы мышц — каждые ' + RPG.grp + ' XP её подходов. Подходы сверх недельного ориентира XP не дают.</li>' +
     '<li>Серия циклов: +10% за каждый закрытый цикл подряд, максимум +30%.</li>' +
-    '<li>Задания дня: сон и белок +20, шаги и растяжка +15, вода +10, закрытый день +' + RPG.day + ', ' + RPG.weekNeed + ' закрытых дней за неделю +' + RPG.week + '. Штрафов нет.</li></ul>' +
-    '<label class="rp-tg"><input type="checkbox" id="rp-qon"' + (S.qOff ? "" : " checked") + '> Задания дня на главной</label></div>';
+    '<li>Задания дня: сон и белок +20, шаги, растяжка, медитация и без сладкого +15, вода и чтение +10, закрытый день +' + RPG.day + ', ' + RPG.weekNeed + ' закрытых дней за неделю +' + RPG.week + '. Штрафов нет.</li></ul></div>' +
+    '<div class="sec-head"><h2 class="sec-title">Мои задания</h2><span class="sec-right">с сегодняшнего дня</span></div><div class="card rp-qc" id="rp-qc"></div>';
   const det = () => {
     const g = RPG_SEL, xp = R_.grp[g] || 0, c = xp % RPG.grp, b = rpgBest(g);
     $("rf-det").innerHTML = '<div class="rd-top"><b>' + g + '</b>' + xpBar(c, RPG.grp) + '<em>ур. ' + lv[g] + '</em></div><div class="rd-sub' + (lag[g] ? " lag" : "") + '">' + c + ' / ' + RPG.grp + ' XP · ' + (w.sets[g] || 0) + ' из ' + WEEK_T[g][0] + '–' + WEEK_T[g][1] + ' подходов' + (b ? ' · рекорд: ' + b.nm.toLowerCase() + ' ' + fmtKg(b.w) + ' × ' + b.r : "") + (lag[g] ? ' · отстаёт от ориентира' : "") + '</div>';
@@ -4853,7 +4930,7 @@ function renderRpgProfile() {
   box.querySelector(".rf-svg").onclick = e => { const p = e.target.closest && e.target.closest("[data-g]"); if (p) pick(p.dataset.g); };
   box.querySelectorAll(".rf-chip").forEach(b => b.onclick = () => pick(b.dataset.g));
   box.querySelectorAll(".rb-b").forEach(b => b.onclick = () => { const x = bd[+b.dataset.i]; sxToast((x[2] ? "Получен: " : "") + x[0] + " " + x[1].toLowerCase() + (x[2] ? "" : ". " + x[4])); });
-  $("rp-qon").onchange = e => { S.qOff = !e.target.checked; save(); renderRpgHome(); };
+  renderQCfg();
   // кольцо заливается после показа; босс вздрагивает, если с прошлого взгляда получил урон
   const ring = box.querySelector(".rh-val");
   requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.strokeDashoffset = ring.dataset.off; }));
@@ -6344,7 +6421,7 @@ function startTravel() {
 }
 
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, q: S.q || {}, qOff: !!S.qOff });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -6387,6 +6464,7 @@ function applyBackup(o) {
     if (o.dayPlan && typeof o.dayPlan === "object") S.dayPlan = o.dayPlan;
     if (o.q && typeof o.q === "object") S.q = o.q;
     if (o.qOff !== undefined) S.qOff = !!o.qOff;
+    if (o.qCfg && typeof o.qCfg === "object") S.qCfg = o.qCfg;
     canonAll();
     if (!save()) { try { localStorage.removeItem(BK_PREV); } catch (e) {} save(); } // снимок не влез — важнее сохранить восстановленное
     applyLook();
@@ -6550,6 +6628,7 @@ function cloudMerge(o) {
   o.wt = o.wt.filter(x => x && !wDel.has(x.d)); o.wDel = [...wDel].slice(-300);
   o.wt.sort((a, b) => a.d < b.d ? -1 : 1);
   if (S.q && typeof S.q === "object") { o.q = o.q && typeof o.q === "object" ? o.q : {}; Object.keys(S.q).forEach(k => { const a = S.q[k] || {}, b = o.q[k] = o.q[k] || {}; Object.keys(a).forEach(id => { if ((+a[id] || 0) > (+b[id] || 0)) { b[id] = a[id]; added++; } }); }); }
+  if (S.qCfg && (!o.qCfg || (S.qCfg.ts || 0) > (o.qCfg.ts || 0))) { o.qCfg = S.qCfg; added++; }
   return added;
 }
 function cloudPull() {

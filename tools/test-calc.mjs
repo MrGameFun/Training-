@@ -153,6 +153,24 @@ const lvup = await ev(() => {
   return [!!ov, /Новый уровень/.test(txt) && /6/.test(txt), !document.querySelector(".rpg-lvup")];
 });
 ok(lvup[0] && lvup[1] && lvup[2], "прокачка: экран нового уровня открывается и закрывается кнопкой", lvup);
+const qc = await ev(() => {
+  const keepQ = JSON.stringify(S.q || {}), keepC = S.qCfg;
+  const past = ymd(new Date(Date.now() - 3 * 864e5)); S.q = S.q || {}; S.q[past] = { sl: 1, pr: 1 };
+  const before = qDay(new Date(Date.now() - 3 * 864e5)).ids.join(",");
+  pfOpen("rpg");
+  const box = document.getElementById("rp-qc");
+  const kinds = box.querySelectorAll(".qc-k").length;
+  const ns = box.querySelector('.qc-c[data-k="rest"][data-id="ns"]'); if (ns) ns.click();
+  const st = box.querySelector('.qc-st[data-id="pr"][data-d="1"]'); if (st) st.click();
+  const cfgOk = S.qCfg && S.qCfg.sets.rest.includes("ns") && qTg("pr") === 140;
+  const after = qDay(new Date(Date.now() - 3 * 864e5)).ids.join(",");
+  showView("home"); renderHome();
+  const lbl = document.getElementById("rpg-q").textContent;
+  pfOpen("");
+  S.q = JSON.parse(keepQ); S.qCfg = keepC; save();
+  return [kinds === 3, !!cfgOk, before === after, /140 г/.test(lbl) || !/Белок/.test(lbl)];
+});
+ok(qc[0] && qc[1] && qc[2] && qc[3], "прокачка: свои задания и цели, прошлые дни не меняются", qc);
 const cap = await ev(() => { const keep = S.h; S.h = [{ id: "f1", n: "Т", t: new Date().toISOString(), e: [["Жим штанги лёжа", Array.from({ length: 30 }, () => ["40", "10", true])]] }]; const w = [...rpgCalc().works.values()][0]; S.h = keep; return [w.setXp, w.base]; });
 ok(cap[0] === 200 && cap[1] === 100, "прокачка: подходы на грудь сверх 20 в неделю XP не дают", cap);
 const bal = await ev(() => {
