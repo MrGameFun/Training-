@@ -800,6 +800,8 @@ body.he-open { overflow: hidden; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 12px; }
 .sec-title { font-size: 19px; font-weight: 800; }
 .sec-right { font-size: 14px; color: var(--mute); font-weight: 600; }
+#lv-list .lv-gh { margin: 18px 0 10px; }
+#lv-list .lv-gh:first-child { margin-top: 4px; }
 .link { background: transparent; border: 0; color: var(--acc-fg); font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer; padding: 6px 0; }
 .week-dot { width: 40px; height: 40px; }
 .week-dot.done { background: var(--acc); border-color: var(--acc); color: var(--on); }
@@ -5772,16 +5774,31 @@ function renderLibView() {
   });
   const q = lvQ.trim().toLowerCase(), list = $("lv-list");
   list.innerHTML = "";
-  const items = LIB.filter(e => (lvG === "Все" || e.g === lvG) && (!q || e.n.toLowerCase().includes(q)));
+  // basic lifts first inside a group, the order of the list otherwise
+  const items = LIB.filter(e => (lvG === "Все" || e.g === lvG) && (!q || e.n.toLowerCase().includes(q)))
+    .map((e, i) => [e, i]).sort((x, y) => (x[0].k === "b" ? 0 : 1) - (y[0].k === "b" ? 0 : 1) || x[1] - y[1]).map(x => x[0]);
   if (!items.length) { list.innerHTML = '<p class="hint">Ничего не найдено.</p>'; return; }
-  items.forEach(e => {
-    const el = document.createElement("div");
-    el.className = "w-card";
-    let ph = ""; try { ph = PHOTO[e.n] || ""; } catch (er) {}
-    el.innerHTML = `<div class="icon${ph ? " ph" : ""}">${ph ? '<img loading="lazy" alt="" src="img/ex/' + ph + '-1.jpg">' : bodySVG(e.g === "Спина" ? "b" : "f", groupFills(e.g), 44, true)}</div><div class="info"><b>${homeEsc(e.n)}</b><span>${e.g} · ${e.k === "b" ? "базовое" : "изолирующее"}</span></div><div class="arrow">›</div>`;
-    el.onclick = () => openExDetail(e.n);
-    list.appendChild(el);
+  // «Все»: a heading for each muscle group, so exercises added later sit with their group
+  const groups = lvG === "Все" ? LIB_GROUPS.slice(1).concat([...new Set(items.map(e => e.g))].filter(g => !LIB_GROUPS.includes(g))) : [lvG];
+  groups.forEach(g => {
+    const part = items.filter(e => e.g === g);
+    if (!part.length) return;
+    if (lvG === "Все") {
+      const h = document.createElement("div");
+      h.className = "sec-head lv-gh";
+      h.innerHTML = '<h2 class="sec-title">' + homeEsc(g) + '</h2><span class="sec-right">' + part.length + '</span>';
+      list.appendChild(h);
+    }
+    part.forEach(e => addLvItem(list, e));
   });
+}
+function addLvItem(list, e) {
+  const el = document.createElement("div");
+  el.className = "w-card";
+  let ph = ""; try { ph = PHOTO[e.n] || ""; } catch (er) {}
+  el.innerHTML = `<div class="icon${ph ? " ph" : ""}">${ph ? '<img loading="lazy" alt="" src="img/ex/' + ph + '-1.jpg">' : bodySVG(e.g === "Спина" ? "b" : "f", groupFills(e.g), 44, true)}</div><div class="info"><b>${homeEsc(e.n)}</b><span>${e.g} · ${e.k === "b" ? "базовое" : "изолирующее"}</span></div><div class="arrow">›</div>`;
+  el.onclick = () => openExDetail(e.n);
+  list.appendChild(el);
 }
 $("lv-search").oninput = () => { lvQ = $("lv-search").value; renderLibView(); };
 

@@ -296,6 +296,25 @@ const xn = await ev(() => {
   return [before.closed, after.kind === "gym", after.closed, after.xp >= before.xp, after.ids.join(","), before.xp, after.xp];
 });
 ok(xn.slice(0, 4).every(Boolean), "задания: без снимка отметки выходного остаются после тренировки, закрытый день не раскрывается", xn);
+const lg = await ev(() => {
+  // library «Все»: a heading per muscle group, every exercise under its own group, basic lifts first
+  lvG = "Все"; lvQ = ""; showView("library"); renderLibView();
+  const kids = [...document.getElementById("lv-list").children];
+  const heads = kids.filter(x => x.classList.contains("lv-gh")).map(x => x.querySelector("h2").textContent);
+  let g = "", ok = true, seen = {};
+  kids.forEach(x => {
+    if (x.classList.contains("lv-gh")) { g = x.querySelector("h2").textContent; return; }
+    const e = LIBMAP[x.querySelector(".info b").textContent];
+    if (!e || e.g !== g) ok = false;
+    if (e) { if (e.k !== "b" && !seen[g]) seen[g] = 1; if (e.k === "b" && seen[g]) ok = false; }
+  });
+  const cards = kids.filter(x => !x.classList.contains("lv-gh")).length;
+  lvG = "Грудь"; renderLibView();
+  const one = !document.querySelector("#lv-list .lv-gh");
+  lvG = "Все"; renderLibView(); showView("home");
+  return [heads.join(",") === LIB_GROUPS.slice(1).join(","), ok, cards === LIB.length, one, heads.join(",")];
+});
+ok(lg.slice(0, 4).every(Boolean), "справочник: заголовки групп, каждое упражнение в своей группе, базовые первыми", lg);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
