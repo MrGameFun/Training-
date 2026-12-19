@@ -407,6 +407,19 @@ const sb = await ev(() => {
   return [plank === "3 × 45 сек", squat === "3 × 5", !/\.\.$/.test(d), plank, d];
 });
 ok(sb.slice(0, 3).every(Boolean), "мелочи: планка в секундах, одна точка после даты", sb);
+const rl = await ev(() => {
+  // the rest of the list: calendar summary, catalog without plan workouts, technique on «ты», team row
+  drawMonthCal();
+  const sum = (document.querySelector("#month-cal .mc-sum") || {}).textContent || "";
+  const was = [catShow, catG]; catShow = true; catG = "Все"; renderWorkouts();
+  const cards = [...document.querySelectorAll("#workouts-list .cat-card")].length;
+  const inPlanShown = [...document.querySelectorAll("#workouts-list .cat-card .info span")].some(x => /в плане/.test(x.textContent));
+  catShow = was[0]; catG = was[1]; renderWorkouts();
+  const tech = Object.values(TECH).map(x => x.join(" ")).join(" ");
+  const vy = /(?:^|[^А-Яа-яЁё])(?:[А-Яа-яЁё]+(?:йте|ьте|йтесь|итесь)|Опускайте|Тяните|Сгибайте)(?=[^А-Яа-яЁё]|$)/.test(tech);
+  return [/^Сделано /.test(sum) && /по графику/.test(sum), cards === CATALOG.filter(w => !W.some(x => x.id === w.id)).length, !inPlanShown, !vy, sum, cards];
+});
+ok(rl.slice(0, 4).every(Boolean), "остаток списка: понятная сводка графика, каталог без плана, техника на «ты»", rl);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
