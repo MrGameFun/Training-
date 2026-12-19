@@ -417,7 +417,7 @@ const rl = await ev(() => {
   catShow = was[0]; catG = was[1]; renderWorkouts();
   const tech = Object.values(TECH).map(x => x.join(" ")).join(" ");
   const vy = /(?:^|[^А-Яа-яЁё])(?:[А-Яа-яЁё]+(?:йте|ьте|йтесь|итесь)|Опускайте|Тяните|Сгибайте)(?=[^А-Яа-яЁё]|$)/.test(tech);
-  return [/^Сделано /.test(sum) && /по графику/.test(sum), cards === CATALOG.filter(w => !W.some(x => x.id === w.id)).length, !inPlanShown, !vy, sum, cards];
+  return [/^Сделано \d/.test(sum) && !/дней зала по графику:/.test(sum), cards === CATALOG.filter(w => !W.some(x => x.id === w.id)).length, !inPlanShown, !vy, sum, cards];
 });
 ok(rl.slice(0, 4).every(Boolean), "остаток списка: понятная сводка графика, каталог без плана, техника на «ты»", rl);
 ok(!errs.length, "без ошибок JS", errs);
