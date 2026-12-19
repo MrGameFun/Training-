@@ -903,11 +903,14 @@ body.resting #view-active{padding-bottom:96px}
 .fr-live{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(34,197,94,.16);color:#16A34A;font-size:11px;font-weight:700;vertical-align:1px}
 .fr-week{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line)}
 .fr-week.ok{border-color:#F59E0B}
-.fw-dots{display:flex;gap:6px;margin:8px 0}.fw-dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.fw-dots i.on{background:var(--acc-fg)}
+.fw-dots{display:flex;width:100%;gap:6px;margin:8px 0}.fw-dots i{display:block;flex:1 1 0;min-width:0;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 18%,transparent)}.fw-dots i.on{background:var(--acc-fg)}
 .fr-week.ok .fw-dots i.on{background:#F59E0B}
 .fr-lvt{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);cursor:pointer}
 .fr-lvt input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--acc)}
 .fr-lvt span{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}.fr-lvt b{font-size:14px;color:var(--ink)}
+:root[data-style^="board"] .fr-lvt{border-radius:3px;border:1.5px dashed var(--line);background:transparent}
+:root[data-style^="board"] .fr-lvt b{font-family:var(--st);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.fr-rules{margin-top:6px}.fr-rules summary{cursor:pointer;list-style:none;color:var(--acc-fg);font-weight:600;font-size:13px;padding:4px 0}.fr-rules summary::-webkit-details-marker{display:none}.fr-rules .hint{margin-top:6px}
 .td-swap{align-items:flex-start;flex-wrap:wrap;line-height:1.35}
 .td-swap::before{margin-top:5px}
 .td-swap span{flex:1;min-width:0;color:var(--ink);font-weight:500}
@@ -1434,7 +1437,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 .fr-feed-it div{flex:1;min-width:0;font-size:14px;line-height:1.35}
 .fr-feed-it b{font-size:14px}
 .fr-feed-it p{font-size:13px;color:var(--mute);margin:2px 0 0}
-.fr-feed-it i{font-style:normal;color:var(--acc-fg);font-weight:700}
+.fr-feed-it i{font-style:normal;color:var(--acc-fg);font-weight:700;background:none;padding:0;border:0;white-space:nowrap}.fr-when{white-space:nowrap}
 .fr-form{display:flex;gap:8px;margin-top:10px}
 .fr-form input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:15px;color:var(--ink)}
 .fr-form .btn{flex:none}
@@ -7535,7 +7538,7 @@ function renderFriends() {
     (FR.tab === "board" ? '<div class="fr-month"><button id="fr-prev" aria-label="Прошлый месяц">‹</button><b>' + MONTHS[r.m] + (r.y !== new Date().getFullYear() ? " " + r.y : "") + '</b><button id="fr-next" aria-label="Следующий месяц"' + (FR.mo >= 0 ? " disabled" : "") + '>›</button></div>' : "") +
     '<div id="fr-champ"></div><div class="card" id="fr-list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>' +
     '<div class="fr-acts"><button class="btn pri" id="fr-inv">Позвать в команду</button><button class="btn" id="fr-more" style="flex:none;width:52px" aria-label="Ещё">⋯</button></div>' +
-    '<p class="hint" style="margin-top:12px">Очки: тренировка — до 10 (по доле сделанного плана), закрыл цикл — +5 и до +5 за серию циклов, упражнение лучше прошлого раза — +1 (до 5 за тренировку), рекорд — +3. Тоннаж — для статистики. Код команды: <b>' + g.code + '</b></p><p class="hint fr-msg" id="fr-msg"></p>';
+    '<p class="hint" style="margin-top:12px">Код команды: <b>' + g.code + '</b></p><details class="fr-rules"><summary>Как считаются очки</summary><p class="hint">Тренировка — до 10 очков (по доле сделанного плана), закрыл цикл — +5 и до +5 за серию циклов, упражнение лучше прошлого раза — +1 (до 5 за тренировку), рекорд — +3. Тоннаж — для статистики.</p></details><p class="hint fr-msg" id="fr-msg"></p>';
   body.querySelectorAll(".fr-chip").forEach(b => b.onclick = () => { if (b.dataset.g === "new") { FR.gid = null; frRenderJoin(body, true); return; } FR.gid = +b.dataset.g; frLocalSet({ gid: FR.gid }); renderFriends(); });
   body.querySelectorAll(".fr-seg button").forEach(b => b.onclick = () => { FR.tab = b.dataset.t; renderFriends(); });
   if ($("fr-prev")) { $("fr-prev").onclick = () => { if (FR.mo > -12) { FR.mo--; renderFriends(); } }; $("fr-next").onclick = () => { if (FR.mo < 0) { FR.mo++; renderFriends(); } }; }
@@ -7633,7 +7636,7 @@ function frSeasonHTML(d) {
     '<div class="card ss-me"><div class="ss-top"><span class="ss-ic">' + cur.icon + '</span><div><div class="hc-sub">Сезон «' + homeEsc(d.season.name) + '» · ещё ' + d.season.daysLeft + ' ' + plural(d.season.daysLeft, "день", "дня", "дней") + '</div><b>' + cur.name + '</b><span>' + me.pts + ' ' + plural(me.pts, "очко", "очка", "очков") + '</span></div></div>' +
     '<div class="fr-bar ss-bar"><i style="width:' + Math.round(frac * 100) + '%"></i></div>' +
     '<div class="hint" style="margin-top:8px">' + (nx ? 'До ранга «' + nx.icon + ' ' + nx.name + '» — ' + me.toNext + ' ' + plural(me.toNext, "очко", "очка", "очков") : 'Высший ранг сезона!') +
-    (me.leaguePos ? '<br>Лига «' + cur.name + '»: ' + me.leaguePos + '-е место из ' + me.leagueSize + ' среди всех атлетов Hashmark' : '') + '</div></div>' +
+    (me.leaguePos && me.leagueSize >= 3 ? '<br>Лига «' + cur.name + '»: ' + me.leaguePos + '-е место из ' + me.leagueSize + ' среди всех атлетов Hashmark' : '') + '</div></div>' +
     '<div class="card">' + (d.rows.length ? d.rows.map((r, i) => '<div class="fr-row' + (r.me ? " me" : "") + '"><span class="fr-pl' + (r.pts && i < 3 ? " p" + (i + 1) : "") + '">' + (i + 1) + '</span>' + frAv(r) + '<div class="fr-who"><div class="fr-nm">' + R[r.rank].icon + ' ' + homeEsc(r.name) + (r.me ? " (ты)" : "") + '</div><div class="fr-st">' + R[r.rank].name + ' · ' + r.workouts + ' ' + plural(r.workouts, "тренировка", "тренировки", "тренировок") + ' · ' + fmtT(r.vol) + (r.last !== null && r.last !== undefined ? ' · прошлый сезон: ' + R[r.last].icon : '') + '</div></div><div class="fr-pts"><b>' + r.pts + '</b><span>' + plural(r.pts, "очко", "очка", "очков") + '</span></div></div>').join("") : '<p class="hint">Пусто</p>') + '</div>' +
     '<p class="hint">Сезон длится 3 месяца (зима, весна, лето, осень). Ранги: ' + R.map(r => r.icon + ' ' + r.name + (r.min ? ' от ' + r.min : '')).join(", ") + '. В конце сезона бот пришлёт итоги, а ранг сохранится.</p></div>';
 }
@@ -7651,7 +7654,7 @@ function frRxHTML(x) {
 function frFeedHTML(items) {
   if (!items.length) return '<p class="hint">Рекордов пока нет. Побей свой прошлый результат в любом упражнении — он появится здесь.</p>';
   const seen = new Set();
-  return items.map(x => { const key = x.uid + ":" + x.t, first = !seen.has(key); seen.add(key); return '<div class="fr-feed-it"><span class="fr-ic2">' + ICON.trophy + '</span><div><b>' + homeEsc(x.ex) + '</b><p>' + homeEsc(x.name) + (x.me ? " (ты)" : "") + ' · ' + fmtKg(x.w) + ' кг × ' + x.r + ' · <i>+' + fmtKg(x.d) + ' кг к 1ПМ</i> · ' + frWhen(x.t) + '</p>' + (first ? frRxHTML(x) : "") + '</div></div>'; }).join("");
+  return items.map(x => { const key = x.uid + ":" + x.t, first = !seen.has(key); seen.add(key); return '<div class="fr-feed-it"><span class="fr-ic2">' + ICON.trophy + '</span><div><b>' + homeEsc(x.ex) + '</b><p>' + homeEsc(x.name) + (x.me ? " (ты)" : "") + ' · ' + fmtKg(x.w) + ' кг × ' + x.r + ' · <i>+' + fmtKg(x.d) + ' кг к 1ПМ</i> <span class="fr-when">· ' + frWhen(x.t) + '</span></p>' + (first ? frRxHTML(x) : "") + '</div></div>'; }).join("");
 }
 function frBindRx(list, items) {
   list.querySelectorAll("[data-rx]").forEach(b => b.onclick = () => {

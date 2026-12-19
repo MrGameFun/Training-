@@ -420,6 +420,17 @@ const rl = await ev(() => {
   return [/^Сделано \d/.test(sum) && !/дней зала по графику:/.test(sum), cards === CATALOG.filter(w => !W.some(x => x.id === w.id)).length, !inPlanShown, !vy, sum, cards];
 });
 ok(rl.slice(0, 4).every(Boolean), "остаток списка: понятная сводка графика, каталог без плана, техника на «ты»", rl);
+const fw = await ev(() => {
+  // friends: week slots fill the row and empty ones stay visible
+  const box = document.createElement("div"); box.style.width = "320px"; box.className = "card";
+  box.innerHTML = frWeekHTML({ total: 4, done: 2, need: 2, ends: Date.now() + 2 * 864e5, left: [{ name: "a", n: 1 }] });
+  document.body.appendChild(box);
+  const dots = [...box.querySelectorAll(".fw-dots i")], w = dots.map(d => d.getBoundingClientRect().width);
+  const empty = getComputedStyle(dots[3]).backgroundColor;
+  box.remove();
+  return [dots.length === 4, w.every(x => x > 50), !/rgba?\(0, 0, 0, 0\)/.test(empty), w, empty];
+});
+ok(fw.slice(0, 3).every(Boolean), "друзья: клетки недели во всю ширину, пустые видны", fw);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
