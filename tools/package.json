@@ -1,0 +1,14 @@
+{
+  "name": "hashmark-tools",
+  "private": true,
+  "type": "module",
+  "description": "Проверки приложения Hashmark: синтаксис и кеш (check-app) и формулы в настоящем браузере (test-calc)",
+  "scripts": {
+    "check": "cd .. && node tools/check-app.mjs",
+    "calc": "cd .. && node tools/test-calc.mjs",
+    "test": "npm run check && npm run calc"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

@@ -2,7 +2,7 @@ name: Check app
 
 on:
   push:
-    paths: ["index.html", "sw.js", "js/**", "tools/check-app.mjs", ".github/workflows/check-app.yml"]
+    paths: ["index.html", "sw.js", "js/**", "tools/**", ".github/workflows/check-app.yml"]
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +17,6 @@ jobs:
         run: node tools/check-app.mjs
       - name: Install browser for formula tests
         working-directory: tools
-        run: npm init -y > /dev/null && npm install --no-audit --no-fund playwright@1.63.0 && npx playwright install --with-deps chromium
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Formula tests in a real browser (volume, records, progression, plates, merge, restore, save failure)
         run: node tools/test-calc.mjs

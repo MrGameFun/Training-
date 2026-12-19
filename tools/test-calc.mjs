@@ -1,5 +1,5 @@
 // Проверка формул в настоящем браузере: тоннаж, рекорды, прогрессия, блины, слияние истории, восстановление копии,
-// сбой сохранения. Данные синтетические. Запуск: node tools/test-calc.mjs (нужен пакет playwright и chromium).
+// сбой сохранения. Данные синтетические. Запуск: см. tools/README.md (cd tools && npm install && npm test).
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -23,7 +23,8 @@ const STATE = {
     H("2026-11-20", [["Подтягивания в гравитроне", [["30", "10", true]]], ["Жим гантелей лёжа", [["20", "10", true]]], ["Выпады с гантелями", [["10", "10", true]]]]),
   ],
 };
-const b = await chromium.launch(), pg = await b.newPage({ timezoneId: "Asia/Almaty" }), errs = []; // UTC+5, как в Павлодаре
+// браузер: свой путь в CHROME_PATH, иначе тот, что поставил `npx playwright install chromium`
+const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), pg = await b.newPage({ timezoneId: "Asia/Almaty" }), errs = []; // UTC+5, как в Павлодаре
 pg.on("pageerror", e => errs.push(String(e).slice(0, 200)));
 pg.on("dialog", d => d.accept());
 await pg.addInitScript(s => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("trk2", s); sessionStorage.setItem("seeded", "1"); } }, JSON.stringify(STATE));

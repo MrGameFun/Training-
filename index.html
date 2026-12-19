@@ -4717,7 +4717,7 @@ const RPG = { base: 100, set: 10, setsMax: 30, pr: 50, prMax: 3, chainStep: 0.1,
 // задания: [название, XP, единица, цель по умолчанию, [мин, макс, шаг]]
 const Q_DEF = { tr: ["Тренировка", 0], pr: ["Белок", 20, "г", 130, [60, 250, 10]], mo: ["Растяжка", 15, "мин", 10, [5, 40, 5]], st: ["Шаги", 15, "", 8000, [3000, 20000, 1000]], sl: ["Сон", 20, "ч", 7, [5, 10, 0.5]], wa: ["Вода", 10, "л", 2, [1, 4, 0.5]], ns: ["Без сладкого", 15], md: ["Медитация", 15, "мин", 10, [5, 30, 5]], rd: ["Чтение", 10, "мин", 20, [5, 60, 5]] };
 const Q_IDS = Object.keys(Q_DEF), Q_BIT = id => 1 << Q_IDS.indexOf(id);
-const Q_SET = { gym: [["tr", "pr", "mo"], 2], rest: [["st", "mo", "sl"], 3], work: [["sl", "pr", "wa"], 2], away: [["sl", "pr", "wa"], 2] };
+const Q_SET = { gym: [["tr", "pr", "mo"], 2], rest: [["st", "mo", "sl"], 2], work: [["sl", "pr", "wa"], 2], away: [["sl", "pr", "wa"], 2] };
 const Q_MAX = 4;
 const qTg = id => { const t = S.qCfg && S.qCfg.tg && +S.qCfg.tg[id]; return t > 0 ? t : Q_DEF[id][3]; };
 const fmtQ = v => (v >= 1000 ? Math.round(v).toLocaleString("ru-RU").replace(/\u00a0/g, " ") : String(v).replace(".", ","));
