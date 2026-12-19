@@ -3357,11 +3357,11 @@ function histDelta(h, nm) {
   });
   if (!prev) return { c: "new", t: "впервые" };
   const k = exKind(nm), sg = d => (d > 0 ? "+" : "−") + fmtKg(Math.abs(d));
-  if (k === "time") { const d = cur.r - prev.r; return d ? { c: d > 0 ? "up" : "down", t: sg(d) + " сек" } : { c: "same", t: "как в прошлый раз" }; }
+  if (k === "time") { const d = cur.r - prev.r; return d ? { c: d > 0 ? "up" : "down", t: sg(d) + " сек" } : { c: "same", t: "=" }; }
   const dw = Math.round((cur.w - prev.w) * 100) / 100, dr = cur.r - prev.r;
   if (dw) return { c: dw > 0 ? "up" : "down", t: sg(dw) + " кг" + (dr ? " · " + (dr > 0 ? "+" : "−") + Math.abs(dr) + " повт" : "") };
   if (dr) return { c: dr > 0 ? "up" : "down", t: (dr > 0 ? "+" : "−") + Math.abs(dr) + " повт" };
-  return { c: "same", t: "как в прошлый раз" };
+  return { c: "same", t: "=" };
 }
 function setStr(nm, w, r) {
   const k = exKind(nm), wk = +String(w || "").replace(",", ".") || 0;
@@ -6344,7 +6344,7 @@ function renderProgress() {
         p.textContent = x[0] + ": " + (shown.length ? shown.map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1])).join(", ") : "не делал") + (FEEL_W[+x[2]] ? " · " + FEEL_W[+x[2]] : "");
         // what changed against the last time this exercise was done
         const dl = shown.length && histDelta(h, x[0]);
-        if (dl) { const b = document.createElement("span"); b.className = "pl-d " + dl.c; b.textContent = dl.t; p.appendChild(b); }
+        if (dl) { const b = document.createElement("span"); b.className = "pl-d " + dl.c; b.textContent = dl.t; if (dl.c === "same") b.title = b.ariaLabel = "как в прошлый раз"; p.appendChild(b); }
         det.appendChild(p);
       });
       const del = document.createElement("button");

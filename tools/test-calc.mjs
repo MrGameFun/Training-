@@ -374,7 +374,7 @@ const hd = await ev(() => {
   showView("progress"); renderProgress();
   const chip = !!document.querySelector("#history-list .pl-d");
   S.h = hh; renderProgress(); showView("home");
-  return [r[0].t === "впервые", r[1].t === "+2,5 кг" && r[1].c === "up", r[2].t === "+2 повт", r[3].t === "+10 сек", r[4].c === "same", chip, r.map(x => x && x.t).join("|")];
+  return [r[0].t === "впервые", r[1].t === "+2,5 кг" && r[1].c === "up", r[2].t === "+2 повт", r[3].t === "+10 сек", r[4].c === "same" && r[4].t === "=", chip, r.map(x => x && x.t).join("|")];
 });
 ok(hd.slice(0, 6).every(Boolean), "история: изменение к прошлому разу у каждого упражнения", hd);
 ok(!errs.length, "без ошибок JS", errs);
