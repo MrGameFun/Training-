@@ -1718,6 +1718,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 .rpg-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .rpg-bar i{display:block;height:100%;background:var(--acc-fg);border-radius:inherit}
 .rpg-bar.boss i{background:#DC2626}
+.rpg-bar.won i{background:var(--acc-fg)!important}
 .rpg-boss{padding:12px 16px;cursor:pointer}
 .rb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .rb-l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -1749,12 +1750,14 @@ body.tg .fr-back:not(.lv-back){display:none}
 .rp-hp>div{min-width:0}
 .rp-hp span{display:block;font-size:10px;color:var(--mute);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-sts{padding:4px 16px}
-.rp-st{display:grid;grid-template-columns:100px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.rp-st{display:grid;grid-template-columns:124px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .rp-st:last-child{border-bottom:0}
 .rp-sn b{display:block;font-size:14px}
 .rp-sn span{font-size:11px;color:var(--mute)}
 .rp-sb span{display:block;font-size:11px;color:var(--mute);margin-top:3px}
-.rp-st em{font-style:normal;font-size:12px;white-space:nowrap}
+.rp-st em{font-style:normal;font-size:12px;white-space:nowrap;text-align:right}
+.rp-sn{min-width:0}
+.rp-sn b{overflow-wrap:anywhere}
 .rp-st.lag b,.rp-st.lag em,.rp-st.lag .rp-sb span{color:#DC2626}
 .rp-st.lag .rpg-bar i{background:#DC2626}
 .rp-how ul{margin:8px 0 12px;padding-left:18px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
@@ -1773,6 +1776,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .rq-cnt.ok,:root[data-style^="board"] .rb-hp.ok{color:var(--acc-fg)}
 :root[data-style^="board"] .rpg-bar.boss i,:root[data-style^="board"] .rp-st.lag .rpg-bar i{background:var(--oxide)}
 :root[data-style^="board"] .dn-xp,:root[data-style^="board"] .rx-g{border-radius:3px}
+:root[data-style^="board"] .rpg-q:not([hidden])+.today2{margin-top:26px}
 </style>
 </head>
 <body>
@@ -2110,7 +2114,7 @@ body.tg .fr-back:not(.lv-back){display:none}
       <div class="pf-stats" id="pf-stats"></div>
     </div>
     <div class="pf-menu card">
-      <button class="pf-row" type="button" data-pf="rpg"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><span class="pf-rt">Прокачка</span><span class="pf-rh" id="pfh-rpg"></span></button>
+      <button class="pf-row" type="button" data-pf="rpg"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><span class="pf-rt">Прокачка</span><span class="pf-rh" id="pfh-rpg"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="sched"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="pf-rt">Мой график</span><span class="pf-rh" id="pfh-sched"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="team"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.2c3.2 0 5.5 2 5.5 5.3"/></svg></span><span class="pf-rt">Команда</span><span class="pf-rh" id="pfh-team"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="rm"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h7"/></svg></span><span class="pf-rt">Калькулятор 1ПМ</span><span class="pf-rh" id="pfh-rm"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -4452,14 +4456,14 @@ $("dn-bk-go").onclick = () => goProfile("bk");
 // ===================== Прокачка: XP, уровни, статы групп, серия циклов, босс недели, задания дня =====================
 // Всё считается из истории (S.h) и отметок заданий (S.q), поэтому уровень есть сразу и с прошлых тренировок.
 // Штрафов нет: пропуск только не даёт бонуса. Подходы в истории всегда в рамках плана упражнения.
-const RPG = { base: 100, set: 10, setsMax: 30, pr: 50, prMax: 3, chainStep: 0.1, chainMax: 0.3, boss: 300, day: 50, week: 100, weekNeed: 5, grp: 200, rec: 100 };
+const RPG = { base: 100, set: 10, setsMax: 30, pr: 50, prMax: 3, chainStep: 0.1, chainMax: 0.3, boss: 300, crit: 5, lvA: 500, lvB: 700, day: 50, week: 100, weekNeed: 5, grp: 200, rec: 100 };
 const QX = { tr: ["Тренировка", 0], pr: ["Белок 130 г", 20], mo: ["Растяжка 10 мин", 15], st: ["Шаги 8 000", 15], sl: ["Сон 7+ часов", 20], wa: ["Вода 2 л", 10] };
-const Q_SET = { gym: [["tr", "pr", "mo"], 3], rest: [["st", "mo", "sl"], 3], work: [["sl", "pr", "wa"], 2], away: [["sl", "pr", "wa"], 2] };
+const Q_SET = { gym: [["tr", "pr", "mo"], 2], rest: [["st", "mo", "sl"], 3], work: [["sl", "pr", "wa"], 2], away: [["sl", "pr", "wa"], 2] };
 const Q_KIND = { gym: "День зала", rest: "Выходной", work: "День смены", away: "Отъезд" };
 const WA_MAX = 4; // бутылки по 0,5 л
 const BOSS_LIFTS = ["Присед со штангой", "Жим штанги лёжа", "Становая тяга"];
 const BOSS_NAMES = ["Голем объёма", "Железный страж", "Титан подходов", "Хозяин грифа", "Каменный великан"];
-const lvlOf = xp => { let l = 1, x = Math.max(0, Math.round(xp)), need = 300 + 100 * l; while (x >= need) { x -= need; l++; need = 300 + 100 * l; } return { l, cur: x, need }; };
+const lvlOf = xp => { let l = 1, x = Math.max(0, Math.round(xp)), need = RPG.lvA + RPG.lvB * l; while (x >= need) { x -= need; l++; need = RPG.lvA + RPG.lvB * l; } return { l, cur: x, need }; };
 const TITLES = ["Новичок", "Завсегдатай", "Атлет", "Железный", "Ветеран", "Легенда зала"];
 const titleOf = l => TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 5))];
 const weekOf = d => { const x = dayOnly(new Date(d)); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
@@ -4484,12 +4488,14 @@ function rpgCalc(now = Date.now()) {
   const W_ = wk => weeks[+wk] || (weeks[+wk] = { wk, dmg: {}, crit: null, kill: null, sets: {} });
   list.forEach(({ h, t }) => {
     const day = dayOnly(new Date(t)), wk = weekOf(day), w = W_(wk);
-    let sets = 0, setXp = 0, prs = 0;
-    const gg = {};
+    let sets = 0, setXp = 0, prs = 0, tot = 0, dn = 0;
+    const gg = {}, crit = [];
     h.e.forEach(x => {
       const nm = x[0], g = muscleOf(nm);
       let e = 0;
+      tot += x[1].length;
       x[1].forEach(z => {
+        if (z[2]) dn++;
         if (!z[2] || !((+z[0] || 0) > 0 || (+z[1] || 0) > 0)) return;
         sets++;
         const wv = +z[0], r = +z[1];
@@ -4501,10 +4507,10 @@ function rpgCalc(now = Date.now()) {
       });
       if (!e) return;
       const b = best[nm];
-      if (b && e > b + 0.01) { prs++; if (BOSS_LIFTS.includes(nm) && !w.crit) w.crit = { h, nm }; }
+      if (b && e > b + 0.01) { prs++; if (BOSS_LIFTS.includes(nm) && g) crit.push(g); }
       best[nm] = Math.max(b || 0, e);
     });
-    const base = sets && !seenDay.has(+day) ? RPG.base : 0;
+    const base = sets && !seenDay.has(+day) ? Math.round(RPG.base * Math.min(1, dn / (tot || 1))) : 0;
     if (sets) seenDay.add(+day);
     let chain = 0;
     if (an && base) {
@@ -4519,9 +4525,10 @@ function rpgCalc(now = Date.now()) {
     // урон боссу: подходы группы до нижней границы ориентира
     let boss = 0;
     if (!w.kill) {
-      Object.keys(gg).forEach(g => { const lo = WEEK_T[g][0], was = w.dmg[g] || 0, add = Math.min(lo - was, gg[g] / RPG.set); if (add > 0) { w.dmg[g] = was + add; boss += add; } });
-      const hp = bossHp(w);
-      if (hp <= 0 || (w.crit && w.crit.h === h)) { w.kill = h; total += RPG.boss; }
+      const hit = (g, n) => { const lo = WEEK_T[g][0], was = w.dmg[g] || 0, add = Math.min(lo - was, n); if (add > 0) { w.dmg[g] = was + add; boss += add; } };
+      Object.keys(gg).forEach(g => hit(g, gg[g] / RPG.set));
+      crit.forEach(g => hit(g, RPG.crit));
+      if (bossHp(w) <= 0) { w.kill = h; total += RPG.boss; }
     }
     works.set(h, { xp, base, sets, setXp, prs: Math.min(RPG.prMax, prs), pr, mult, chain, boss, kill: w.kill === h, gg });
     total += xp;
@@ -4571,6 +4578,8 @@ function renderRpgHome() {
   card.hidden = !on; bs.hidden = !on;
   if (!on) return;
   const R_ = rpgCalc(), q = qDay(new Date()), L_ = R_.lvl;
+  if (S.rpgLv && L_.l > S.rpgLv) { sxToast("Новый уровень: " + L_.l + "! " + titleOf(L_.l)); confetti(); }
+  if (S.rpgLv !== L_.l) { S.rpgLv = L_.l; save(); }
   // в день зала задания под тренировкой, в остальные дни над ней
   const tb = $("today-block");
   if (tb && tb.parentNode) { if (q.kind === "gym") { tb.after(card); card.after(bs); } else { tb.before(card); tb.after(bs); } }
@@ -4590,7 +4599,7 @@ function renderRpgHome() {
   $("rq-lvl").onclick = () => { showView("profile"); pfOpen("rpg"); };
   const w = R_.week, hp = bossHp(w), max = BOSS_HP();
   bs.innerHTML = '<div class="rb-top"><div><div class="rb-l">Босс недели</div><div class="hc-title">' + bossName(w.wk) + '</div></div><b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : hp + " / " + max + " HP") + '</b></div>' +
-    '<div class="rpg-bar boss"><i style="width:' + (w.kill ? 0 : hp / max * 100).toFixed(1) + '%"></i></div>';
+    '<div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : hp / max * 100).toFixed(1) + '%"></i></div>';
   bs.onclick = () => { showView("profile"); pfOpen("rpg"); };
   bs.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bs.onclick(); } };
 }
@@ -4600,6 +4609,7 @@ function renderRpgDone(entry) {
   el.hidden = !x;
   if (!x) return;
   const gained = x.xp + (x.kill ? RPG.boss : 0), L1 = R_.lvl, L0 = lvlOf(R_.total - gained);
+  if (L1.l > L0.l) { S.rpgLv = L1.l; save(); }
   const rows = [["Выход в зал", x.base], ["Рабочие подходы · " + Math.round(x.setXp / RPG.set) + " × " + RPG.set, x.setXp]];
   if (x.prs) rows.push([plural(x.prs, "Рекорд", "Рекорда", "Рекордов") + " · " + x.prs + " × " + RPG.pr, x.pr]);
   if (x.mult > 1) rows.push(["Серия циклов · ×" + String(Math.round(x.mult * 10) / 10).replace(".", ","), x.xp - x.base - x.setXp - x.pr]);
@@ -4624,13 +4634,13 @@ function renderRpgProfile() {
     '<div class="card rp-ch"><div><div class="rb-l">Серия</div><div class="hc-title">' + (R_.chainNow ? R_.chainNow + " " + plural(R_.chainNow, "цикл", "цикла", "циклов") + " подряд" : sched() ? "Начнётся с первого полного цикла" : "Задай график, чтобы считать серию") + '</div></div><b>+' + Math.round(Math.min(RPG.chainMax, RPG.chainStep * R_.chainNow) * 100) + '% XP</b>' +
     '<p>Цикл засчитан, если сделаны все тренировки по графику. Смены и отъезды не считаются, пропуск только сбрасывает бонус.</p></div>' +
     '<div class="card rp-boss"><div class="rb-top"><div><div class="rb-l">Босс недели · пн–вс</div><div class="hc-title">' + bossName(w.wk) + '</div></div><b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : hp + " / " + max + " HP") + '</b></div>' +
-    '<div class="rp-hp">' + MG.map(([g]) => { const lo = WEEK_T[g][0], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss"><i style="width:' + (w.kill ? 0 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g + '</span></div>'; }).join("") + '</div>' +
-    '<p>' + (w.kill ? "Награда +" + RPG.boss + " XP получена. Новый босс в понедельник." : (left.length ? "Добить: " + left.map(x => x[0].toLowerCase() + " " + Math.ceil(x[1])).join(", ") + ". " : "") + "Или побей рекорд в базе: присед, жим лёжа или становая. Награда +" + RPG.boss + " XP.") + '</p></div>' +
+    '<div class="rp-hp">' + MG.map(([g]) => { const lo = WEEK_T[g][0], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g + '</span></div>'; }).join("") + '</div>' +
+    '<p>' + (w.kill ? "Награда +" + RPG.boss + " XP получена. Новый босс в понедельник." : (left.length ? "Добить: " + left.map(x => x[0].toLowerCase() + " " + Math.ceil(x[1])).join(", ") + ". " : "") + "Рекорд в базе (присед, жим лёжа, становая) снимает ещё " + RPG.crit + " HP. Награда +" + RPG.boss + " XP.") + '</p></div>' +
     '<div class="sec-head"><h2 class="sec-title">Статы</h2><span class="sec-right">уровень группы — ' + RPG.grp + ' XP</span></div>' +
     '<div class="card rp-sts">' + MG.map(([g]) => grpRow(g, R_.grp[g] || 0, RPG.grp, (w.sets[g] || 0) + " из " + WEEK_T[g][0] + "–" + WEEK_T[g][1], lag(g))).join("") +
-    grpRow("Восстановление", R_.rec, RPG.rec, "задания вне зала", false) + '</div>' +
+    grpRow("Восстановление", R_.rec, RPG.rec, "вне зала", false) + '</div>' +
     '<div class="card rp-how"><div class="hc-title">Как считается XP</div><ul>' +
-    '<li>Выход в зал +' + RPG.base + ', рабочий подход +' + RPG.set + ', рекорд +' + RPG.pr + ' (до ' + RPG.prMax + ' за тренировку).</li>' +
+    '<li>Выход в зал до +' + RPG.base + ' (в доле сделанных подходов плана), рабочий подход +' + RPG.set + ', рекорд +' + RPG.pr + ' (до ' + RPG.prMax + ' за тренировку).</li>' +
     '<li>Серия циклов: +10% за каждый закрытый цикл подряд, максимум +30%.</li>' +
     '<li>Задания дня: сон и белок +20, шаги и растяжка +15, вода +10, закрытый день +' + RPG.day + ', ' + RPG.weekNeed + ' закрытых дней за неделю +' + RPG.week + '.</li>' +
     '<li>Подходы группы сверх недельного ориентира XP не дают. Штрафов нет.</li></ul>' +

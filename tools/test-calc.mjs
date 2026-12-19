@@ -133,6 +133,15 @@ const rp = await ev(() => {
 ok(rp[0] && rp[1] >= 1 && rp[2] && rp[3] === 3 && rp[4] && rp[5] && rp[6] && rp[7] && rp[8], "прокачка: уровень из истории, 3 задания на главной, отметка даёт XP, экран прокачки и итог XP", rp);
 const cap = await ev(() => { const keep = S.h; S.h = [{ id: "f1", n: "Т", t: new Date().toISOString(), e: [["Жим штанги лёжа", Array.from({ length: 30 }, () => ["40", "10", true])]] }]; const w = [...rpgCalc().works.values()][0]; S.h = keep; return [w.setXp, w.base]; });
 ok(cap[0] === 200 && cap[1] === 100, "прокачка: подходы на грудь сверх 20 в неделю XP не дают", cap);
+const bal = await ev(() => {
+  const keep = S.h, t0 = Date.now() - 864e5, iso = d => new Date(t0 + d * 3600e3).toISOString();
+  S.h = [{ id: "b1", n: "Т", t: iso(0), e: [["Жим штанги лёжа", [["60", "8", true], ["", "", false], ["", "", false], ["", "", false]]]] },
+         { id: "b2", n: "Т", t: iso(-30), e: [["Жим штанги лёжа", [["50", "8", true], ["50", "8", true]]]] }];
+  const R_ = rpgCalc(), w = [...R_.works.values()], last = w[w.length - 1];
+  S.h = keep;
+  return [last.base, R_.week.kill === null || R_.week.kill === undefined, lvlOf(1199).l, lvlOf(1200).l];
+});
+ok(bal[0] === 25 && bal[1] && bal[2] === 1 && bal[3] === 2, "прокачка: выход в зал в доле плана, рекорд в базе не убивает босса сразу, уровень 2 с 1200 XP", bal);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");
