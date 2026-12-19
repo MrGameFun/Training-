@@ -128,9 +128,24 @@ const rp = await ev(() => {
   pfOpen("");
   renderRpgDone(S.h[S.h.length - 1]);
   const dx = document.getElementById("dn-xp");
-  return [lv.l >= 1, R0.works.size, !card.hidden, rows.length, marked, n1 > n0, /Босс недели/.test(body) && /Статы/.test(body), !dx.hidden && /XP/.test(dx.textContent), !document.getElementById("rpg-boss").hidden];
+  return [lv.l >= 1, R0.works.size, !card.hidden, rows.length, marked, n1 > n0, /Босс недели/.test(body) && /Персонаж/.test(body) && /Значки/.test(body), !dx.hidden && /XP/.test(dx.textContent), !document.getElementById("rpg-boss").hidden];
 });
 ok(rp[0] && rp[1] >= 1 && rp[2] && rp[3] === 3 && rp[4] && rp[5] && rp[6] && rp[7] && rp[8], "прокачка: уровень из истории, 3 задания на главной, отметка даёт XP, экран прокачки и итог XP", rp);
+const live = await ev(() => {
+  pfOpen("rpg");
+  const box = document.getElementById("rpg-body");
+  const polys = box.querySelectorAll(".rf-svg [data-g]").length;
+  const chip = [...box.querySelectorAll(".rf-chip")].find(b => b.dataset.g === "Ноги"); chip.click();
+  const det = document.getElementById("rf-det").textContent;
+  const leg = box.querySelector('.rf-m[data-g="Ноги"]');
+  const sel = leg && leg.classList.contains("sel");
+  box.querySelector('.rf-m[data-g="Спина"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  const det2 = document.getElementById("rf-det").textContent;
+  const r = [polys > 30, /Ноги/.test(det), sel, /Спина/.test(det2), box.querySelectorAll(".rb-b").length, box.querySelectorAll(".rw-d").length, !!box.querySelector(".rh-val")];
+  pfOpen("");
+  return r;
+});
+ok(live[0] && live[1] && live[2] && live[3] && live[4] === 6 && live[5] === 7 && live[6], "прокачка: персонаж по нажатию на мышцу и чип, 6 значков, неделя из 7 дней, кольцо уровня", live);
 const cap = await ev(() => { const keep = S.h; S.h = [{ id: "f1", n: "Т", t: new Date().toISOString(), e: [["Жим штанги лёжа", Array.from({ length: 30 }, () => ["40", "10", true])]] }]; const w = [...rpgCalc().works.values()][0]; S.h = keep; return [w.setXp, w.base]; });
 ok(cap[0] === 200 && cap[1] === 100, "прокачка: подходы на грудь сверх 20 в неделю XP не дают", cap);
 const bal = await ev(() => {

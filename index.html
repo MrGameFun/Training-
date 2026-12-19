@@ -1777,6 +1777,83 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .rpg-bar.boss i,:root[data-style^="board"] .rp-st.lag .rpg-bar i{background:var(--oxide)}
 :root[data-style^="board"] .dn-xp,:root[data-style^="board"] .rx-g{border-radius:3px}
 :root[data-style^="board"] .rpg-q:not([hidden])+.today2{margin-top:26px}
+.rp-hero{display:flex;align-items:center;gap:16px}
+.rh-ring{position:relative;width:104px;height:104px;flex:none}
+.rh-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rh-trk{fill:none;stroke:var(--line);stroke-width:10}
+.rh-val{fill:none;stroke:var(--acc-fg);stroke-width:10;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.rh-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rh-in span{font-size:12px;color:var(--mute);line-height:1}
+.rh-in b{font-size:38px;line-height:1.05}
+.rh-t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rh-t>b{font-size:20px}
+.rh-next{font-size:13px;color:var(--mute)}
+.rh-ch{align-self:flex-start;font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;background:var(--acc-soft);color:var(--acc-fg)}
+.rh-ch.off{background:var(--line);color:var(--mute);font-weight:600}
+.rh-xp{font-size:11px;color:var(--mute)}
+.rp-fig{padding:12px}
+.rf-wrap{display:flex;justify-content:center}
+.rf-svg{width:100%;max-width:300px;height:auto;max-height:300px;touch-action:manipulation}
+.rf-base{fill:var(--line)}
+.rf-m{fill:var(--acc-fg);stroke:var(--card,#fff);stroke-width:.7;stroke-linejoin:round;cursor:pointer;transition:fill-opacity .3s}
+.rf-m.lag{fill:#DC2626;animation:rfLag 1.6s ease-in-out infinite}
+.rf-m.sel{stroke:var(--ink);stroke-width:1.8}
+@keyframes rfLag{50%{fill-opacity:.25}}
+.rf-det{margin-top:8px;padding:10px 12px;border:1.5px solid var(--ink);border-radius:8px}
+.rd-top{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.rd-top b{font-size:16px}
+.rd-top em{font-style:normal;font-weight:700;color:var(--acc-fg)}
+.rd-sub{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.4}
+.rd-sub.lag{color:#DC2626}
+.rf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rf-chip{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 9px;border-radius:999px;border:1.5px solid var(--line);background:none;color:inherit;min-height:32px}
+.rf-chip i{width:10px;height:10px;border-radius:3px;background:var(--acc-fg)}
+.rf-chip.lag i{background:#DC2626}
+.rf-chip b{font-variant-numeric:tabular-nums}
+.rf-chip.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.rp-boss2{display:flex;gap:14px;align-items:flex-start}
+.rb-fig{position:relative;width:78px;flex:none}
+.rb-sil{width:100%;height:auto;fill:var(--ink)}
+.rb-sil .eye{fill:#DC2626}
+.rb-sil .crack{stroke:var(--card,#fff);stroke-width:1.6;fill:none}
+.rp-boss2.won .rb-sil{opacity:.35}
+.rp-boss2.won .rb-sil .eye{fill:var(--mute)}
+.rb-fig.hit{animation:rbShake .5s 2}
+@keyframes rbShake{20%{transform:translateX(-4px) rotate(-2deg)}40%{transform:translateX(4px) rotate(2deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.rb-pop{position:absolute;right:-8px;top:-6px;font-size:22px;color:#DC2626;animation:rbPop 1.4s ease-out forwards;pointer-events:none}
+@keyframes rbPop{0%{opacity:0;transform:translateY(8px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-22px)}}
+.rb-info{flex:1;min-width:0}
+.rb-info .rb-hp{display:block;font-size:22px;margin:2px 0 8px}
+.rb-info p{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.rp-wk{padding:12px 14px}
+.rw-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.rw-d{display:flex;flex-direction:column;align-items:center;gap:5px}
+.rw-c{width:100%;aspect-ratio:1;display:grid;place-items:center;border-radius:6px;font-size:12px;font-weight:700}
+.rw-c svg{width:18px;height:18px}
+.rw-d.ok .rw-c{background:var(--ink);color:var(--bg)}
+.rw-d.miss .rw-c{border:1.5px solid var(--line)}
+.rw-d.fut .rw-c{background:var(--line);opacity:.6}
+.rw-d.today .rw-c{border:2px solid #DC2626;color:#DC2626}
+.rw-n{font-size:11px;color:var(--mute)}
+.rw-d.now .rw-n{color:#DC2626;font-weight:700}
+.rw-rec{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px}
+.rw-rec em{font-style:normal;color:var(--mute)}
+.rp-bd{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px;padding:16px 10px}
+.rb-b{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;color:var(--mute);padding:0}
+.rb-b b{font-size:12px;line-height:1.25}
+.rb-hex{width:58px;height:64px;display:grid;place-items:center;margin-bottom:6px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);color:var(--mute);font-weight:800;font-size:18px}
+.rb-hex svg{width:20px;height:20px}
+.rb-b.got{color:var(--ink)}
+.rb-b.got .rb-hex{background:var(--acc-fg);color:#fff}
+@media (prefers-reduced-motion:reduce){.rh-val{transition:none}.rf-m.lag,.rb-fig.hit,.rb-pop{animation:none}.rb-pop{opacity:1}}
+:root[data-style^="board"] .rh-in b,:root[data-style^="board"] .rh-t>b,:root[data-style^="board"] .rd-top b,:root[data-style^="board"] .rf-chip,:root[data-style^="board"] .rb-b b,:root[data-style^="board"] .rh-ch,:root[data-style^="board"] .rw-n,:root[data-style^="board"] .rw-c,:root[data-style^="board"] .rb-hex,:root[data-style^="board"] .rd-top em,:root[data-style^="board"] .rb-info .rb-hp{font-family:var(--st)}
+:root[data-style^="board"] .rh-t>b,:root[data-style^="board"] .rd-top b,:root[data-style^="board"] .rb-b b{text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+:root[data-style^="board"] .rh-in span,:root[data-style^="board"] .rh-next{font-family:var(--hw);font-size:17px;font-weight:500}
+:root[data-style^="board"] .rf-det{border-width:2px;border-radius:4px;box-shadow:2px 2px 0 var(--ink)}
+:root[data-style^="board"] .rf-chip,:root[data-style^="board"] .rh-ch,:root[data-style^="board"] .rw-c{border-radius:3px}
+:root[data-style^="board"] .rf-m.lag,:root[data-style^="board"] .rf-chip.lag i,:root[data-style^="board"] .rb-sil .eye{fill:var(--oxide);background:var(--oxide)}
+:root[data-style^="board"] .rd-sub.lag,:root[data-style^="board"] .rw-d.now .rw-n,:root[data-style^="board"] .rb-pop{color:var(--oxide)}
+:root[data-style^="board"] .rw-d.today .rw-c{border-color:var(--oxide);color:var(--oxide)}
 </style>
 </head>
 <body>
@@ -4547,7 +4624,7 @@ function rpgCalc(now = Date.now()) {
   });
   Object.keys(qWeeks).forEach(wk => { if (qWeeks[wk] >= RPG.weekNeed) total += RPG.week; });
   const wkNow = weekOf(new Date(now));
-  return { total, lvl: lvlOf(total), works, grp, rec, weeks, week: weeks[+wkNow] || { wk: wkNow, dmg: {}, crit: null, kill: null, sets: {} }, qWeek: qWeeks[+wkNow] || 0, chainNow: an ? chainNowOf(an, len, needOf, closed, di0) : 0 };
+  return { total, lvl: lvlOf(total), works, grp, rec, weeks, qWeeks, week: weeks[+wkNow] || { wk: wkNow, dmg: {}, crit: null, kill: null, sets: {} }, qWeek: qWeeks[+wkNow] || 0, chainNow: an ? chainNowOf(an, len, needOf, closed, di0) : 0 };
 }
 const BOSS_HP = () => MG.reduce((a, [g]) => a + WEEK_T[g][0], 0);
 const bossHp = w => Math.max(0, BOSS_HP() - MG.reduce((a, [g]) => a + (w.dmg[g] || 0), 0));
@@ -4622,30 +4699,112 @@ function renderRpgDone(entry) {
     (x.boss || x.kill ? '<div class="rx-boss">' + bossName(w.wk) + ': ' + (x.kill ? "побеждён" : "−" + x.boss + " HP, осталось " + hp + " из " + BOSS_HP()) + '</div>' : "") +
     (gs ? '<div class="rx-gs">' + gs + '</div>' : "");
 }
+const RPG_PART = { f: { pec: "Грудь", oblique: "Пресс", abs: "Пресс", bicep: "Руки", tricep: "Руки", trap: "Спина", delt: "Плечи", glute: "Ноги", quad: "Ноги", calf: "Ноги", forearm: "Руки" }, b: { trap: "Спина", rdelt: "Плечи", lat: "Спина", tricep: "Руки", lowback: "Спина", forearm: "Руки", glute: "Ноги", adduct: "Ноги", ham: "Ноги", calf: "Ноги", mid: "Спина" } };
+const rpgOp = lv => Math.min(1, 0.22 + 0.17 * (lv - 1)).toFixed(2);
+let RPG_SEL = null;
+function rpgBest(g) {
+  let b = null;
+  S.h.forEach(h => h.e.forEach(x => {
+    if (muscleOf(x[0]) !== g || exKind(x[0]) === "assist") return;
+    x[1].forEach(z => { const w = +z[0], r = +z[1]; if (!z[2] || !(w > 0 && r > 0)) return; const e = w * (1 + r / 30); if (!b || e > b.e) b = { e, nm: x[0], w, r }; });
+  }));
+  return b;
+}
+function rpgFigure(lv, lag, sel) {
+  const fig = (side, ox) => {
+    let s = '<g transform="translate(' + ox + ',0)">';
+    BODY.base[side].forEach(pp => { s += '<polygon points="' + pp + '" class="rf-base"/>'; });
+    Object.keys(BODY[side]).forEach(k => {
+      const g = RPG_PART[side][k]; if (!g) return;
+      BODY[side][k].forEach(pp => { s += '<polygon points="' + pp + '" data-g="' + g + '" class="rf-m' + (g === sel ? " sel" : "") + (lag[g] ? " lag" : "") + '" style="fill-opacity:' + rpgOp(lv[g]) + '"/>'; });
+    });
+    return s + "</g>";
+  };
+  return '<svg class="rf-svg" viewBox="-2 -2 228 226" role="img" aria-label="Персонаж: мышцы окрашены по уровню групп">' + fig("f", 0) + fig("b", 124) + '</svg>';
+}
+const BOSS_SVG = '<svg class="rb-sil" viewBox="0 0 100 124" aria-hidden="true"><rect x="32" y="2" width="36" height="30" rx="6"/><circle class="eye" cx="42" cy="16" r="3.5"/><circle class="eye" cx="58" cy="16" r="3.5"/><rect x="14" y="34" width="72" height="54" rx="8"/><rect x="0" y="36" width="16" height="46" rx="6"/><rect x="84" y="36" width="16" height="46" rx="6"/><rect x="22" y="90" width="22" height="32" rx="4"/><rect x="56" y="90" width="22" height="32" rx="4"/><path class="crack" d="M28 46l18 16M54 54l18 16"/></svg>';
+function rpgBadges(R_) {
+  let sets = 0, prs = 0, chain = R_.chainNow;
+  R_.works.forEach(x => { sets += x.sets; prs += x.prs; chain = Math.max(chain, x.chain); });
+  const kills = Object.values(R_.weeks).filter(w => w.kill).length, qw = Object.values(R_.qWeeks || {}).some(n => n >= RPG.weekNeed);
+  return [
+    ["Первый", "рекорд", prs > 0, "★", "Побей свой рекорд в любом упражнении."],
+    ["4 цикла", "подряд", chain >= 4, "×4", "Закрой 4 цикла графика подряд: все тренировки по плану."],
+    ["Победил", "босса", kills > 0, "⚔", "Победи босса недели: набери подходы до ориентира во всех группах."],
+    ["100", "подходов", sets >= 100, "100", "Сделай 100 рабочих подходов. Сейчас " + sets + "."],
+    ["Неделя", "заданий", qw, "7", "Закрой задания дня " + RPG.weekNeed + " дней за одну неделю."],
+    ["Уровень", "5", R_.lvl.l >= 5, "5", "Дойди до 5-го уровня. Сейчас " + R_.lvl.l + "-й."]
+  ];
+}
 function renderRpgProfile() {
   const box = $("rpg-body"); if (!box) return;
   const R_ = rpgCalc(), L_ = R_.lvl, w = R_.week, hp = bossHp(w), max = BOSS_HP(), now = Date.now();
   const cnt = setsByGroup(now - 14 * 864e5, now);
-  const lag = g => S.h.length && new Date(S.h[0].t).getTime() < now - 14 * 864e5 && (cnt[g] || 0) / 2 < WEEK_T[g][0];
-  const grpRow = (name, xp, per, note, bad) => { const lv = Math.floor(xp / per) + 1, c = xp % per; return '<div class="rp-st' + (bad ? " lag" : "") + '"><div class="rp-sn"><b>' + name + '</b><span>ур. ' + lv + '</span></div><div class="rp-sb">' + xpBar(c, per) + '<span>' + (bad ? "отстаёт от ориентира" : c + " / " + per) + '</span></div><em>' + note + '</em></div>'; };
+  const old = S.h.length && new Date(S.h[0].t).getTime() < now - 14 * 864e5;
+  const lv = {}, lag = {};
+  MG.forEach(([g]) => { lv[g] = Math.floor((R_.grp[g] || 0) / RPG.grp) + 1; lag[g] = !!(old && (cnt[g] || 0) / 2 < WEEK_T[g][0]); });
+  if (!RPG_SEL) RPG_SEL = MG.find(([g]) => lag[g]) ? MG.find(([g]) => lag[g])[0] : MG[0][0];
   const left = MG.map(([g]) => [g, WEEK_T[g][0] - (w.dmg[g] || 0)]).filter(x => x[1] > 0.01).sort((a, b) => b[1] - a[1]);
+  const RR = 44, CIRC = 2 * Math.PI * RR, frac = Math.max(0, Math.min(1, L_.cur / L_.need));
+  const ch = R_.chainNow, chPct = Math.round(Math.min(RPG.chainMax, RPG.chainStep * ch) * 100);
+  // неделя заданий
+  const wk0 = weekOf(new Date(now)), today = ymd(new Date(now));
+  let wkHtml = "";
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(wk0); dt.setDate(wk0.getDate() + i);
+    const k = ymd(dt), nm = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][i];
+    let cls = "fut", inner = "";
+    if (k <= today) { const q = qDay(dt); if (q.closed) { cls = "ok"; inner = CHECK; } else if (k === today) { cls = "today"; inner = Math.min(q.n, q.need) + "/" + q.need; } else cls = "miss"; }
+    else if (k === today) cls = "today";
+    wkHtml += '<div class="rw-d ' + cls + (k === today ? " now" : "") + '"><span class="rw-c">' + inner + '</span><span class="rw-n">' + nm + '</span></div>';
+  }
+  const rl = Math.floor(R_.rec / RPG.rec) + 1, rc = R_.rec % RPG.rec;
+  const bd = rpgBadges(R_), got = bd.filter(b => b[2]).length;
+  const seen = S.rpgBoss && +S.rpgBoss.wk === +w.wk ? S.rpgBoss.hp : null, hit = seen !== null && hp < seen ? seen - hp : 0;
   box.innerHTML =
-    '<div class="card rp-lv"><div class="rp-lvn"><span>уровень</span><b>' + L_.l + '</b></div><div class="rp-lvt"><b>' + titleOf(L_.l) + '</b><span>до ' + (L_.l + 1) + '-го ещё ' + (L_.need - L_.cur) + ' XP</span></div>' + xpBar(L_.cur, L_.need) + '<div class="rp-lvf"><span>' + L_.cur + ' / ' + L_.need + ' XP</span><span>всего ' + R_.total + '</span></div></div>' +
-    '<div class="card rp-ch"><div><div class="rb-l">Серия</div><div class="hc-title">' + (R_.chainNow ? R_.chainNow + " " + plural(R_.chainNow, "цикл", "цикла", "циклов") + " подряд" : sched() ? "Начнётся с первого полного цикла" : "Задай график, чтобы считать серию") + '</div></div><b>+' + Math.round(Math.min(RPG.chainMax, RPG.chainStep * R_.chainNow) * 100) + '% XP</b>' +
-    '<p>Цикл засчитан, если сделаны все тренировки по графику. Смены и отъезды не считаются, пропуск только сбрасывает бонус.</p></div>' +
-    '<div class="card rp-boss"><div class="rb-top"><div><div class="rb-l">Босс недели · пн–вс</div><div class="hc-title">' + bossName(w.wk) + '</div></div><b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : hp + " / " + max + " HP") + '</b></div>' +
-    '<div class="rp-hp">' + MG.map(([g]) => { const lo = WEEK_T[g][0], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g + '</span></div>'; }).join("") + '</div>' +
-    '<p>' + (w.kill ? "Награда +" + RPG.boss + " XP получена. Новый босс в понедельник." : (left.length ? "Добить: " + left.map(x => x[0].toLowerCase() + " " + Math.ceil(x[1])).join(", ") + ". " : "") + "Рекорд в базе (присед, жим лёжа, становая) снимает ещё " + RPG.crit + " HP. Награда +" + RPG.boss + " XP.") + '</p></div>' +
-    '<div class="sec-head"><h2 class="sec-title">Статы</h2><span class="sec-right">уровень группы — ' + RPG.grp + ' XP</span></div>' +
-    '<div class="card rp-sts">' + MG.map(([g]) => grpRow(g, R_.grp[g] || 0, RPG.grp, (w.sets[g] || 0) + " из " + WEEK_T[g][0] + "–" + WEEK_T[g][1], lag(g))).join("") +
-    grpRow("Восстановление", R_.rec, RPG.rec, "вне зала", false) + '</div>' +
+    '<div class="card rp-hero"><div class="rh-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + RR + '" class="rh-trk"/><circle cx="50" cy="50" r="' + RR + '" class="rh-val" style="stroke-dasharray:' + CIRC.toFixed(1) + ';stroke-dashoffset:' + CIRC.toFixed(1) + '" data-off="' + (CIRC * (1 - frac)).toFixed(1) + '"/></svg><div class="rh-in"><span>уровень</span><b>' + L_.l + '</b></div></div>' +
+    '<div class="rh-t"><b>' + titleOf(L_.l) + '</b><span class="rh-next">до ' + (L_.l + 1) + '-го ещё ' + (L_.need - L_.cur) + ' XP</span>' +
+    '<span class="rh-ch' + (ch ? "" : " off") + '">' + (ch ? ch + " " + plural(ch, "цикл", "цикла", "циклов") + " подряд · +" + chPct + "%" : sched() ? "серия с первого полного цикла" : "задай график для серии") + '</span>' +
+    '<span class="rh-xp">' + L_.cur + ' / ' + L_.need + ' XP · всего ' + R_.total + '</span></div></div>' +
+    '<div class="sec-head"><h2 class="sec-title">Персонаж</h2><span class="sec-right">нажми на мышцу</span></div>' +
+    '<div class="card rp-fig"><div class="rf-wrap">' + rpgFigure(lv, lag, RPG_SEL) + '</div><div class="rf-det" id="rf-det"></div>' +
+    '<div class="rf-chips">' + MG.map(([g]) => '<button type="button" class="rf-chip' + (g === RPG_SEL ? " on" : "") + (lag[g] ? " lag" : "") + '" data-g="' + g + '" aria-pressed="' + (g === RPG_SEL) + '"><i style="opacity:' + rpgOp(lv[g]) + '"></i>' + g + ' <b>' + lv[g] + '</b></button>').join("") + '</div></div>' +
+    '<div class="sec-head"><h2 class="sec-title">Босс недели</h2><span class="sec-right">пн–вс</span></div>' +
+    '<div class="card rp-boss2' + (w.kill ? " won" : "") + '"><div class="rb-fig">' + BOSS_SVG + (hit ? '<b class="rb-pop">−' + Math.round(hit) + '</b>' : "") + '</div><div class="rb-info"><div class="hc-title">' + bossName(w.wk) + '</div>' +
+    '<b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : Math.ceil(hp) + " / " + max + " HP") + '</b>' +
+    '<div class="rp-hp">' + MG.map(([g]) => { const lo = WEEK_T[g][0], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g.slice(0, 3).toLowerCase() + '</span></div>'; }).join("") + '</div>' +
+    '<p>' + (w.kill ? "Награда +" + RPG.boss + " XP получена. Новый босс в понедельник." : (left.length ? "Добить: " + left.map(x => x[0].toLowerCase() + " " + Math.ceil(x[1])).join(", ") + ". " : "") + "Рекорд в базе снимает ещё " + RPG.crit + " HP.") + '</p></div></div>' +
+    '<div class="sec-head"><h2 class="sec-title">Неделя заданий</h2><span class="sec-right">' + R_.qWeek + ' из ' + RPG.weekNeed + ' до +' + RPG.week + ' XP</span></div>' +
+    '<div class="card rp-wk"><div class="rw-row">' + wkHtml + '</div><div class="rw-rec"><span>Восстановление · ур. ' + rl + '</span>' + xpBar(rc, RPG.rec) + '<em>' + rc + ' / ' + RPG.rec + '</em></div></div>' +
+    '<div class="sec-head"><h2 class="sec-title">Значки</h2><span class="sec-right">' + got + ' из ' + bd.length + '</span></div>' +
+    '<div class="card rp-bd">' + bd.map((b, i) => '<button type="button" class="rb-b' + (b[2] ? " got" : "") + '" data-i="' + i + '"><span class="rb-hex">' + (b[2] ? b[3] : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>') + '</span><b>' + b[0] + '</b><b>' + b[1] + '</b></button>').join("") + '</div>' +
     '<div class="card rp-how"><div class="hc-title">Как считается XP</div><ul>' +
     '<li>Выход в зал до +' + RPG.base + ' (в доле сделанных подходов плана), рабочий подход +' + RPG.set + ', рекорд +' + RPG.pr + ' (до ' + RPG.prMax + ' за тренировку).</li>' +
+    '<li>Уровень группы мышц — каждые ' + RPG.grp + ' XP её подходов. Подходы сверх недельного ориентира XP не дают.</li>' +
     '<li>Серия циклов: +10% за каждый закрытый цикл подряд, максимум +30%.</li>' +
-    '<li>Задания дня: сон и белок +20, шаги и растяжка +15, вода +10, закрытый день +' + RPG.day + ', ' + RPG.weekNeed + ' закрытых дней за неделю +' + RPG.week + '.</li>' +
-    '<li>Подходы группы сверх недельного ориентира XP не дают. Штрафов нет.</li></ul>' +
+    '<li>Задания дня: сон и белок +20, шаги и растяжка +15, вода +10, закрытый день +' + RPG.day + ', ' + RPG.weekNeed + ' закрытых дней за неделю +' + RPG.week + '. Штрафов нет.</li></ul>' +
     '<label class="rp-tg"><input type="checkbox" id="rp-qon"' + (S.qOff ? "" : " checked") + '> Задания дня на главной</label></div>';
+  const det = () => {
+    const g = RPG_SEL, xp = R_.grp[g] || 0, c = xp % RPG.grp, b = rpgBest(g);
+    $("rf-det").innerHTML = '<div class="rd-top"><b>' + g + '</b>' + xpBar(c, RPG.grp) + '<em>ур. ' + lv[g] + '</em></div><div class="rd-sub' + (lag[g] ? " lag" : "") + '">' + c + ' / ' + RPG.grp + ' XP · ' + (w.sets[g] || 0) + ' из ' + WEEK_T[g][0] + '–' + WEEK_T[g][1] + ' подходов' + (b ? ' · рекорд: ' + b.nm.toLowerCase() + ' ' + fmtKg(b.w) + ' × ' + b.r : "") + (lag[g] ? ' · отстаёт от ориентира' : "") + '</div>';
+  };
+  const pick = g => {
+    if (!g || !lv[g]) return;
+    RPG_SEL = g; buzz && buzz("tap");
+    box.querySelectorAll(".rf-m").forEach(p => p.classList.toggle("sel", p.dataset.g === g));
+    box.querySelectorAll(".rf-chip").forEach(p => { p.classList.toggle("on", p.dataset.g === g); p.setAttribute("aria-pressed", p.dataset.g === g); });
+    det();
+  };
+  det();
+  box.querySelector(".rf-svg").onclick = e => { const p = e.target.closest && e.target.closest("[data-g]"); if (p) pick(p.dataset.g); };
+  box.querySelectorAll(".rf-chip").forEach(b => b.onclick = () => pick(b.dataset.g));
+  box.querySelectorAll(".rb-b").forEach(b => b.onclick = () => { const x = bd[+b.dataset.i]; sxToast((x[2] ? "Получен: " : "") + x[0] + " " + x[1].toLowerCase() + (x[2] ? "" : ". " + x[4])); });
   $("rp-qon").onchange = e => { S.qOff = !e.target.checked; save(); renderRpgHome(); };
+  // кольцо заливается после показа; босс вздрагивает, если с прошлого взгляда получил урон
+  const ring = box.querySelector(".rh-val");
+  requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.strokeDashoffset = ring.dataset.off; }));
+  if (hit) { const f = box.querySelector(".rb-fig"); f.classList.add("hit"); }
+  S.rpgBoss = { wk: +w.wk, hp }; save();
   const h = $("pfh-rpg"); if (h) h.textContent = "ур. " + L_.l;
 }
 
