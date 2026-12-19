@@ -364,6 +364,19 @@ const hc = await ev(async () => {
   return [!img.hidden, /^data:image\/jpeg/.test(img.src || ""), recOk];
 });
 ok(hc.every(x => x === true), "история: карточка тренировки рисуется при раскрытии, рекорды совпадают со строкой", hc);
+const hd = await ev(() => {
+  // history: each exercise says what changed against the last time it was done
+  const nm = "Присед со штангой", d0 = new Date(), mk = (days, sets) => ({ id: W[0].id, n: "Тест", t: new Date(d0.getTime() - days * 864e5).toISOString(), e: [[nm, sets], ["Планка", [["", "40", true]]]] });
+  const a = mk(9, [["60", "5", true]]), b = mk(5, [["62.5", "5", true]]), c = mk(1, [["62.5", "7", true], ["", "", false]]);
+  a.e[1][1][0][1] = "40"; b.e[1][1][0][1] = "50"; c.e[1][1][0][1] = "50";
+  const hh = S.h; S.h = [a, b, c];
+  const r = [histDelta(a, nm), histDelta(b, nm), histDelta(c, nm), histDelta(b, "Планка"), histDelta(c, "Планка")];
+  showView("progress"); renderProgress();
+  const chip = !!document.querySelector("#history-list .pl-d");
+  S.h = hh; renderProgress(); showView("home");
+  return [r[0].t === "впервые", r[1].t === "+2,5 кг" && r[1].c === "up", r[2].t === "+2 повт", r[3].t === "+10 сек", r[4].c === "same", chip, r.map(x => x && x.t).join("|")];
+});
+ok(hd.slice(0, 6).every(Boolean), "история: изменение к прошлому разу у каждого упражнения", hd);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

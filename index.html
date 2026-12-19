@@ -980,6 +980,11 @@ body.resting #view-active{padding-bottom:96px}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .h-item .pl-skip{color:var(--mute)}
+.pl-d{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;vertical-align:1px;background:var(--line);color:var(--mute)}
+.pl-d.up{background:var(--acc-soft);color:var(--acc-fg)}
+.pl-d.down{color:#DC2626}
+:root[data-style^="board"] .pl-d{border-radius:3px;font-family:var(--st);letter-spacing:.02em}
+:root[data-style^="board"] .pl-d.down{color:var(--oxide)}
 .h-card{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0 4px}
 .h-card-pv{display:block;width:56%;max-width:240px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
 .h-card-msg{font-size:12px;color:var(--mute);text-align:center}
@@ -3325,6 +3330,39 @@ function bwFixHistory() {
   return n;
 }
 // one set as text: "80×8", "15 повт", "+10×8", "45 сек"
+// the best done set of one exercise in a workout, in the terms that exercise is judged by: e1RM, extra weight or seconds
+function histBest(nm, sets) {
+  const k = exKind(nm); if (k === "assist") return null;
+  let b = null;
+  sets.forEach(t => {
+    if (!t[2]) return;
+    const w = +String(t[0] || "").replace(",", ".") || 0, r = +t[1] || 0;
+    if (!r) return;
+    const v = k === "time" ? r : k === "bw" && !w ? r : w * (1 + r / 30);
+    if (k === "w" && !w) return;
+    if (!b || v > b.v) b = { v, w, r };
+  });
+  return b;
+}
+// how one exercise went compared with the last workout before it that had it: kg first, then reps or seconds
+function histDelta(h, nm) {
+  const x = h.e.find(y => y[0] === nm); if (!x) return null;
+  const cur = histBest(nm, x[1]); if (!cur) return null;
+  const t0 = new Date(h.t).getTime();
+  let prev = null, pt = -Infinity;
+  S.h.forEach(o => {
+    const t = new Date(o.t).getTime(); if (o === h || t >= t0 || t <= pt) return;
+    const y = o.e.find(z => z[0] === nm), b = y && histBest(nm, y[1]);
+    if (b) { prev = b; pt = t; }
+  });
+  if (!prev) return { c: "new", t: "впервые" };
+  const k = exKind(nm), sg = d => (d > 0 ? "+" : "−") + fmtKg(Math.abs(d));
+  if (k === "time") { const d = cur.r - prev.r; return d ? { c: d > 0 ? "up" : "down", t: sg(d) + " сек" } : { c: "same", t: "как в прошлый раз" }; }
+  const dw = Math.round((cur.w - prev.w) * 100) / 100, dr = cur.r - prev.r;
+  if (dw) return { c: dw > 0 ? "up" : "down", t: sg(dw) + " кг" + (dr ? " · " + (dr > 0 ? "+" : "−") + Math.abs(dr) + " повт" : "") };
+  if (dr) return { c: dr > 0 ? "up" : "down", t: (dr > 0 ? "+" : "−") + Math.abs(dr) + " повт" };
+  return { c: "same", t: "как в прошлый раз" };
+}
 function setStr(nm, w, r) {
   const k = exKind(nm), wk = +String(w || "").replace(",", ".") || 0;
   if (k === "time") return (wk ? fmtKg(wk) + " кг · " : "") + (r || "?") + " сек";
@@ -6304,6 +6342,9 @@ function renderProgress() {
         const shown = x[1].filter(t => t[2] || t[0] || t[1]);
         if (!shown.length) p.classList.add("pl-skip");
         p.textContent = x[0] + ": " + (shown.length ? shown.map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1])).join(", ") : "не делал") + (FEEL_W[+x[2]] ? " · " + FEEL_W[+x[2]] : "");
+        // what changed against the last time this exercise was done
+        const dl = shown.length && histDelta(h, x[0]);
+        if (dl) { const b = document.createElement("span"); b.className = "pl-d " + dl.c; b.textContent = dl.t; p.appendChild(b); }
         det.appendChild(p);
       });
       const del = document.createElement("button");
