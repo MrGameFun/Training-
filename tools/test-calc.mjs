@@ -390,6 +390,16 @@ const hr = await ev(() => {
   return [!!fig, w === "33%", lit > 0, none === 0, w];
 });
 ok(hr.slice(0, 4).every(Boolean), "история: в строке фигурка с мышцами и полоска подходов", hr);
+const hw = await ev(() => {
+  // history: a heading for each week, with that week's workouts and tonnage
+  const hh = S.h, now = new Date(), mk = (days, w) => ({ id: W[0].id, n: "Тест недели", t: new Date(now.getTime() - days * 864e5).toISOString(), e: [["Присед со штангой", [[String(w), "10", true]]]] });
+  S.h = [mk(15, 100), mk(8, 50), mk(7, 50), mk(0, 60)];
+  showView("progress"); renderProgress();
+  const heads = [...document.querySelectorAll("#history-list .h-wk")].map(x => x.textContent);
+  S.h = hh; renderProgress(); showView("home");
+  return [heads.length >= 2, /^Эта неделя/.test(heads[0]), heads.some(x => /^Прошлая неделя/.test(x)), /1 тренировка/.test(heads[0]) && /600 кг/.test(heads[0]), heads.join(" | ")];
+});
+ok(hw.slice(0, 4).every(Boolean), "история: заголовки недель с числом тренировок и тоннажем", hw);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

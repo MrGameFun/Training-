@@ -980,6 +980,11 @@ body.resting #view-active{padding-bottom:96px}
 .cy-row .ok{color:var(--acc-fg);font-weight:700}
 .dn-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
 .h-item .pl-skip{color:var(--mute)}
+.h-wk{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 2px 8px;font-size:13px}
+.h-wk:first-child{margin-top:4px}
+.h-wk b{font-weight:700}
+.h-wk span{color:var(--mute);white-space:nowrap}
+:root[data-style^="board"] .h-wk b{font-family:var(--st);text-transform:uppercase;letter-spacing:.03em}
 .h-item summary{gap:10px}
 .h-fig{flex:none;display:grid;place-items:center;width:44px}
 .h-fig svg{width:44px;height:auto;display:block}
@@ -5811,6 +5816,18 @@ function progFills(w) {
   Object.keys(acc).forEach(r => { f[r] = ["var(--acc-fg)", +(0.25 + 0.75 * acc[r] / mx).toFixed(2)]; });
   return f;
 }
+// week heading in the history list: «Эта неделя», «Прошлая неделя» or the dates, with the week's workouts and tonnage
+function histWeekHead(wk) {
+  const now = weekOf(new Date()).getTime(), d0 = new Date(wk), d1 = new Date(wk); d1.setDate(d1.getDate() + 6);
+  const ago = Math.round((now - wk) / (7 * 864e5));
+  const md = d => d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" }).replace(".", "");
+  const name = ago === 0 ? "Эта неделя" : ago === 1 ? "Прошлая неделя" : (d0.getMonth() === d1.getMonth() ? d0.getDate() + "–" + md(d1) : md(d0) + " – " + md(d1));
+  let n = 0, vol = 0;
+  S.h.forEach(h => { if (weekOf(h.t).getTime() !== wk) return; n++; h.e.forEach(x => x[1].forEach(t => { if (t[2]) vol += setVol(x[0], t[0], t[1], h.t); })); });
+  const el = document.createElement("div"); el.className = "h-wk";
+  el.innerHTML = '<b>' + homeEsc(name) + '</b><span>' + n + " " + plural(n, "тренировка", "тренировки", "тренировок") + (vol ? " · " + fmtT(vol) : "") + '</span>';
+  return el;
+}
 // the muscles a finished workout worked: done sets only, primary regions count fully, secondary by half
 function histFills(h) {
   const acc = {};
@@ -6344,8 +6361,12 @@ function renderProgress() {
     hl.innerHTML = '<p class="hint">Здесь появятся завершённые тренировки. Первая — на главной, кнопка «Начать».</p>';
   } else {
     const hs = S.h.slice().reverse();
+    let wkPrev = null;
     (histAll ? hs : hs.slice(0, 5)).forEach((h, ri) => {
       const idx = S.h.length - 1 - ri;
+      // a heading each time the week changes: which week, how many workouts and how much was lifted in it
+      const wk = weekOf(h.t).getTime();
+      if (wk !== wkPrev) { wkPrev = wk; hl.appendChild(histWeekHead(wk)); }
       const d = new Date(h.t);
       let tot = 0, dn = 0;
       h.e.forEach(x => x[1].forEach(t => { tot++; if (t[2]) dn++; }));
