@@ -1439,6 +1439,14 @@ body.tg .fr-back:not(.lv-back){display:none}
 .fr-feed-it p{font-size:13px;color:var(--mute);margin:2px 0 0}
 .fr-feed-it i{font-style:normal;color:var(--acc-fg);font-weight:700;background:none;padding:0;border:0;white-space:nowrap}.fr-when{white-space:nowrap}
 .fr-form{display:flex;gap:8px;margin-top:10px}
+.solo .sl-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:6px 0 8px}
+.solo .sl-top b{font-size:22px;font-variant-numeric:tabular-nums}
+.solo .sl-top span{font-size:13px;color:var(--mute);text-align:right}
+.solo .sl-pace{margin:8px 0 0;font-size:13px;font-weight:600}
+.solo .sl-pace.ok{color:var(--acc-fg)}
+.solo .sl-g{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.solo .sl-g em{font-style:normal;color:var(--mute);font-size:12px}
+.solo .sl-g .up{color:var(--acc-fg);font-weight:700}
 .fr-form input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:15px;color:var(--ink)}
 .fr-form .btn{flex:none}
 .fr-acts{display:flex;gap:8px;margin-top:6px}
@@ -7477,6 +7485,40 @@ function teamScores() {
   });
   return out;
 }
+// «Борьба с собой»: этот месяц против своего лучшего месяца (по тем же очкам, что в таблице команды).
+// Считается на телефоне из истории, поэтому работает и без команды, и без сети.
+function soloStats(now = new Date()) {
+  const sc = teamScores(), mo = {}, mk = d => d.getFullYear() * 12 + d.getMonth(), cur = mk(now), dayNow = now.getDate();
+  S.h.forEach(h => {
+    const d = new Date(h.t); if (!isFinite(d.getTime()) || d > now) return;
+    const k = mk(d), m = mo[k] || (mo[k] = { k, pts: 0, n: 0, vol: 0, rec: 0, cyc: 0, pace: 0 }), p = sc.get(h) || { pts: 0, base: 0, rec: 0, cyc: 0 };
+    m.pts += p.pts; if (p.base) m.n++; m.rec += p.rec; if (p.cyc) m.cyc++;
+    if (d.getDate() <= dayNow) m.pace += p.pts;
+    h.e.forEach(x => x[1].forEach(z => { if (z[2]) m.vol += setVol(x[0], z[0], z[1], h.t); }));
+  });
+  const past = Object.values(mo).filter(m => m.k < cur && m.k >= cur - 12 && m.pts > 0);
+  const best = past.sort((a, b) => b.pts - a.pts)[0] || null;
+  return { cur: mo[cur] || { k: cur, pts: 0, n: 0, vol: 0, rec: 0, cyc: 0 }, best, any: past.length > 0 };
+}
+const soloName = k => MONTHS_G[k % 12] + (Math.floor(k / 12) !== new Date().getFullYear() ? " " + Math.floor(k / 12) : "");
+function soloCard() {
+  if (!S.h.length) return "";
+  const { cur, best } = soloStats(), pp = n => n + " " + plural(n, "очко", "очка", "очков");
+  if (!best) return '<div class="card solo"><b style="font-size:16px">Борьба с собой</b><div class="sl-top"><b>' + pp(cur.pts) + '</b><span>' + MONTHS[cur.k % 12] + '</span></div>' +
+    '<p class="hint" style="margin:0">Это твой первый месяц в Hashmark — он и станет планкой. Со следующего месяца соперником будет твой лучший месяц.</p></div>';
+  const ahead = cur.pts - best.pace, won = cur.pts > best.pts;
+  const pace = won ? "Лучший месяц побит! Теперь планка — " + pp(cur.pts) + "." :
+    ahead >= 0 ? "К " + new Date().getDate() + "-му числу в " + MONTHS_P[best.k % 12] + " было " + best.pace + " — ты впереди" + (ahead ? " на " + ahead : "") + "." :
+    "К " + new Date().getDate() + "-му числу в " + MONTHS_P[best.k % 12] + " было " + best.pace + " — отстаёшь на " + (-ahead) + ".";
+  const row = (lbl, a, b, f) => '<span>' + lbl + '</span><span' + (a > b ? ' class="up"' : "") + '>' + f(a) + '</span><em>' + f(b) + '</em>';
+  return '<div class="card solo"><b style="font-size:16px">Борьба с собой</b>' +
+    '<div class="sl-top"><b>' + cur.pts + ' / ' + best.pts + '</b><span>' + MONTHS[cur.k % 12].toLowerCase() + ' против ' + soloName(best.k) + '</span></div>' +
+    xpBar(Math.min(cur.pts, best.pts), best.pts) +
+    '<p class="sl-pace' + (won || ahead >= 0 ? " ok" : "") + '">' + pace + '</p>' +
+    '<div class="sl-g"><em></em><em>сейчас</em><em>лучший</em>' +
+    row("Тренировки", cur.n, best.n, String) + row("Тоннаж", Math.round(cur.vol), Math.round(best.vol), fmtT) + row("Рекорды", cur.rec, best.rec, String) + row("Закрытые циклы", cur.cyc, best.cyc, String) + '</div>' +
+    '<p class="hint" style="margin:10px 0 0">Очки те же, что в таблице команды: за выход в зал, прогресс в упражнениях, рекорды и закрытые циклы.</p></div>';
+}
 function frPayload() {
   const now = new Date(), from = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
   const workouts = [], records = [], run = {}, scores = teamScores();
@@ -7543,7 +7585,12 @@ async function frHome() {
   el.hidden = !frOn() || !FR.ready;
   if (el.hidden) return;
   el.onclick = () => showView("friends");
-  if (!FR.groups.length) { $("fr-home-t").textContent = "Соревнуйся с друзьями"; $("fr-home-s").textContent = "Таблица месяца и лента рекордов"; return; }
+  if (!FR.groups.length) {
+    const so = S.h.length ? soloStats() : null;
+    if (so && so.best) { $("fr-home-t").textContent = "Борьба с собой · " + MONTHS[so.cur.k % 12].toLowerCase(); $("fr-home-s").textContent = so.cur.pts > so.best.pts ? "Лучший месяц побит: " + so.cur.pts + " очк." : so.cur.pts + " из " + so.best.pts + " очков лучшего месяца · позови друзей в команду"; }
+    else { $("fr-home-t").textContent = "Соревнуйся с друзьями"; $("fr-home-s").textContent = "Таблица месяца и лента рекордов"; }
+    return;
+  }
   try {
     const b = await frLoad("board", 0), i = b.rows.findIndex(r => r.me), lead = b.rows[0];
     $("fr-home-t").textContent = b.group.name + " · " + MONTHS[new Date().getMonth()].toLowerCase();
@@ -7567,7 +7614,7 @@ function frInvite(g) {
 function renderFriends() {
   const body = $("fr-body"); if (!body) return;
   $("fr-back").onclick = () => showView("home");
-  if (!TG || !TG.app || !TG.app.initData) { $("fr-sub").textContent = "Работает в Telegram"; body.innerHTML = '<div class="card"><p class="hint">Соревнования работают в приложении внутри Telegram — там вход происходит сам, без паролей.</p><button class="btn pri" id="fr-open-tg" style="width:100%;margin-top:12px">Открыть в Telegram</button></div>'; $("fr-open-tg").onclick = () => { location.href = BOT_LINK; }; return; }
+  if (!TG || !TG.app || !TG.app.initData) { $("fr-sub").textContent = "Работает в Telegram"; body.innerHTML = soloCard() + '<div class="card"><p class="hint">Соревнования с друзьями работают в приложении внутри Telegram — там вход происходит сам, без паролей.</p><button class="btn pri" id="fr-open-tg" style="width:100%;margin-top:12px">Открыть в Telegram</button></div>'; $("fr-open-tg").onclick = () => { location.href = BOT_LINK; }; return; }
   if (!FR.api) { $("fr-sub").textContent = "Скоро"; body.innerHTML = '<div class="card"><p class="hint">Сервер соревнований ещё не подключён.</p></div>'; return; }
   if (!FR.ready) { body.innerHTML = '<div class="card"><p class="hint fr-msg err">' + homeEsc(FR.err || "Подключаюсь…") + '</p><button class="btn" id="fr-retry" style="width:100%;margin-top:10px">Повторить</button></div>'; $("fr-retry").onclick = () => { FR.err = ""; frBoot(); }; return; }
   if (!FR.groups.length) return frRenderJoin(body);
@@ -7711,7 +7758,7 @@ function frBindRx(list, items) {
 
 function frRenderJoin(body, cancel) {
   $("fr-sub").textContent = "Соревнование месяца";
-  body.innerHTML =
+  body.innerHTML = (cancel ? "" : soloCard()) +
     '<div class="card"><b style="font-size:16px">Создай команду</b><p class="hint" style="margin-top:4px">Позови друзей из зала — кто больше натренирует за месяц. В таблице видны только тренировки, тоннаж и рекорды.</p>' +
     '<div class="fr-form"><input id="fr-name" maxlength="32" placeholder="Название, например «Зал на Ломова»"><button class="btn pri" id="fr-create">Создать</button></div></div>' +
     '<div class="card"><b style="font-size:16px">Есть код от друга?</b><div class="fr-form"><input id="fr-code" maxlength="6" autocapitalize="characters" placeholder="Код из 6 символов" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" id="fr-join">Вступить</button></div></div>' +

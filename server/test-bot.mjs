@@ -168,5 +168,19 @@ ok(!m.some(x => (x.chat_id === L.id && /прошло/.test(x.text || "")) || x.c
 await call(L, "/sync", { from, workouts: [{ t: now - 864e5, n: "Грудь", sets: 8, vol: 3000, prs: 0 }, { t: now - 600e3, n: "Ноги", sets: 8, vol: 3000, prs: 0 }], records: [], tz: 300 });
 take(); await fetch(BASE + "/__cron?now=" + dayAt(14)); await sleep(400);
 ok(take().some(x => x.chat_id === L.id && /прошло/.test(x.text || "")), "new break → new nudge");
+// новый уровень прокачки: друзьям в личку, без чата команды; первый уровень и скачок не шлются
+const U1 = { id: R + 7, first_name: "Уровень" }, U2 = { id: R + 8, first_name: "Друг" };
+[s, j] = await call(U1, "/groups", { name: "Уровни" }); await call(U2, "/groups/join", { code: j.groups[0].code });
+await hook(msg(U2, "/start")); await sleep(300); take();
+await call(U1, "/sync", { from, workouts: [], records: [], rpg: { l: 4, xp: 5000 }, tz: 300 }); await sleep(300);
+ok(!take().some(x => /уровень/.test(x.text || "")), "level: first known level is not announced");
+await call(U1, "/sync", { from, workouts: [], records: [], rpg: { l: 5, xp: 6000 }, tz: 300 }); await sleep(300); m = take();
+ok(m.length === 1 && m[0].chat_id === U2.id && /Уровень<\/b> взял 5-й уровень · Новичок/.test(m[0].text), "level up → friend notified", m);
+await call(U1, "/sync", { from, workouts: [], records: [], rpg: { l: 6, xp: 7000 }, tz: 300 }); await sleep(300); m = take();
+ok(m.length === 1 && /6-й уровень и новое звание — <b>Завсегдатай/.test(m[0].text), "level up with new title", m);
+await call(U1, "/sync", { from, workouts: [], records: [], rpg: { l: 6, xp: 7100 }, tz: 300 }); await sleep(300);
+ok(take().length === 0, "same level → nothing");
+await call(U1, "/sync", { from, workouts: [], records: [], rpg: { l: 15, xp: 90000 }, tz: 300 }); await sleep(300);
+ok(take().length === 0, "level jump (restore, recalculation) → nothing");
 await hook({ my_chat_member: { chat, from: A, new_chat_member: { status: "kicked" } } });
 mock.close(); process.exit(fails ? 1 : 0);

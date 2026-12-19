@@ -477,7 +477,7 @@ const ROUTES = {
     const ws = Array.isArray(body.workouts) ? body.workouts.slice(0, 300) : [];
     const rs = Array.isArray(body.records) ? body.records.slice(0, 500) : [];
     // что уже было — чтобы сообщить друзьям только о новых рекордах
-    const had = await db.prepare("SELECT (SELECT COUNT(*) FROM workouts WHERE user_id = ?1) + (SELECT COUNT(*) FROM records WHERE user_id = ?1) AS n").bind(user.id).first();
+    const had = await db.prepare("SELECT (SELECT COUNT(*) FROM workouts WHERE user_id = ?1) + (SELECT COUNT(*) FROM records WHERE user_id = ?1) AS n, (SELECT lvl FROM users WHERE id = ?1) AS lvl").bind(user.id).first();
     const { results: old } = await db.prepare("SELECT t, ex FROM records WHERE user_id = ? AND t >= ?").bind(user.id, from).all();
     const oldKeys = new Set(old.map(r => r.t + "|" + r.ex));
 
@@ -486,6 +486,7 @@ const ROUTES = {
       db.prepare("UPDATE users SET sched = COALESCE(?1, sched), next = COALESCE(?2, next), tz = COALESCE(?3, tz), away = COALESCE(?5, away) WHERE id = ?4").bind(sc, clean(body.next, 60) || null, body.tz == null ? null : Math.round(num(body.tz, -720, 840)), user.id, cleanAway(body.away)),
     ];
     // уровень прокачки: приложение считает его само и присылает вместе с тренировками
+    const newLvl = body.rpg && typeof body.rpg === "object" && body.rpg.l != null ? Math.round(num(body.rpg.l, 1, 999)) : null;
     if (body.rpg && typeof body.rpg === "object" && body.rpg.l != null) st.push(db.prepare("UPDATE users SET lvl = ?1, xp = ?2 WHERE id = ?3").bind(Math.round(num(body.rpg.l, 1, 999)), Math.round(num(body.rpg.xp, 0, 1e8)), user.id));
     // слияние, а не замена: телефон со свежей историей и старый ноутбук не затирают друг друга.
     // Удаляем только то, что это устройство само раньше отправило и потом убрало (del), и пересчитываем рекорды тех тренировок, что пришли.
@@ -511,6 +512,9 @@ const ROUTES = {
     }
     await db.batch(st);
     if (fresh.length) ctx.waitUntil(notifyRecords(env, user, fresh).catch(e => console.error(e)));
+    // новый уровень прокачки — команде. Только рост на 1–3 уровня от уже известного: первая синхронизация,
+    // восстановление копии или пересчёт формул (скачок) никого не будят.
+    if (had.lvl != null && newLvl != null && newLvl > had.lvl && newLvl - had.lvl <= 3) ctx.waitUntil(notifyLevel(env, user, had.lvl, newLvl).catch(e => console.error(e)));
     if (had.n > 0 && ws.some(w => now - w.t < 24 * 3600e3)) ctx.waitUntil(checkGoals(env, user, body.tz == null ? null : Math.round(num(body.tz, -720, 840))).catch(e => console.error(e)));
     return { ok: true };
   },
@@ -744,6 +748,17 @@ async function notifyRecords(env, user, recs) {
   const text = "🏆 <b>" + esc(user.name) + "</b> " + (recs.length > 1 ? "побил " + recs.length + " " + plural(recs.length, "рекорд", "рекорда", "рекордов") : "побил рекорд") + "\n" + lines.join("\n") + (recs.length > 5 ? "\n…и ещё " + (recs.length - 5) : "");
   const rt = Math.max(...recs.map(r => r.t)); // реакции ставятся на тренировку (все рекорды одной тренировки имеют её время)
   for (const id of [...t.users, ...t.chats]) await send(env, id, text, reactKb(user.id, rt));
+}
+
+// Уровень — событие редкое, но чтобы не дублировать: есть привязанный чат команды — только туда, нет — друзьям в личку
+async function notifyLevel(env, user, from, to) {
+  const { results: gs } = await env.DB.prepare("SELECT group_id FROM members WHERE user_id = ?").bind(user.id).all();
+  const t = await teamTargets(env.DB, gs.map(g => g.group_id), user.id);
+  const ids = t.chats.length ? t.chats : t.users;
+  if (!ids.length) return;
+  const title = rpgTitle(to), newTitle = rpgTitle(from) !== title;
+  const text = "⭐ <b>" + esc(user.name) + "</b> взял " + to + "-й уровень" + (newTitle ? " и новое звание — <b>" + title + "</b>" : " · " + title);
+  for (const id of ids) await send(env, id, text);
 }
 
 function boardText(name, rows, title) {
