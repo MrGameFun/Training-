@@ -19,7 +19,7 @@ const call = async (u, path, body) => { const r = await fetch(BASE + path, { met
 const SECRET = createHash("sha256").update("ironlog-webhook:" + TOKEN).digest("hex").slice(0, 40);
 const hook = async (upd, secret = SECRET) => (await fetch(BASE + "/tg", { method: "POST", headers: { "Content-Type": "application/json", "X-Telegram-Bot-Api-Secret-Token": secret }, body: JSON.stringify(upd) })).status;
 const msg = (from, text, chat) => ({ message: { message_id: 1, from, chat: chat || { id: from.id, type: "private" }, text } });
-let fails = 0; const ok = (c, m, extra) => { console.log(c ? "ok  " : "FAIL", m); if (!c) { fails++; if (extra) console.log(JSON.stringify(extra, null, 1).slice(0, 800)); } };
+let fails = 0; const ok = (c, m, extra) => { console.log(c ? "ok  " : "FAIL", m); if (!c) { fails++; if (extra) console.log(typeof extra === "string" ? extra.slice(0, 1500) : JSON.stringify(extra, null, 1).slice(0, 800)); } };
 
 const R = Math.floor(Math.random() * 1e6) * 10 + 1000;
 const A = { id: R, first_name: "Никита", last_name: "Северин" }, B = { id: R + 1, first_name: "Дима" }, X = { id: R + 3, first_name: "Блок" };
@@ -164,7 +164,7 @@ ok(m.some(x => x.chat_id === L.id && /прошло \d+ (день|дня|дней
 ok(m.filter(x => x.chat_id === L.id).length === 1, "lapse: one message, not two");
 ok(!m.some(x => x.chat_id === N.id), "never-trained user is not nudged", m.filter(x => x.chat_id === N.id));
 await fetch(BASE + "/__cron?now=" + dayAt(7)); await sleep(400); m = take();
-ok(!m.some(x => (x.chat_id === L.id && /прошло/.test(x.text || "")) || x.chat_id === N.id), "lapse nudge not repeated", m);
+ok(!m.some(x => (x.chat_id === L.id && /С последней тренировки прошло/.test(x.text || "")) || x.chat_id === N.id), "lapse nudge not repeated", m.map(x => (x.chat_id === L.id ? "L" : x.chat_id === N.id ? "N" : x.chat_id) + ": " + (x.text || "").slice(0, 120).replace(/\n/g, " ")).join(" || "));
 await call(L, "/sync", { from, workouts: [{ t: now - 864e5, n: "Грудь", sets: 8, vol: 3000, prs: 0 }, { t: now - 600e3, n: "Ноги", sets: 8, vol: 3000, prs: 0 }], records: [], tz: 300 });
 take(); await fetch(BASE + "/__cron?now=" + dayAt(14)); await sleep(400);
 ok(take().some(x => x.chat_id === L.id && /прошло/.test(x.text || "")), "new break → new nudge");

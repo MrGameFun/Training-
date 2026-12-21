@@ -74,7 +74,7 @@ jobs:
           API="https://api.telegram.org/bot$BOT_TOKEN"
           curl -sf "$API/setWebhook" -H 'Content-Type: application/json' \
             -d "{\"url\":\"$URL/tg\",\"secret_token\":\"$SECRET\",\"allowed_updates\":[\"message\",\"my_chat_member\",\"callback_query\",\"inline_query\"],\"drop_pending_updates\":true}" > /dev/null
-          PRIV='[{"command":"top","description":"Таблица месяца"},{"command":"records","description":"Последние рекорды команды"},{"command":"me","description":"Моя статистика за месяц"},{"command":"season","description":"Сезон и ранги"},{"command":"remind","description":"Напоминания в дни зала"},{"command":"help","description":"Что умеет бот"}]'
+          PRIV='[{"command":"top","description":"Таблица месяца"},{"command":"records","description":"Последние рекорды команды"},{"command":"me","description":"Моя статистика за месяц"},{"command":"season","description":"Сезон и ранги"},{"command":"remind","description":"Напоминания в дни зала"},{"command":"report","description":"Сводки недели и месяца"},{"command":"help","description":"Что умеет бот"}]'
           GRP='[{"command":"top","description":"Таблица месяца"},{"command":"records","description":"Последние рекорды"},{"command":"me","description":"Моя статистика"},{"command":"season","description":"Сезон и ранги"},{"command":"link","description":"Привязать чат к команде: /link КОД"}]'
           curl -sf "$API/setMyCommands" -H 'Content-Type: application/json' -d "{\"commands\":$PRIV,\"scope\":{\"type\":\"all_private_chats\"}}" > /dev/null
           curl -sf "$API/setMyCommands" -H 'Content-Type: application/json' -d "{\"commands\":$GRP,\"scope\":{\"type\":\"all_group_chats\"}}" > /dev/null

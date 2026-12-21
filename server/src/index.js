@@ -785,7 +785,7 @@ async function teamsFor(db, msg) {
   return { teams: [], many: mine };
 }
 
-const HELP = "Команды:\n/top — таблица месяца\n/season — сезон и ранги\n/records — последние рекорды команды\n/me — твоя статистика за месяц\n/remind — напоминания о зале\n\nОчки: тренировка — до 10 (по доле плана), закрыл цикл — +5 и бонус за серию, упражнение лучше прошлого раза — +1, рекорд — +3.\n\nДобавь меня в чат с друзьями — буду присылать туда рекорды и итоги месяца.";
+const HELP = "Команды:\n/top — таблица месяца\n/season — сезон и ранги\n/records — последние рекорды команды\n/me — твоя статистика за месяц\n/remind — напоминания о зале\n/report — сводки недели и месяца\n\nОчки: тренировка — до 10 (по доле плана), закрыл цикл — +5 и бонус за серию, упражнение лучше прошлого раза — +1, рекорд — +3.\n\nДобавь меня в чат с друзьями — буду присылать туда рекорды и итоги месяца.";
 
 // ---------- канал Hashmark: автопосты и посты владельца с подтверждением ----------
 const kvGet = async (db, k) => { const r = await db.prepare("SELECT v FROM kv WHERE k = ?").bind(k).first(); return r ? r.v : null; };
@@ -934,6 +934,14 @@ async function onUpdate(env, upd, origin) {
     return;
   }
 
+  if (cmd === "report") {
+    if (!priv) { await send(env, chatId, "Сводки настраиваются в личке со мной: /report", false); return; }
+    const cur = await db.prepare("SELECT COALESCE(reports, 1) AS r FROM users WHERE id = ?").bind(me.id).first();
+    const on = arg === "on" ? 1 : arg === "off" ? 0 : (cur && cur.r ? 0 : 1);
+    await db.prepare("UPDATE users SET reports = ? WHERE id = ?").bind(on, me.id).run();
+    await send(env, chatId, on ? "📊 Сводки включены: по понедельникам — разбор недели, 1-го числа — разбор месяца, в " + SUMMARY_HOUR + ":00." : "Сводки выключены. Включить снова — /report", false);
+    return;
+  }
   if (cmd === "remind") {
     if (!priv) { await send(env, chatId, "Напоминания настраиваются в личке со мной: /remind", false); return; }
     const on = arg === "on" ? 1 : arg === "off" ? 0 : (u && u.remind ? 0 : 1);
@@ -1042,6 +1050,94 @@ async function once(db, key) {
   const r = await db.prepare("INSERT OR IGNORE INTO sent (k, t) VALUES (?, ?)").bind(key, Date.now()).run();
   return r.meta && r.meta.changes > 0;
 }
+// ---------- личные сводки: «тренерский» разбор недели и месяца в личку ----------
+const pct = (a, b) => b > 0 ? Math.round((a - b) / b * 100) : null;
+const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "±") + Math.abs(n) + "%";
+const DAY_MS = 864e5;
+function gymDaysIn(sc, from, to, tz) {
+  if (!sc) return null;
+  let n = 0;
+  for (let t = from; t < to; t += DAY_MS) { const l = new Date(t + tz * 60000 + 12 * 3600e3); if (isGymDay(sc, l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate())) n++; }
+  return n;
+}
+function dayLbl(t, tz) { const l = new Date(t + tz * 60000); return l.getUTCDate() + " " + MONTHS_G[l.getUTCMonth()].slice(0, 3); }
+// Данные и выводы для периода [from, to). kind: "week" | "month". Возвращает null, если писать нечего.
+export async function coachReport(db, u, from, to, kind, tz, skipEmpty = false) {
+  const len = to - from, prevFrom = kind === "month" ? monthRange(from + 2 * DAY_MS, tz, -1).from : from - len;
+  const { results: all } = await db.prepare("SELECT t, name, sets, vol, dur, prs FROM workouts WHERE user_id = ? AND t >= ? AND t < ? ORDER BY t").bind(u.id, from - 60 * DAY_MS, to).all();
+  const cur = all.filter(w => w.t >= from), prev = all.filter(w => w.t >= prevFrom && w.t < from);
+  const last = all.length ? all[all.length - 1].t : 0;
+  if (!cur.length && (skipEmpty || !last || to - last > 21 * DAY_MS)) return null; // давно не тренируется — молчим, этим занимается напоминание
+  const sum = (a, k) => a.reduce((x, w) => x + (+w[k] || 0), 0);
+  const vol = sum(cur, "vol"), pvol = sum(prev, "vol"), sets = sum(cur, "sets");
+  const durs = cur.map(w => +w.dur).filter(d => d >= 15 && d <= 240);
+  let sc = null; try { sc = JSON.parse(u.sched); } catch (e) {}
+  const plan = gymDaysIn(sc, from, to, tz);
+  const { results: recs } = await db.prepare("SELECT ex, w, r, e, (SELECT MAX(e) FROM records r2 WHERE r2.user_id = r.user_id AND r2.ex = r.ex AND r2.t < ?) AS pe FROM records r WHERE user_id = ? AND t >= ? AND t < ? ORDER BY e DESC").bind(from, u.id, from, to).all();
+  const best = new Map(); recs.forEach(r => { if (!best.has(r.ex)) best.set(r.ex, r); });
+  const top = [...best.values()].map(r => ({ ...r, g: r.pe ? pct(r.e, r.pe) : null })).sort((a, b) => (b.g || 0) - (a.g || 0) || b.e - a.e);
+  // та же тренировка, что и в прошлый раз: как изменился тоннаж
+  const same = cur.map(w => { const p = all.filter(x => x.t < w.t && x.name === w.name && w.t - x.t < 45 * DAY_MS).pop(); return p && p.vol > 0 && w.vol > 0 ? { name: w.name, d: pct(w.vol, p.vol), dur: w.dur } : null; }).filter(Boolean);
+  const up = same.filter(x => x.d >= 5).sort((a, b) => b.d - a.d), down = same.filter(x => x.d <= -10).sort((a, b) => a.d - b.d);
+  // ротация «Фулбади 1…N»: какие дни давно не делал
+  const fam = new Map();
+  all.forEach(w => { const m = /^(.*?)(\d+)\b/.exec(w.name || ""); if (!m) return; const k = m[1].trim(); const f = fam.get(k) || { max: 0, seen: new Map() }; f.max = Math.max(f.max, +m[2]); f.seen.set(+m[2], Math.max(f.seen.get(+m[2]) || 0, w.t)); fam.set(k, f); });
+  let missing = [];
+  for (const [k, f] of fam) { if (f.max < 3 || f.seen.size < 2) continue; for (let i = 1; i <= f.max; i++) { const tl = f.seen.get(i) || 0; if (to - tl > 18 * DAY_MS) missing.push(k + " " + i); } }
+  // паузы
+  const ts = cur.map(w => w.t); let gap = 0; for (let i = 1; i < ts.length; i++) gap = Math.max(gap, Math.round((ts[i] - ts[i - 1]) / DAY_MS));
+  const longest = cur.filter(w => w.dur > 90).sort((a, b) => b.dur - a.dur)[0];
+  const heavyReps = [...best.values()].find(r => r.r >= 20 && r.w > 0);
+
+  const L = [], T = [];
+  const range = dayLbl(from, tz) + " – " + dayLbl(to - DAY_MS, tz);
+  L.push(kind === "week" ? "📊 <b>Твоя неделя</b> · " + range : "📆 <b>Твой " + MONTHS[new Date(from + tz * 60000 + DAY_MS).getUTCMonth()] + "</b>");
+  const n = cur.length;
+  L.push("Тренировок: <b>" + n + "</b>" + (plan ? " из " + plan + " по графику" + (n >= plan ? " ✅" : "") : "") + (prev.length && kind === "month" ? " (в прошлом месяце " + prev.length + ")" : ""));
+  if (n) {
+    const dv = pct(vol, pvol);
+    L.push("Тоннаж: <b>" + tons(vol) + "</b>" + (dv != null && pvol ? " (" + sgn(dv) + (kind === "week" ? " к прошлой неделе" : " к прошлому месяцу") + ")" : "") + " · подходов " + sets + (durs.length ? " · в среднем " + Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) + " мин" : ""));
+  }
+  if (top.length) {
+    const k = kind === "week" ? 3 : 5;
+    L.push("", "🏆 Рекорды (" + best.size + "): " + top.slice(0, k).map(r => esc(r.ex) + " " + (r.w > 0 ? kg(r.w) + "×" + r.r : r.r + " раз") + (r.g > 0 ? " <i>(" + sgn(r.g) + ")</i>" : "")).join(", ") + (top.length > k ? " и ещё " + (top.length - k) : ""));
+  }
+  if (up.length) L.push("📈 Прогресс: " + up.slice(0, 2).map(x => esc(x.name) + " — тоннаж " + sgn(x.d) + " к прошлому разу").join("; "));
+  // советы — не больше двух, самые важные первыми
+  if (missing.length) T.push("Давно не было: " + missing.slice(0, 3).map(esc).join(", ") + ". Сделай " + (missing.length > 1 ? "их следующими" : "её следующей") + " — по кругу, чтобы не отставали ноги и спина. Просто жми «Начать» на главной.");
+  if (plan && n < plan && n < (kind === "week" ? 2 : 8)) T.push("По графику было " + plan + " " + plural(plan, "день", "дня", "дней") + " зала, получилось " + n + ". Даже короткая тренировка лучше пропуска.");
+  if (gap >= 7) T.push("Была пауза " + gap + " " + plural(gap, "день", "дня", "дней") + ". После перерыва нормально чуть просесть — веса из приложения подскажут, где прибавить.");
+  if (down.length && !(gap >= 7)) T.push(esc(down[0].name) + ": тоннаж " + sgn(down[0].d) + " к прошлому разу. Если устал или не выспался — это нормально; если повторяется, возьми лёгкую неделю.");
+  if (heavyReps) T.push(esc(heavyReps.ex) + " на " + heavyReps.r + " повторов — пора добавить вес и вернуться в 8–15.");
+  if (longest) T.push(esc(longest.name) + " заняла " + longest.dur + " мин. Сократи отдых в изоляции до 60–90 секунд.");
+  if (kind === "month" && !T.length && pvol && vol > pvol * 1.15) T.push("Тоннаж вырос заметно. Через 4–6 недель такого роста сделай лёгкую неделю: те же упражнения, веса −30–40%.");
+  if (!T.length && n) T.push(kind === "week" ? "Ровная неделя — продолжай в том же духе." : "Хороший месяц: регулярно и без провалов. Держи темп.");
+  if (!n) T.push("Неделя без зала. Начни с любой тренировки — приложение подставит веса с прошлого раза.");
+  L.push("", ...T.slice(0, 2).map(x => "💡 " + x));
+  L.push("", "Отключить сводки — /report");
+  return L.join("\n");
+}
+async function personalReports(env, now) {
+  const db = env.DB;
+  const { results: us } = await db.prepare("SELECT u.id, u.tz, u.sched, u.reminded, u.lapse_at, (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last FROM users u WHERE u.bot = 1 AND COALESCE(u.reports, 1) = 1").all();
+  for (const u of us) {
+    const tz = u.tz != null ? u.tz : DEF_TZ, l = new Date(now + tz * 60000);
+    if (l.getUTCHours() !== SUMMARY_HOUR) continue;
+    try {
+      if (l.getUTCDate() === 1) {
+        const mr = monthRange(now, tz, -1);
+        if (await once(db, "pm:" + mr.y + "-" + (mr.m + 1) + ":" + u.id)) { const t = await coachReport(db, u, mr.from, mr.to, "month", tz); if (t) await send(env, u.id, t); }
+      }
+      // сегодня уже ушло «давно не был» — недельная сводка повторила бы его
+      const lapsed = u.reminded === l.toISOString().slice(0, 10) && u.last && now - u.last >= LAPSE_DAYS * DAY_MS;
+      if (l.getUTCDay() === 1 && !lapsed) {
+        const to = weekStart(now, tz), from = to - 7 * DAY_MS;
+        if (await once(db, "pw:" + new Date(to).toISOString().slice(0, 10) + ":" + u.id)) { const t = await coachReport(db, u, from, to, "week", tz, !!u.last && u.lapse_at === u.last); if (t) await send(env, u.id, t); }
+      }
+    } catch (e) { console.error("report", u.id, e); }
+  }
+}
+
 export async function runCron(env, now) {
   const db = env.DB;
   // 1) напоминания в день зала, в REMIND_HOUR по местному времени
@@ -1150,6 +1246,8 @@ export async function runCron(env, now) {
       }
     }
   }
+  // 4) личные сводки: понедельник — неделя, 1-е число — месяц, в SUMMARY_HOUR по местному времени
+  await personalReports(env, now);
   // чистим журнал отправок старше 100 дней
   await db.prepare("DELETE FROM sent WHERE t < ?").bind(now - 100 * 864e5).run();
 }

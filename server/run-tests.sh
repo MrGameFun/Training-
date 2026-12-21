@@ -11,7 +11,7 @@ ready=0
 for i in $(seq 1 240); do curl -s -o /dev/null http://127.0.0.1:8787/ && { ready=1; break; }; sleep 1; done
 [ "$ready" -eq 1 ] || { echo "wrangler dev не поднялся за 4 минуты"; tail -40 /tmp/ironlog-dev.log; exit 1; }
 fail=0
-for t in test.mjs test-bot.mjs test-stage0.mjs test-live.mjs test-merge.mjs test-channel.mjs test-plan.mjs; do
+for t in test.mjs test-bot.mjs test-stage0.mjs test-live.mjs test-merge.mjs test-channel.mjs test-plan.mjs test-report.mjs; do
   out=$(timeout 120 node "$t" 2>&1); code=$?
   okc=$(grep -c '^ok' <<< "$out"); bad=$(grep -c 'FAIL' <<< "$out")
   echo "$t: ok=$okc fail=$bad exit=$code"
