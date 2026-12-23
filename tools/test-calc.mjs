@@ -432,6 +432,26 @@ const fw = await ev(() => {
   return [dots.length === 4, w.every(x => x > 50), !/rgba?\(0, 0, 0, 0\)/.test(empty), w, empty];
 });
 ok(fw.slice(0, 3).every(Boolean), "друзья: клетки недели во всю ширину, пустые видны", fw);
+const nx = await ev(() => {
+  // active workout: «дальше» card shows the next exercise (with its replacement), none on the last; time in the header after the first set
+  const w = W.find(x => x.e.length >= 3); if (!w) return [false];
+  const keepS = S.s, keepWs = S.ws, keepAlt = S.alt[w.id + ":1"];
+  S.s = {}; S.ws = {}; S.alt[w.id + ":1"] = "Тестовая замена";
+  startWorkout(w.id); showView("active"); curEx = 0; renderActive();
+  const card = document.getElementById("nx-card"), tm = document.getElementById("active-time");
+  const shown = !card.hidden, name = document.getElementById("nx-name").textContent, rx = document.getElementById("nx-rx").textContent;
+  const noTime = tm.hidden;
+  S.ws[w.id] = Date.now() - (32 * 60 + 14) * 1000; renderActive();
+  const t1 = tm.hidden ? "" : tm.textContent;
+  S.ws[w.id] = Date.now() - (75 * 60 + 5) * 1000; woTime();
+  const t2 = tm.textContent;
+  curEx = w.e.length - 1; renderActive();
+  const lastHidden = card.hidden;
+  EDIT = true; renderActive(); const editHidden = card.hidden && tm.hidden; EDIT = false;
+  S.s = keepS; S.ws = keepWs; if (keepAlt) S.alt[w.id + ":1"] = keepAlt; else delete S.alt[w.id + ":1"]; curEx = 0; showView("home");
+  return [shown, name === "Тестовая замена", rx === rxStr("Тестовая замена", w.e[1][1]), noTime, t1 === "32:14", t2 === "1:15:05", lastHidden, editHidden, name, rx, t1, t2];
+});
+ok(nx.slice(0, 8).every(Boolean), "тренировка: карточка «дальше» со следующим упражнением, время в шапке после первого подхода", nx);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

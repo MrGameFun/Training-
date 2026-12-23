@@ -872,6 +872,13 @@ body.resting #view-active{padding-bottom:96px}
 .alt-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}
 .alt-panel .hint{margin:0 0 8px}
 .alt-panel .altrow{margin:0}
+.ap-time::before{content:" · "}
+.ap-time{font-variant-numeric:tabular-nums}
+.nx{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0 4px}
+.nx-t{min-width:0;display:flex;flex-direction:column;gap:2px}
+.nx-lab{font-size:12px;color:var(--mute);font-weight:600}
+.nx-t b{font-size:16px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx .chip{flex:none}
 .ex-goal{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--acc-soft);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:14px}
 .ex-goal b{color:var(--acc-fg)}
 .ex-goal .mute{color:var(--mute);font-size:13px}
@@ -1605,6 +1612,11 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .segs button.cur{background:var(--oxide);height:6px}
 :root[data-style^="board"] .chip{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 :root[data-style^="board"] .chip:not(.mute){border-color:var(--ink)}
+:root[data-style^="board"] .nx{border:0;border-radius:3px;box-shadow:var(--paper-sh);background-image:var(--grain);background-size:160px}
+:root[data-style^="board"] .nx-lab{font-family:var(--hw);font-weight:500;font-size:17px;line-height:1;letter-spacing:.01em}
+:root[data-style^="board"] .nx-t b{font-family:var(--st);font-weight:600;text-transform:uppercase;letter-spacing:.02em;font-size:18px}
+:root[data-style^="board"] .nx .chip{border-color:var(--line)}
+:root[data-style^="board"] .active-header .progress-text{font-family:var(--st);font-weight:500;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 
 /* --- навигация и вкладки --- */
 :root[data-style^="board"] .nav-item.active{color:var(--ink)}
@@ -2118,7 +2130,7 @@ body.gymday #cyc,body.gymday #coach .coach.info{display:none}
       <button class="icon-btn ah-btn" id="btn-minimize" type="button" aria-label="Свернуть тренировку" title="Свернуть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="ap">
         <div class="segs" id="segs"></div>
-        <div class="progress-text" id="active-progress">1 / 6</div>
+        <div class="progress-text"><span id="active-progress">1 / 6</span><span class="ap-time" id="active-time" hidden></span></div>
       </div>
       <div class="am-wrap">
         <button class="icon-btn ah-btn" id="btn-more" type="button" aria-label="Меню тренировки" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
@@ -2164,6 +2176,8 @@ body.gymday #cyc,body.gymday #coach .coach.info{display:none}
 
     <div class="set-head" id="set-head"><span>№</span><span>Вес, кг</span><span>Повторы</span><span></span></div>
     <div class="sets" id="sets-list"></div>
+
+    <div class="nx" id="nx-card" hidden><div class="nx-t"><span class="nx-lab">дальше</span><b id="nx-name"></b></div><span class="chip" id="nx-rx"></span></div>
 
     <div class="actions">
       <button class="btn" id="btn-prev-ex">← Назад</button>
@@ -4056,6 +4070,20 @@ function startWorkout(id) {
 // Active workout
 const CHECK_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
 const BACK_REGIONS = new Set(["trap", "lat", "mid", "lowback", "glute", "ham", "rdelt", "tricep"]);
+// workout time in the header: from the first done set, ticks while the workout screen is open
+function woFmt(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, "0");
+  return h ? h + ":" + String(m).padStart(2, "0") + ":" + ss : m + ":" + ss;
+}
+function woTime() {
+  const el = $("active-time"), w = wk();
+  const t0 = !EDIT && w && S.ws && S.ws[w.id];
+  const ms = t0 ? Date.now() - t0 : -1;
+  el.hidden = !(ms >= 0 && ms < 10 * 3600e3);
+  if (!el.hidden) el.textContent = woFmt(ms);
+}
+setInterval(() => { if (currentView === "active" && document.visibilityState === "visible") woTime(); }, 1000);
+
 function renderActive() {
   if (typeof sxRender === "function" && BOOTED) sxRender();
   const w = wk();
@@ -4098,6 +4126,11 @@ function renderActive() {
   $("btn-tech").hidden = !TECH[nm];
   $("btn-tech").onclick = () => openExDetail(nm);
   $("active-progress").textContent = (curEx + 1) + " / " + w.e.length;
+  woTime();
+  // next exercise card: what comes after this one (with its replacement, if chosen)
+  const nx = w.e[curEx + 1];
+  $("nx-card").hidden = !nx;
+  if (nx) { const nn = S.alt[w.id + ":" + (curEx + 1)] || nx[0], nu = uniOf(nn); $("nx-name").textContent = nn; $("nx-rx").textContent = rxStr(nn, nx[1]) + (nu ? " на " + nu : ""); }
 
   // progress segments: tap to jump to an exercise
   const segs = $("segs");
@@ -4456,6 +4489,8 @@ function renderEdit() {
   $("ex-name").textContent = "Редактирование";
   $("ex-meta").textContent = w.n;
   $("active-progress").textContent = "";
+  $("active-time").hidden = true;
+  $("nx-card").hidden = true;
   $("timer-wrap").hidden = true;
   $("sets-list").innerHTML = "";
   $("alt-row").innerHTML = "";
