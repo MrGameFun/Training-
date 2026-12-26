@@ -110,6 +110,10 @@ const r = await ev(() => {
 });
 ok(r[0] === 1 && r[1] === 3 && r[2] && r[3], "восстановление: 1 запись из 4, 3 битых пропущено, снимок «до» сохранён", r);
 await pg.click("#bk-prev-go").catch(() => ev(() => document.getElementById("bk-prev-go").click()));
+await pg.waitForTimeout(100);
+// вопрос теперь в окне приложения, а не в confirm() браузера
+ok(await ev(() => !!document.querySelector(".ui-dlg")), "«Вернуть как было» спрашивает в окне приложения");
+await ev(() => document.querySelector('.ui-dlg [data-v="1"]').click());
 await pg.waitForTimeout(200);
 ok(await ev(() => S.h.length) === r[4], "«Вернуть как было» возвращает прежнюю историю");
 // сбой сохранения

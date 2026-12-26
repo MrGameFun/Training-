@@ -376,15 +376,15 @@ async function plOpen(code) {
   const fresh = () => ws.map((w, i) => ({ id: "w" + Date.now().toString(36) + i, n: safe(w.n) || "Тренировка", m: safe(w.m), e: w.e.map(x => [safe(x[0]), safe(x[1]) || "3×10"]).filter(x => x[0]) })).filter(w => w.e.length);
   const done = (txt) => { if (!d.mine) frCall("/plan/take", { code: d.code }).catch(() => {}); save(); renderWorkouts(); renderHome(); $("pl-body").innerHTML = '<div class="sx-h">Готово ✓</div><p class="hint">' + txt + '</p><div class="sx-acts"><button class="btn pri" type="button" id="pl-x">К программам</button></div>'; $("pl-x").onclick = () => { plClose(); showView("workouts"); }; buzz("set"); };
   $("pl-add").onclick = () => { ensurePlan(); const add = fresh(); W.push(...add); done("Добавил " + add.length + " " + plural(add.length, "тренировку", "тренировки", "тренировок") + " в конец твоего плана."); };
-  $("pl-rep").onclick = () => {
-    if (!confirm("Заменить твой план программой «" + d.name + "»? Прежний план можно будет вернуть в течение 30 дней. История тренировок не пострадает.")) return;
+  $("pl-rep").onclick = async () => {
+    if (!(await uiAsk("Заменить твой план программой «" + d.name + "»? Прежний план можно будет вернуть в течение 30 дней. История тренировок не пострадает.", "Заменить"))) return;
     S.planPrev = { t: Date.now(), plan: S.plan ? JSON.parse(JSON.stringify(S.plan)) : null };
     S.plan = fresh(); W = S.plan;
     done("Теперь твой план — «" + d.name + "». Прежний можно вернуть в «Программах».");
   };
 }
-function plUndo() {
-  if (!S.planPrev || !confirm("Вернуть план, который был до замены?")) return;
+async function plUndo() {
+  if (!S.planPrev || !(await uiAsk("Вернуть план, который был до замены?", "Вернуть"))) return;
   S.plan = S.planPrev.plan; W = S.plan || DEF; delete S.planPrev;
   save(); renderWorkouts(); renderHome();
 }

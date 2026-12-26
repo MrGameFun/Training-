@@ -1527,6 +1527,11 @@ body.tg .fr-back:not(.lv-back){display:none}
 .sx-bar .sx-more{font-size:20px;color:var(--mute)}
 .sx-sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:flex-end;justify-content:center}
 .sx-sheet[hidden]{display:none}
+.ui-dlg{z-index:400}
+.ui-dlg-t{margin:2px 2px 16px;font-size:16px;line-height:1.45;color:var(--ink);white-space:pre-line}
+.ui-dlg-in{width:100%;box-sizing:border-box;margin:0 0 14px;padding:12px 14px;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.ui-dlg-b{display:flex;gap:10px}.ui-dlg-b .btn{flex:1;min-height:48px}
+.ui-dlg-b .btn.ui-danger{background:#b3362b!important;border-color:#b3362b!important;color:#fff!important}
 .sx-card{background:var(--card);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + var(--safe-b));max-height:85vh;overflow:auto}
 .sx-h{font-size:20px;font-weight:800;margin-bottom:4px}
 .sx-sub{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;margin:16px 0 4px}
@@ -2723,6 +2728,34 @@ function canonAll() {
 const K = "trk2";
 var BOOTED = false, TG = null; // set at the end of the script
 const $ = id => document.getElementById(id);
+// ---------- свои окна вместо confirm / alert / prompt браузера: в стиле приложения и одинаково в Telegram и на сайте ----------
+function uiDialog(o) {
+  return new Promise(res => {
+    const back = document.activeElement, sh = document.createElement("div");
+    sh.className = "sx-sheet ui-dlg"; sh.setAttribute("role", "alertdialog"); sh.setAttribute("aria-modal", "true");
+    sh.innerHTML = '<div class="sx-card ui-dlg-c"><p class="ui-dlg-t"></p>' + (o.input != null ? '<input class="ui-dlg-in" type="text" autocomplete="off"' + (o.num ? ' inputmode="numeric"' : '') + (o.ro ? ' readonly' : '') + '>' : '') +
+      '<div class="ui-dlg-b">' + (o.no !== false ? '<button type="button" class="btn" data-v="0"></button>' : '') + '<button type="button" class="btn pri' + (o.danger ? ' ui-danger' : '') + '" data-v="1"></button></div></div>';
+    sh.querySelector(".ui-dlg-t").textContent = o.text;
+    sh.querySelector('[data-v="1"]').textContent = o.ok || "Да";
+    if (o.no !== false) sh.querySelector('[data-v="0"]').textContent = o.no || "Отмена";
+    const inp = sh.querySelector(".ui-dlg-in"); if (inp) inp.value = o.input;
+    const val = ok => inp && !o.ro ? (ok ? inp.value : null) : ok;
+    const done = v => { sh.remove(); document.removeEventListener("keydown", key, true); try { if (back && back.focus) back.focus({ preventScroll: true }); } catch (e) {} res(v); };
+    const key = e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(val(o.no === false)); }
+      else if (e.key === "Enter" && inp && document.activeElement === inp) { e.preventDefault(); done(val(true)); }
+    };
+    sh.onclick = e => { const b = e.target.closest("[data-v]"); if (b) done(val(b.dataset.v === "1")); else if (e.target === sh) done(val(o.no === false)); };
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(sh);
+    setTimeout(() => { if (inp) { inp.focus(); inp.select(); } else sh.querySelector('[data-v="1"]').focus({ preventScroll: true }); }, 30);
+  });
+}
+// вопрос «да/нет»: ok — подпись кнопки действия, danger — красная кнопка для того, что не вернуть
+const uiAsk = (text, ok, danger, no) => uiDialog({ text, ok, danger, no });
+const uiSay = text => uiDialog({ text, ok: "Понятно", no: false });
+// поле ввода: возвращает строку или null при отмене; ro — только показать текст для копирования
+const uiInput = (text, v, num, ro) => uiDialog(ro ? { text, input: v == null ? "" : String(v), ro: true, ok: "Готово", no: false } : { text, input: v == null ? "" : String(v), num, ok: "Сохранить" });
 
 let S = { s: {}, h: [], alt: {}, alts: {}, plan: null, firstOff: "", theme: null };
 try {
@@ -3243,7 +3276,7 @@ function cycleHTML() {
     const di = dayInfo(d), gym = di.kind === "gym", isDone = done.has(d.toDateString()), isToday = +d === +t0;
     const lab = di.kind === "away" ? "Отъезд" : c.len === 7 ? WD[d.getDay()] : gym ? "Зал" : di.kind === "rest" ? "Отдых" : "Работа";
     let cls = "cs-c " + di.kind;
-    if (isDone) cls += " done"; else if (gym && d < t0) cls += " miss";
+    if (isDone) cls += " done"; else if (gym && d < t0 && d >= planStart()) cls += " miss";
     if (isToday) cls += " now";
     cells += '<div class="cs-d" title="' + d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }) + '"><div class="' + cls + '">' + (isDone ? "✓" : d.getDate()) + '</div><span>' + (isToday ? "Сег." : lab) + '</span></div>';
   }
@@ -3472,6 +3505,12 @@ function uniOf(nm) {
   if (/сплит|Болгар|Выпад|Шаги на платформу|Отведение ноги|на одной ноге|одной ногой/i.test(nm)) return "ногу";
   if (/^Наклоны в сторону/.test(nm)) return "сторону";
   return "";
+}
+// the plan only counts from the day the person started: no "missed" days before they used the app
+function planStart() {
+  const firstT = S.h.reduce((mn, h) => { const t = new Date(h.t).getTime(); return isFinite(t) && t < mn ? t : mn; }, Infinity);
+  const sc0 = sched(), st0 = sc0 && sc0.start ? dayOnly(new Date(sc0.start)) : null;
+  return st0 && isFinite(+st0) ? st0 : dayOnly(new Date(Math.min(isFinite(firstT) ? firstT : Date.now(), Date.now())));
 }
 // ---------- trips & pauses: days off the plan that don't count as missed ----------
 const ymd = d => { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
@@ -3779,7 +3818,7 @@ function renderHome() {
     const label = d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
     const names = S.h.filter(h => new Date(h.t).toDateString() === d.toDateString()).map(h => h.n);
     if (names.length) return label + ": сделано, " + names.join(", ");
-    const pl = planFor(d);
+    const pl = planFor(d) && !(d < today0 && d < planStart());
     if (pl) { const w = plannedWorkout(d); return label + ": по плану " + (w ? w.n : "тренировка"); }
     const di = dayInfo(d);
     return di ? label + (di.kind === "away" ? ": отъезд" : di.kind === "work" ? ": рабочий день" : ": день отдыха") : label;
@@ -3789,7 +3828,7 @@ function renderHome() {
     const done = doneDates.has(d.toDateString()), pl = planFor(d);
     let cls = "week-dot", txt = d.getDate();
     if (done) { cls += " done"; txt = "✓"; weekDone++; }
-    else if (pl) { cls += " plan" + (d < today0 ? " plan-past" : ""); }
+    else if (pl && !(d < today0 && d < planStart())) { cls += " plan" + (d < today0 ? " plan-past" : ""); }
     if (i === dayIdx) cls += " today";
     const el = document.createElement("div");
     el.className = "week-day";
@@ -3939,7 +3978,7 @@ $("ph-file").onchange = async e => {
     const blob = await phShrink(f), t = f.lastModified && Math.abs(Date.now() - f.lastModified) < 400 * 864e5 ? f.lastModified : Date.now();
     await phTx("readwrite", st => st.put({ id: "p" + Date.now(), t, blob }));
     buzz("set"); renderPhotos();
-  } catch (err) { alert("Не удалось сохранить фото. Попробуй другое."); }
+  } catch (err) { uiSay("Не удалось сохранить фото. Попробуй другое."); }
 };
 function phClose() { $("ph-sheet").hidden = true; }
 $("ph-sheet").onclick = e => { if (e.target.id === "ph-sheet") phClose(); };
@@ -3952,7 +3991,7 @@ function phView(id) {
   $("ph-x").onclick = phClose;
   $("ph-date").onchange = async () => { const v = $("ph-date").value; if (!v) return; const [y, m, d] = v.split("-").map(Number); p.t = new Date(y, m - 1, d, 9).getTime(); await phTx("readwrite", st => st.put(p)); renderPhotos(); phView(p.id); };
   $("ph-save").onclick = () => phExport([p]);
-  $("ph-del").onclick = async () => { if (!confirm("Удалить это фото? Вернуть его будет нельзя.")) return; await phTx("readwrite", st => st.delete(p.id)); if (PH.urls[p.id]) { URL.revokeObjectURL(PH.urls[p.id]); delete PH.urls[p.id]; } phClose(); renderPhotos(); };
+  $("ph-del").onclick = async () => { if (!(await uiAsk("Удалить это фото? Вернуть его будет нельзя.", "Удалить", true))) return; await phTx("readwrite", st => st.delete(p.id)); if (PH.urls[p.id]) { URL.revokeObjectURL(PH.urls[p.id]); delete PH.urls[p.id]; } phClose(); renderPhotos(); };
 }
 async function phExport(list) {
   const files = list.map(p => new File([p.blob], "hashmark-" + ymd(p.t) + ".jpg", { type: "image/jpeg" }));
@@ -4035,10 +4074,10 @@ function renderWorkouts() {
     list.appendChild(el);
   });
 }
-function catToggle(w) {
+async function catToggle(w) {
   if (W.some(x => x.id === w.id)) {
-    if (W.length < 2) { alert("В плане должна остаться хотя бы одна тренировка"); return; }
-    if (!confirm("Убрать «" + w.n + "» из плана? История прошлых тренировок сохранится, тренировку можно вернуть из каталога.")) return;
+    if (W.length < 2) { uiSay("В плане должна остаться хотя бы одна тренировка."); return; }
+    if (!(await uiAsk("Убрать «" + w.n + "» из плана? История прошлых тренировок сохранится, тренировку можно вернуть из каталога.", "Убрать"))) return;
     ensurePlan();
     const i = W.findIndex(x => x.id === w.id);
     if (i >= 0) W.splice(i, 1);
@@ -4072,7 +4111,7 @@ function planOpen(w) {
     (CATALOG.some(c => c.id === w.id) && W.length > 1 ? '<button class="link pl-rm" id="pl-rm" type="button">Убрать из плана</button>' : '');
   $("cat-sheet").hidden = false;
   $("pl-close").onclick = () => { $("cat-sheet").hidden = true; };
-  if ($("pl-rm")) $("pl-rm").onclick = () => { const c = CATALOG.find(x => x.id === w.id); if (!c) return; const n = W.length; catToggle(c); if (W.length < n) $("cat-sheet").hidden = true; };
+  if ($("pl-rm")) $("pl-rm").onclick = async () => { const c = CATALOG.find(x => x.id === w.id); if (!c) return; const n = W.length; await catToggle(c); if (W.length < n) $("cat-sheet").hidden = true; };
   $("pl-go").onclick = () => { $("cat-sheet").hidden = true; startWorkout(w.id); };
   $("pl-edit").onclick = () => { $("cat-sheet").hidden = true; startWorkout(w.id); ensurePlan(); EDIT = true; renderActive(); };
 }
@@ -4133,6 +4172,8 @@ function renderActive() {
 
   const ex = w.e[curEx];
   if (!ex) { curEx = 0; return renderActive(); }
+  // другое упражнение — экран наверх, чтобы было видно название, «Технику» и «Заменить»
+  { const at = w.id + ":" + curEx; if (renderActive.at && renderActive.at !== at && currentView === "active") { if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; } else window.scrollTo(0, 0); } renderActive.at = at; }
 
   const original = ex[0];
   const altKey = w.id + ":" + curEx;
@@ -4152,7 +4193,9 @@ function renderActive() {
   }
   const prevSet = (j, f) => { for (let i = j - 1; i >= 0; i--) { const t = S.s[w.id + ":" + curEx + ":" + i]; if (t && t.d && +t[f] > 0) return t[f]; } return ""; };
   const sugW0 = j => light ? light : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
-  const sugW = j => sugW0(j) || prevSet(j, "w");
+  // первый раз со штангой: пустой гриф, как и советует подсказка (EZ-гриф ~10 кг); гантели и тренажёры не угадываем
+  const firstW = () => !ls && !tw && exKind(nm) !== "bw" && exKind(nm) !== "time" ? (isBarbell(nm) ? 20 : /EZ/.test(nm) ? 10 : "") : "";
+  const sugW = j => sugW0(j) || prevSet(j, "w") || firstW();
   const sugR = j => adj ? adj.r : q && (q.kind !== "push" || q.cap || q.bw) ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (prevSet(j, "r") || p.lo || ""));
 
   $("ex-name").textContent = nm;
@@ -4225,8 +4268,10 @@ function renderActive() {
     if ($("eg-uncap")) $("eg-uncap").onclick = () => { delete S.cap[nm]; save(); renderActive(); };
     if (stall && !q.cap) $("eg-deload").onclick = () => { S.adj = S.adj || {}; S.adj[nm] = { w: Math.max(2.5, r25(stall * 0.9)), r: 6, n: 2 }; save(); renderActive(); };
   } else {
-    eg.hidden = false;
-    eg.innerHTML = '<span class="mute">' + (kind === "time" ? "Первый раз: засеки, сколько продержишься, — дальше приложение будет прибавлять время." : kind === "bw" ? "Первый раз: запиши, сколько повторов выходит, — дальше приложение будет вести прогресс." : firstHint(nm)) + '</span>';
+    // подсказка «Первый раз» нужна до первого записанного подхода
+    let any = false; for (let j = 0; j < p.n; j++) { const tt = S.s[w.id + ":" + curEx + ":" + j]; if (tt && tt.d) { any = true; break; } }
+    eg.hidden = any;
+    if (!any) eg.innerHTML = '<span class="mute">' + (kind === "time" ? "Первый раз: засеки, сколько продержишься, — дальше приложение будет прибавлять время." : kind === "bw" ? "Первый раз: запиши, сколько повторов выходит, — дальше приложение будет вести прогресс." : firstHint(nm)) + '</span>';
   }
 
   // sets
@@ -4317,10 +4362,10 @@ function renderActive() {
       ir.oninput = () => { fit(ir); (S.s[k] = S.s[k] || {}).r = ir.value.replace(/\D/g, ""); save(); };
       if (timedEx) box.insertBefore(plankTimer(k, ir, +sugR(F) || p.lo || 30), $("fz-rec"));
       drawPlates(nm, num(iw.value));
-      $("fz-rec").onclick = () => {
+      $("fz-rec").onclick = async () => {
         const o = S.s[k] = S.s[k] || {}, wv = num(iw.value), rv = parseInt(ir.value, 10);
         if (bwEx && isFinite(wv) && wv > 0 && ownWeightTyped(nm, wv)) {
-          if (confirm("В этом упражнении вес — дополнительный (блин, пояс). Свой вес вписывать не нужно. Записать подход без доп. веса?")) { iw.value = ""; }
+          if (await uiAsk("В этом упражнении вес — дополнительный (блин, пояс). Свой вес вписывать не нужно. Записать подход без доп. веса?", "Записать без веса")) { iw.value = ""; }
         }
         const W2 = num(iw.value);
         if ((!bwEx && !(W2 > 0)) || !(rv > 0)) {
@@ -4401,7 +4446,7 @@ function renderActive() {
     chk.className = "chk" + (t.d ? " on" : "");
     chk.innerHTML = CHECK_SVG;
     chk.setAttribute("aria-label", t.d ? "Снять отметку с подхода " + (j + 1) : "Подход " + (j + 1) + " выполнен");
-    chk.onclick = () => {
+    chk.onclick = async () => {
       const o = S.s[k] = S.s[k] || {};
       if (!o.d) {
         // a set without weight (for loaded exercises) or without reps is not saved: it would break goals and records
@@ -4410,7 +4455,7 @@ function renderActive() {
         const needR = !(o.r || ir.value || /^\d+$/.test(ir.placeholder));
         const wTyped = o.w || iw.value;
         if (bwEx && wTyped && ownWeightTyped(nm, wTyped)) {
-          if (confirm("В этом упражнении вес — дополнительный (блин, пояс). Свой вес вписывать не нужно. Записать подход без доп. веса?")) { o.w = ""; iw.value = ""; }
+          if (await uiAsk("В этом упражнении вес — дополнительный (блин, пояс). Свой вес вписывать не нужно. Записать подход без доп. веса?", "Записать без веса")) { o.w = ""; iw.value = ""; }
         }
         if (needW || needR) {
           const inp = needW ? iw : ir;
@@ -4609,8 +4654,8 @@ function renderEdit() {
   delw.style.cssText = "width:100%;margin-top:18px";
   delw.disabled = W.length < 2;
   delw.textContent = W.length < 2 ? "Последнюю тренировку удалить нельзя" : "Удалить тренировку";
-  delw.onclick = () => {
-    if (!confirm("Удалить тренировку «" + w.n + "»? История прошлых тренировок сохранится.")) return;
+  delw.onclick = async () => {
+    if (!(await uiAsk("Удалить тренировку «" + w.n + "»? История прошлых тренировок сохранится.", "Удалить", true))) return;
     const id = w.id;
     W.splice(W.indexOf(w), 1);
     [S.s, S.alt].forEach(o => { if (o) Object.keys(o).forEach(k => { if (k.startsWith(id + ":")) delete o[k]; }); });
@@ -4720,18 +4765,18 @@ $("btn-edit-active").onclick = () => {
   EDIT = !EDIT;
   renderActive();
 };
-$("btn-finish").onclick = () => {
+$("btn-finish").onclick = async () => {
   $("am-menu").hidden = true;
   const w = wk(); let tot = 0, dn = 0;
   w.e.forEach((x, i) => { const n = P(x[1]).n; for (let j = 0; j < n; j++) { tot++; const t = S.s[w.id + ":" + i + ":" + j]; if (t && t.d) dn++; } });
   const msg = dn < tot ? "Сделано " + dn + " из " + tot + " подходов. Остальные не попадут в историю. Завершить и сохранить?" : "Завершить тренировку и сохранить?";
-  if (confirm(msg)) finishWorkout();
+  if (await uiAsk(msg, "Завершить")) finishWorkout();
 };
-$("btn-cancel").onclick = () => {
+$("btn-cancel").onclick = async () => {
   $("am-menu").hidden = true;
   const w = wk();
   const dn = Object.keys(S.s).filter(k => k.startsWith(w.id + ":") && !/:w\d+$/.test(k) && S.s[k] && S.s[k].d).length;
-  if (!confirm(dn ? "Отменить тренировку? Отмеченные подходы (" + dn + ") не сохранятся в историю." : "Закрыть тренировку без сохранения?")) return;
+  if (!(await uiAsk(dn ? "Отменить тренировку? Отмеченные подходы (" + dn + ") не сохранятся в историю." : "Закрыть тренировку без сохранения?", dn ? "Отменить тренировку" : "Закрыть", true, "Продолжить"))) return;
   cancelWorkout();
 };
 // leave the workout without saving: marks and the timer go, the plan and replacements stay
@@ -5731,8 +5776,8 @@ function heOpen(idx) {
   p.hidden = false; document.body.classList.add("he-open");
   heRender();
 }
-function heClose(force) {
-  if (!force && HE && HE.dirty && !confirm("Выйти без сохранения? Изменения пропадут.")) return;
+async function heClose(force) {
+  if (!force && HE && HE.dirty && !(await uiAsk("Выйти без сохранения? Изменения пропадут.", "Выйти", true))) return;
   const p = $("he-panel"); if (p) p.hidden = true; document.body.classList.remove("he-open"); HE = null;
 }
 function heNum(v) { const x = String(v == null ? "" : v).replace(",", ".").replace(/[^0-9.]/g, ""); return x === "" ? "" : String(+x); }
@@ -5761,12 +5806,12 @@ function heRender() {
   p.querySelectorAll("[data-ds]").forEach(el => el.onclick = () => { const [i, j] = at(el.dataset.ds); h.e[i][1].splice(j, 1); if (!h.e[i][1].length) h.e.splice(i, 1); mark(); heRender(); });
   p.querySelectorAll("[data-fe]").forEach(el => el.onclick = () => { const [i, f] = at(el.dataset.fe), x = h.e[i]; if (+x[2] === f) x.length = 2; else x[2] = f; mark(); heRender(); });
   p.querySelectorAll("[data-add]").forEach(el => el.onclick = () => { const i = +el.dataset.add, ss = h.e[i][1], last = ss[ss.length - 1]; ss.push(last ? [last[0], last[1], 1] : ["", "", 1]); mark(); heRender(); });
-  p.querySelectorAll("[data-rm]").forEach(el => el.onclick = () => { const i = +el.dataset.rm; if (!confirm("Убрать «" + h.e[i][0] + "» из этой тренировки?")) return; h.e.splice(i, 1); mark(); heRender(); });
-  p.querySelectorAll("[data-sw]").forEach(el => el.onclick = () => { const i = +el.dataset.sw; openLib(null, n => { if (h.e.some((x, k) => k !== i && x[0] === n)) { alert("«" + n + "» уже есть в этой тренировке."); return; } h.e[i][0] = n; mark(); heRender(); }); });
+  p.querySelectorAll("[data-rm]").forEach(el => el.onclick = async () => { const i = +el.dataset.rm; if (!(await uiAsk("Убрать «" + h.e[i][0] + "» из этой тренировки?", "Убрать"))) return; h.e.splice(i, 1); mark(); heRender(); });
+  p.querySelectorAll("[data-sw]").forEach(el => el.onclick = () => { const i = +el.dataset.sw; openLib(null, n => { if (h.e.some((x, k) => k !== i && x[0] === n)) { uiSay("«" + n + "» уже есть в этой тренировке."); return; } h.e[i][0] = n; mark(); heRender(); }); });
   $("he-x").onclick = () => heClose(); $("he-cancel").onclick = () => heClose();
   $("he-save").onclick = heSave;
 }
-function heSave() {
+async function heSave() {
   if (!HE) return;
   const i = S.h.findIndex(x => x.t === HE.t);
   if (i < 0) { heClose(true); return; }
@@ -5774,7 +5819,7 @@ function heSave() {
   h.e.forEach(x => { x[1] = x[1].filter(t => String(t[1]).length && +t[1] > 0); if (!FEEL_W[+x[2]]) x.length = 2; });
   h.e = h.e.filter(x => x[1].length);
   if (!h.e.length) {
-    if (!confirm("В тренировке не осталось подходов — удалить её из истории?")) return;
+    if (!(await uiAsk("В тренировке не осталось подходов. Удалить её из истории?", "Удалить", true))) return;
     const k = hKey(S.h[i]); S.hDel = (S.hDel || []).concat(k).slice(-300); S.h.splice(i, 1);
   } else { h.ed = Date.now(); S.h[i] = h; }
   save(); heClose(true); renderProgress(); sxToast("Тренировка исправлена");
@@ -6611,7 +6656,7 @@ function renderProgress() {
       del.className = "btn-sm";
       del.style.marginTop = "8px";
       del.textContent = "Удалить";
-      del.onclick = () => { if (!confirm("Удалить тренировку «" + h.n + "» от " + d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + "?")) return; const k = hKey(S.h[idx]); S.hDel = (S.hDel || []).concat(k).slice(-300); S.h.splice(idx, 1); save(); renderProgress(); if (typeof frSync === "function") frSync(); };
+      del.onclick = async () => { if (!(await uiAsk("Удалить тренировку «" + h.n + "» от " + d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + "?", "Удалить", true))) return; const k = hKey(S.h[idx]); S.hDel = (S.hDel || []).concat(k).slice(-300); S.h.splice(idx, 1); save(); renderProgress(); if (typeof frSync === "function") frSync(); };
       // the workout's own card, drawn the first time the row is opened; a tap saves or shares it
       const cw = document.createElement("div"); cw.className = "h-card";
       const ci = document.createElement("img"); ci.className = "h-card-pv"; ci.alt = "Карточка тренировки"; ci.hidden = true;
@@ -6683,10 +6728,7 @@ function drawMonthCal() {
   const byDay = {};
   S.h.forEach(h => { const d = new Date(h.t); if (isFinite(d)) (byDay[d.toDateString()] = byDay[d.toDateString()] || []).push(h); });
   let done = 0, planned = 0, missed = 0, ahead = 0;
-  // the plan only counts from the day the person started: no "missed" days before they used the app
-  const firstT = S.h.reduce((mn, h) => { const t = new Date(h.t).getTime(); return isFinite(t) && t < mn ? t : mn; }, Infinity);
-  const sc0 = sched(), st0 = sc0 && sc0.start ? dayOnly(new Date(sc0.start)) : null;
-  const planFrom = st0 && isFinite(+st0) ? st0 : dayOnly(new Date(Math.min(isFinite(firstT) ? firstT : Date.now(), Date.now())));
+  const planFrom = planStart();
   // a skipped gym day is not "missed" when the cycle still got its workouts (trained on another day of it)
   const cycDone = {}, cycNeed = {};
   Object.keys(byDay).forEach(k => { const x = dayInfo(new Date(k)); if (x) cycDone[x.k] = (cycDone[x.k] || 0) + 1; });
@@ -6921,10 +6963,10 @@ function bkPrevNote() {
   box.hidden = !o;
   if (o) $("bk-prev-t").textContent = "Перед восстановлением " + new Date(o.t).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + " сохранились прежние данные: " + o.s.h.length + " " + plural(o.s.h.length, "тренировка", "тренировки", "тренировок") + ".";
 }
-$("bk-prev-go").onclick = () => {
+$("bk-prev-go").onclick = async () => {
   const o = bkPrevRead(); if (!o || !o.s.h.length) return;
   const pt = n => n + " " + plural(n, "тренировка", "тренировки", "тренировок");
-  if (!confirm("Вернуть данные, которые были до восстановления? Сейчас " + pt(S.h.length) + ", станет " + pt(o.s.h.length) + ".")) return;
+  if (!(await uiAsk("Вернуть данные, которые были до восстановления? Сейчас " + pt(S.h.length) + ", станет " + pt(o.s.h.length) + ".", "Вернуть"))) return;
   Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o.s);
   W = Array.isArray(S.plan) && S.plan.length ? S.plan : DEF;
   try { localStorage.removeItem(BK_PREV); } catch (e) {}
@@ -7124,7 +7166,7 @@ function invite() {
   try {
     if (TG && TG.app && TG.app.openTelegramLink) { TG.app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(BOT_LINK) + "&text=" + encodeURIComponent(text)); return; }
     if (navigator.share) { navigator.share({ title: "Hashmark", text, url: BOT_LINK }).catch(() => {}); return; }
-    navigator.clipboard.writeText(text + " " + BOT_LINK).then(() => alert("Ссылка скопирована, отправь её другу."), () => prompt("Скопируй ссылку и отправь другу:", BOT_LINK));
+    navigator.clipboard.writeText(text + " " + BOT_LINK).then(() => uiSay("Ссылка скопирована, отправь её другу."), () => uiInput("Скопируй ссылку и отправь другу:", BOT_LINK, false, true));
   } catch (e) {}
 }
 const ONB = { step: 0, steps: [], draft: null, only: false };
@@ -7561,7 +7603,7 @@ async function bkBoot() {
     const msg = "Нашёл копию на сервере: " + FR.bk.n + " " + plural(FR.bk.n, "тренировка", "тренировки", "тренировок") + " от " + new Date(FR.bk.t).toLocaleDateString("ru-RU") + ". Восстановить?";
     const go = ok => { if (ok) bkRestore(); };
     try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, go); return; } } catch (e) {}
-    go(confirm(msg));
+    uiAsk(msg, "Восстановить").then(go);
     return;
   }
   bkLater();
@@ -7589,7 +7631,7 @@ function bkNote() {
   $("bk-srv-restore").onclick = () => {
     const msg = "Заменить историю на телефоне копией с сервера (" + b.n + " " + plural(b.n, "тренировка", "тренировки", "тренировок") + ")?";
     try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, ok => { if (ok) bkRestore(); }); return; } } catch (e) {}
-    if (confirm(msg)) bkRestore();
+    uiAsk(msg, "Заменить", true).then(ok => { if (ok) bkRestore(); });
   };
 }
 
@@ -7789,7 +7831,7 @@ function renderFriends() {
   $("fr-inv").onclick = () => frInvite(g);
   if (!$("fr-lv-tg")) body.insertAdjacentHTML("beforeend", '<label class="fr-lvt" id="fr-lv-tg"><input type="checkbox" id="fr-lv-cb"' + (S.liveHide ? "" : " checked") + '><span><b>Показывать команде, что я в зале</b>Пока идёт тренировка, друзья видят «в зале» рядом с твоим именем</span></label>');
   $("fr-lv-cb").onchange = e => { S.liveHide = !e.target.checked; save(); if (S.liveHide) { LIVE_AT = LIVE_AT || 1; liveOff(); } };
-  const ask = (msg, fn) => { try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, ok => { if (ok) fn(); }); return; } } catch (e) {} if (confirm(msg)) fn(); };
+  const ask = (msg, fn) => { try { if (TG.app.showConfirm) { TG.app.showConfirm(msg, ok => { if (ok) fn(); }); return; } } catch (e) {} uiAsk(msg, "Выйти", true).then(ok => { if (ok) fn(); }); };
   const leave = () => ask("Выйти из команды «" + g.name + "»? Твои тренировки останутся у тебя.", () =>
     frCall("/groups/leave", { id: g.id }).then(j => { frSetGroups(j.groups); renderFriends(); frHome(); }).catch(e => { const m = $("fr-manage-msg") || $("fr-msg"); if (m) m.textContent = frErr(e); }));
   const myId = (() => { try { return TG.app.initDataUnsafe.user.id; } catch (e) { return 0; } })();
@@ -7851,7 +7893,7 @@ function frGoalHTML(g, mo) {
     (g.owner && !mo ? ' <button class="link" id="fr-goal-edit" type="button">Изменить</button>' : '') + '</div></div>';
 }
 async function frGoalEdit(g) {
-  const v = prompt("Цель команды на месяц — сколько тренировок на всех? (0 — вернуть автоматическую)", g.custom ? g.target : "");
+  const v = await uiInput("Цель команды на месяц: сколько тренировок на всех? 0 вернёт автоматическую.", g.custom ? g.target : "", true);
   if (v === null) return;
   const n = parseInt(v, 10);
   if (!(n >= 0)) return;
@@ -7859,7 +7901,7 @@ async function frGoalEdit(g) {
     await frCall("/goal", { group: FR.gid, target: n, tz: -new Date().getTimezoneOffset() });
     Object.keys(FR.data).forEach(k => { if (k.startsWith("board:" + FR.gid)) delete FR.data[k]; });
     renderFriends();
-  } catch (e) { alert("Менять цель может только создатель команды."); }
+  } catch (e) { uiSay("Менять цель может только создатель команды."); }
 }
 // Telegram profile photo (through our server), the first letter while it loads or if there is none
 function frAv(r) {
