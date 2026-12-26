@@ -433,7 +433,7 @@ const fw = await ev(() => {
 });
 ok(fw.slice(0, 3).every(Boolean), "друзья: клетки недели во всю ширину, пустые видны", fw);
 const nx = await ev(() => {
-  // active workout: «дальше» card shows the next exercise (with its replacement), none on the last; time in the header after the first set
+  // active workout: «дальше» card shows the next exercise (with its replacement), «завершить» on the last; time in the header after the first set
   const w = W.find(x => x.e.length >= 3); if (!w) return [false];
   const keepS = S.s, keepWs = S.ws, keepAlt = S.alt[w.id + ":1"];
   S.s = {}; S.ws = {}; S.alt[w.id + ":1"] = "Тестовая замена";
@@ -446,12 +446,41 @@ const nx = await ev(() => {
   S.ws[w.id] = Date.now() - (75 * 60 + 5) * 1000; woTime();
   const t2 = tm.textContent;
   curEx = w.e.length - 1; renderActive();
-  const lastHidden = card.hidden;
+  const lastHidden = !card.hidden && document.getElementById("nx-name").textContent === "Завершить тренировку";
   EDIT = true; renderActive(); const editHidden = card.hidden && tm.hidden; EDIT = false;
   S.s = keepS; S.ws = keepWs; if (keepAlt) S.alt[w.id + ":1"] = keepAlt; else delete S.alt[w.id + ":1"]; curEx = 0; showView("home");
   return [shown, name === "Тестовая замена", rx === rxStr("Тестовая замена", w.e[1][1]), noTime, t1 === "32:14", t2 === "1:15:05", lastHidden, editHidden, name, rx, t1, t2];
 });
-ok(nx.slice(0, 8).every(Boolean), "тренировка: карточка «дальше» со следующим упражнением, время в шапке после первого подхода", nx);
+ok(nx.slice(0, 8).every(Boolean), "тренировка: карточка «дальше» со следующим упражнением, на последнем «Завершить тренировку», время в шапке после первого подхода", nx);
+const nq = await ev(() => {
+  // «дальше» sheet: tap on the card opens the queue; next exercise large, the rest with their status, done ones folded; a row jumps there
+  const w = W.find(x => x.e.length >= 4); if (!w) return [false];
+  const keepS = S.s, keepAlt = S.alt[w.id + ":1"], sh = document.getElementById("nq-sheet"), body = document.getElementById("nq-body");
+  const mark = (i, n) => { for (let j = 0; j < n; j++) S.s[w.id + ":" + i + ":" + j] = { w: "20", r: "10", d: true }; };
+  S.s = {}; S.alt[w.id + ":1"] = "Тестовая замена";
+  startWorkout(w.id); showView("active"); curEx = 0; renderActive();
+  document.getElementById("nx-card").click();
+  const open = !sh.hidden, big = body.querySelector(".nq-next .nq-nm").textContent, sub = body.querySelector(".nq-next .nq-sub") && body.querySelector(".nq-next .nq-sub").textContent;
+  const rows0 = body.querySelectorAll(".nq-list .nq-row").length, left0 = body.querySelector(".nq-left").textContent, cur0 = body.querySelector(".nq-row.cur .nq-st").textContent;
+  document.getElementById("nq-close").click();
+  const closed = sh.hidden;
+  // middle: first exercise done, second one half done, on the second
+  mark(0, P(w.e[0][1]).n); S.s[w.id + ":1:0"] = { w: "20", r: "10", d: true }; curEx = 1; renderActive(); nqOpen();
+  const n = w.e.length, part = [...body.querySelectorAll(".nq-row.cur .nq-st")].map(x => x.textContent).join(), fold = body.querySelector("#nq-done-t b").textContent;
+  const left1 = body.querySelector(".nq-left").textContent;
+  document.getElementById("nq-done-t").click(); const unfolded = body.querySelectorAll(".nq-row.done").length;
+  body.querySelector('.nq-row[data-go="3"]').click();
+  const jumped = curEx === 3 && sh.hidden;
+  // last exercise: «это последнее», unfinished earlier ones listed
+  curEx = n - 1; renderActive(); nqOpen();
+  const last = body.querySelector(".nq-last") && body.querySelector(".nq-last").textContent, lastList = body.querySelectorAll(".nq-list .nq-row:not(.nq-done)").length;
+  nqClose();
+  S.s = keepS; if (keepAlt) S.alt[w.id + ":1"] = keepAlt; else delete S.alt[w.id + ":1"]; curEx = 0; showView("home");
+  return [open, big === "Тестовая замена", sub === "вместо " + w.e[1][0], rows0 === n - 1, left0 === "осталось " + n + " " + plural(n, "упражнение", "упражнения", "упражнений"), cur0 === "сейчас",
+    closed, part === "сейчас · 1 из " + P(w.e[1][1]).n, fold === "Сделано: 1", left1 === "осталось " + (n - 1) + " " + plural(n - 1, "упражнение", "упражнения", "упражнений"), unfolded === 1, jumped,
+    last === "Это последнее упражнение", lastList === n - 1, big, sub, rows0, left0, part, fold, left1, lastList];
+});
+ok(nq.slice(0, 14).every(Boolean), "лист «дальше»: открывается с карточки, следующее крупно с заменой, очередь со статусами, сделанные свёрнуты, строка ведёт к упражнению, на последнем «Это последнее упражнение»", nq);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

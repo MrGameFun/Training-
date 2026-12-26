@@ -879,6 +879,35 @@ body.resting #view-active{padding-bottom:96px}
 .nx-lab{font-size:12px;color:var(--mute);font-weight:600}
 .nx-t b{font-size:16px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nx .chip{flex:none}
+.nx{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nx:active{transform:scale(.99)}
+.nx-go{flex:none;font-size:22px;line-height:1;color:var(--mute);margin-left:-4px}
+.nx.fin .nx-t b{color:var(--acc-fg)}
+/* лист «дальше»: следующее упражнение крупно и очередь оставшихся */
+.nq-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.nq-h{font-size:22px;font-weight:800}
+.nq-left{font-size:13px;color:var(--mute);font-weight:600}
+.nq-next{background:var(--acc-soft);border-radius:14px;padding:14px;margin-bottom:6px}
+.nq-next .nq-lab{font-size:12px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.nq-next .nq-nm{font-size:20px;font-weight:800;margin:4px 0 6px;line-height:1.2}
+.nq-next .nq-sub{font-size:13px;color:var(--mute);margin-top:4px}
+.nq-next .nq-hint{font-size:15px;margin-top:8px}
+.nq-next .nq-hint b{color:var(--acc-fg)}
+.nq-next .btn{margin-top:12px;width:100%}
+.nq-last{font-size:15px;font-weight:700}
+.nq-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 2px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.nq-row:last-child{border-bottom:0}
+.nq-n{flex:none;width:22px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.nq-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nq-t b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nq-t span{font-size:12px;color:var(--mute)}
+.nq-st{flex:none;font-size:12px;color:var(--mute);text-align:right}
+.nq-row.cur .nq-st{color:var(--acc-fg);font-weight:700}
+.nq-row.cur .nq-n{color:var(--acc-fg)}
+.nq-row.part .nq-st{color:var(--ink)}
+.nq-row.done{opacity:.55}
+.nq-done{color:var(--mute);font-weight:600}
+
 .ex-goal{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--acc-soft);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:14px}
 .ex-goal b{color:var(--acc-fg)}
 .ex-goal .mute{color:var(--mute);font-size:13px}
@@ -1616,6 +1645,12 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .nx-lab{font-family:var(--hw);font-weight:500;font-size:17px;line-height:1;letter-spacing:.01em}
 :root[data-style^="board"] .nx-t b{font-family:var(--st);font-weight:600;text-transform:uppercase;letter-spacing:.02em;font-size:18px}
 :root[data-style^="board"] .nx .chip{border-color:var(--line)}
+:root[data-style^="board"] .nq-h{font-family:var(--hw);font-weight:500;font-size:30px;line-height:1}
+:root[data-style^="board"] .nq-next{border-radius:3px;background:var(--card);box-shadow:var(--paper-sh);background-image:var(--grain);background-size:160px}
+:root[data-style^="board"] .nq-next .nq-lab{font-family:var(--hw);font-weight:500;font-size:18px;text-transform:none;letter-spacing:0;color:var(--mute)}
+:root[data-style^="board"] .nq-next .nq-nm,:root[data-style^="board"] .nq-t b{font-family:var(--st);font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+:root[data-style^="board"] .nq-next .nq-hint b{color:var(--ink)}
+:root[data-style^="board"] .nq-n{font-family:var(--st)}
 :root[data-style^="board"] .active-header .progress-text{font-family:var(--st);font-weight:500;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 
 /* --- навигация и вкладки --- */
@@ -2177,7 +2212,7 @@ body.gymday #cyc,body.gymday #coach .coach.info{display:none}
     <div class="set-head" id="set-head"><span>№</span><span>Вес, кг</span><span>Повторы</span><span></span></div>
     <div class="sets" id="sets-list"></div>
 
-    <div class="nx" id="nx-card" hidden><div class="nx-t"><span class="nx-lab">дальше</span><b id="nx-name"></b></div><span class="chip" id="nx-rx"></span></div>
+    <div class="nx" id="nx-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Оставшиеся упражнения" hidden><div class="nx-t"><span class="nx-lab">дальше</span><b id="nx-name"></b></div><span class="chip" id="nx-rx"></span><span class="nx-go" aria-hidden="true">›</span></div>
 
     <div class="actions">
       <button class="btn" id="btn-prev-ex">← Назад</button>
@@ -2430,6 +2465,7 @@ body.gymday #cyc,body.gymday #coach .coach.info{display:none}
 <div class="sx-sheet" id="mo-sheet" hidden><div class="sx-card" id="mo-body"></div></div>
 <div class="sx-sheet" id="ph-sheet" hidden><div class="sx-card" id="ph-body"></div></div>
 <div class="sx-sheet" id="away-sheet" hidden><div class="sx-card" id="away-body"></div></div>
+<div class="sx-sheet" id="nq-sheet" hidden role="dialog" aria-modal="true" aria-label="Дальше: оставшиеся упражнения"><div class="sx-card" id="nq-body"></div></div>
 
 <!-- Bottom Navigation -->
 <nav class="nav">
@@ -3013,6 +3049,7 @@ function showView(name) {
   if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; } else window.scrollTo(0, 0);
   if (name === "active") wakeOn(); else wakeOff();
   const mn = $("am-menu"); if (mn) mn.hidden = true;
+  const nqs = $("nq-sheet"); if (nqs && name !== "active") nqs.hidden = true;
   if (name === "home") renderHome();
   if (name === "workouts") renderWorkouts();
   if (name === "progress") renderProgress();
@@ -4128,9 +4165,13 @@ function renderActive() {
   $("active-progress").textContent = (curEx + 1) + " / " + w.e.length;
   woTime();
   // next exercise card: what comes after this one (with its replacement, if chosen)
+  // on the last exercise the card says the workout ends here; a tap opens the queue sheet
   const nx = w.e[curEx + 1];
-  $("nx-card").hidden = !nx;
-  if (nx) { const nn = S.alt[w.id + ":" + (curEx + 1)] || nx[0], nu = uniOf(nn); $("nx-name").textContent = nn; $("nx-rx").textContent = rxStr(nn, nx[1]) + (nu ? " на " + nu : ""); }
+  $("nx-card").hidden = false;
+  $("nx-card").classList.toggle("fin", !nx);
+  if (nx) { const nn = S.alt[w.id + ":" + (curEx + 1)] || nx[0], nu = uniOf(nn); $("nx-name").textContent = nn; $("nx-rx").textContent = rxStr(nn, nx[1]) + (nu ? " на " + nu : ""); $("nx-rx").hidden = false; }
+  else { $("nx-name").textContent = "Завершить тренировку"; const lf = nqLeft(w).filter(i => i !== curEx).length; $("nx-rx").textContent = lf ? "ещё " + lf + " не " + plural(lf, "доделано", "доделаны", "доделано") : ""; $("nx-rx").hidden = !lf; }
+  if (!$("nq-sheet").hidden) nqRender();
 
   // progress segments: tap to jump to an exercise
   const segs = $("segs");
@@ -4593,6 +4634,65 @@ function moveEx(i, d) {
   save();
   renderEdit();
 }
+
+// «дальше» sheet: the next exercise large with its weight hint, then the rest of the queue; view only, a tap jumps there
+function nqDoneSets(w, i) { const n = P(w.e[i][1]).n; let d = 0; for (let j = 0; j < n; j++) { const t = S.s[w.id + ":" + i + ":" + j]; if (t && t.d) d++; } return [d, n]; }
+// exercises not fully done: from the current one down the plan, then the earlier ones left behind
+function nqLeft(w) {
+  const out = [];
+  for (let k = 0; k < w.e.length; k++) { const i = (curEx + k) % w.e.length, [d, n] = nqDoneSets(w, i); if (d < n) out.push(i); }
+  return out;
+}
+// one line on what weight to take for the first set, from the same progression the workout screen uses
+function nqHint(nm, pl) {
+  const adj = S.adj && S.adj[nm];
+  if (adj) return "Разгрузка: <b>" + fmtKg(adj.w) + " кг × " + adj.r + "</b>";
+  const q = Q(nm, pl), kind = exKind(nm), u = kind === "time" ? " сек" : " повт";
+  if (q && q.bw) return (q.kind === "up" ? "Прибавить: " : "Цель: ") + "<b>" + q.r + u + "</b>";
+  if (q && q.w > 0) {
+    const ws = (q.assist ? "противовес " : "") + fmtKg(q.w) + " кг" + (q.r ? " × " + q.r : "");
+    return (q.kind === "up" ? "Прибавить ↑ " : q.kind === "down" ? "Облегчить ↓ " : "Держать ") + "<b>" + ws + "</b>";
+  }
+  return '<span class="mute">Первый раз: начни с лёгкого веса</span>';
+}
+function nqRender() {
+  const w = wk(); if (!w || !w.e.length) return nqClose();
+  const nmOf = i => S.alt[w.id + ":" + i] || w.e[i][0];
+  const rxOf = i => { const nm = nmOf(i), u = uniOf(nm); return rxStr(nm, w.e[i][1]) + (u ? " на " + u : ""); };
+  const left = nqLeft(w), ni = curEx + 1 < w.e.length ? curEx + 1 : -1;
+  const n = left.length;
+  let h = '<div class="nq-top"><div class="nq-h">дальше</div><div class="nq-left">' + (n ? "осталось " + n + " " + plural(n, "упражнение", "упражнения", "упражнений") : "все упражнения готовы") + '</div></div>';
+  if (ni >= 0) {
+    const nm = nmOf(ni), orig = w.e[ni][0], [d, sn] = nqDoneSets(w, ni), rs = restFor(nm, w.e[ni][1], 0)[0];
+    h += '<div class="nq-next"><div class="nq-lab">следующее</div><div class="nq-nm">' + homeEsc(nm) + '</div>' +
+      '<div class="chips"><span class="chip">' + homeEsc(rxOf(ni)) + '</span><span class="chip mute">отдых ' + Math.floor(rs / 60) + ":" + String(rs % 60).padStart(2, "0") + '</span>' + (d ? '<span class="chip mute">' + (d >= sn ? "сделано" : d + " из " + sn) + '</span>' : '') + '</div>' +
+      (nm !== orig ? '<div class="nq-sub">вместо ' + homeEsc(orig) + '</div>' : '') +
+      '<div class="nq-hint">' + nqHint(nm, w.e[ni][1]) + '</div>' +
+      '<button class="btn pri" type="button" data-go="' + ni + '">Перейти</button></div>';
+  } else {
+    h += '<div class="nq-next"><div class="nq-last">Это последнее упражнение</div><div class="nq-sub">' + (n > 1 || (n === 1 && left[0] !== curEx) ? "Перед завершением можно доделать то, что осталось ниже." : "Дальше — завершить тренировку кнопкой внизу экрана.") + '</div></div>';
+  }
+  const row = (i, cls, st) => '<button class="nq-row' + (cls ? " " + cls : "") + '" type="button" data-go="' + i + '"><span class="nq-n">' + (i + 1) + '</span><span class="nq-t"><b>' + homeEsc(nmOf(i)) + '</b><span>' + homeEsc(rxOf(i)) + (nmOf(i) !== w.e[i][0] ? " · вместо " + homeEsc(w.e[i][0]) : "") + '</span></span><span class="nq-st">' + st + '</span></button>';
+  const rest = left.filter(i => i !== ni), done = w.e.map((x, i) => i).filter(i => !left.includes(i) && i !== ni);
+  if (rest.length) {
+    h += '<div class="sx-sub">' + (ni >= 0 ? "потом" : "не доделано") + '</div><div class="nq-list">' + rest.map(i => { const [d, sn] = nqDoneSets(w, i); return row(i, i === curEx ? "cur" : d ? "part" : "", i === curEx ? "сейчас" + (d ? " · " + d + " из " + sn : "") : d ? d + " из " + sn : "не начато"); }).join("") + '</div>';
+  }
+  if (done.length) {
+    h += '<div class="nq-list"><button class="nq-row nq-done" type="button" id="nq-done-t" aria-expanded="' + !!NQ_OPEN + '"><span class="nq-n">✓</span><span class="nq-t"><b>Сделано: ' + done.length + '</b></span><span class="nq-st">' + (NQ_OPEN ? "скрыть" : "показать") + '</span></button>' +
+      (NQ_OPEN ? done.map(i => row(i, "done" + (i === curEx ? " cur" : ""), i === curEx ? "сейчас · сделано" : "сделано")).join("") : "") + '</div>';
+  }
+  h += '<div class="sx-acts"><button class="btn" type="button" id="nq-close">Закрыть</button></div>';
+  $("nq-body").innerHTML = h;
+  $("nq-body").querySelectorAll("[data-go]").forEach(b => { b.onclick = () => { curEx = +b.dataset.go; nqClose(); renderActive(); }; });
+  if ($("nq-done-t")) $("nq-done-t").onclick = () => { NQ_OPEN = !NQ_OPEN; nqRender(); };
+  $("nq-close").onclick = nqClose;
+}
+var NQ_OPEN = false;
+function nqOpen() { if (EDIT) return; NQ_OPEN = false; $("nq-sheet").hidden = false; nqRender(); if (typeof tgBack === "function") tgBack(); }
+function nqClose() { $("nq-sheet").hidden = true; if (typeof tgBack === "function") tgBack(); }
+$("nx-card").onclick = nqOpen;
+$("nx-card").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nqOpen(); } };
+$("nq-sheet").onclick = e => { if (e.target.id === "nq-sheet") nqClose(); };
 
 $("btn-prev-ex").onclick = () => {
   if (curEx > 0) { curEx--; renderActive(); }
@@ -6895,7 +6995,7 @@ function tgInit() {
 let _tgBackShown = null, _tgConfirm = null;
 function tgBack() {
   const a = TG.app; if (!a) return;
-  const over = !$("sx-sheet").hidden || !$("cat-sheet").hidden || !$("ex-detail").hidden || !$("lib-panel").hidden || (!$("onb").hidden && ONB.only);
+  const over = !$("sx-sheet").hidden || !$("nq-sheet").hidden || !$("cat-sheet").hidden || !$("ex-detail").hidden || !$("lib-panel").hidden || (!$("onb").hidden && ONB.only);
   const show = over || currentView !== "home";
   try { if (show !== _tgBackShown) { show ? a.BackButton.show() : a.BackButton.hide(); _tgBackShown = show; } } catch (e) {}
   const conf = currentView === "active";
@@ -6904,6 +7004,7 @@ function tgBack() {
 function tgBackPress() {
   if (!$("onb").hidden && ONB.only) onbClose();
   else if (!$("sx-sheet").hidden) sxClose();
+  else if (!$("nq-sheet").hidden) nqClose();
   else if (!$("cat-sheet").hidden) $("cat-sheet").hidden = true;
   else if (!$("ex-detail").hidden) $("ex-detail").hidden = true;
   else if (!$("lib-panel").hidden) closeLib();
