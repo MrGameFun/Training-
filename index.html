@@ -2748,7 +2748,7 @@ function uiDialog(o) {
     sh.onclick = e => { const b = e.target.closest("[data-v]"); if (b) done(val(b.dataset.v === "1")); else if (e.target === sh) done(val(o.no === false)); };
     document.addEventListener("keydown", key, true);
     document.body.appendChild(sh);
-    setTimeout(() => { if (inp) { inp.focus(); inp.select(); } else sh.querySelector('[data-v="1"]').focus({ preventScroll: true }); }, 30);
+    setTimeout(() => { if (inp) { inp.focus(); inp.select(); } else sh.querySelector(o.danger && o.no !== false ? '[data-v="0"]' : '[data-v="1"]').focus({ preventScroll: true }); }, 30);
   });
 }
 // вопрос «да/нет»: ok — подпись кнопки действия, danger — красная кнопка для того, что не вернуть
