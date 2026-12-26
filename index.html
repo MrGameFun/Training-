@@ -4673,7 +4673,8 @@ function nqRender() {
     h += '<div class="nq-next"><div class="nq-last">Это последнее упражнение</div><div class="nq-sub">' + (n > 1 || (n === 1 && left[0] !== curEx) ? "Перед завершением можно доделать то, что осталось ниже." : "Дальше — завершить тренировку кнопкой внизу экрана.") + '</div></div>';
   }
   const row = (i, cls, st) => '<button class="nq-row' + (cls ? " " + cls : "") + '" type="button" data-go="' + i + '"><span class="nq-n">' + (i + 1) + '</span><span class="nq-t"><b>' + homeEsc(nmOf(i)) + '</b><span>' + homeEsc(rxOf(i)) + (nmOf(i) !== w.e[i][0] ? " · вместо " + homeEsc(w.e[i][0]) : "") + '</span></span><span class="nq-st">' + st + '</span></button>';
-  const rest = left.filter(i => i !== ni), done = w.e.map((x, i) => i).filter(i => !left.includes(i) && i !== ni);
+  // the current exercise is the screen behind the sheet, so it is listed only when nothing comes after it
+  const rest = left.filter(i => i !== ni && (ni < 0 || i !== curEx)), done = w.e.map((x, i) => i).filter(i => !left.includes(i) && i !== ni);
   if (rest.length) {
     h += '<div class="sx-sub">' + (ni >= 0 ? "потом" : "не доделано") + '</div><div class="nq-list">' + rest.map(i => { const [d, sn] = nqDoneSets(w, i); return row(i, i === curEx ? "cur" : d ? "part" : "", i === curEx ? "сейчас" + (d ? " · " + d + " из " + sn : "") : d ? d + " из " + sn : "не начато"); }).join("") + '</div>';
   }
