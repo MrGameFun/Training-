@@ -1100,6 +1100,7 @@ body.resting #view-active{padding-bottom:96px}
 .sg-n b{display:block;font-size:15px;font-weight:600}
 .sg-n span{font-size:13px;color:var(--mute)}
 .sg-row svg{width:70px;height:28px;flex:none}
+.sg-row .sg-n svg.ico-tr{width:14px;height:14px;flex:none}
 .sg-row i{width:72px;flex:none;text-align:right;font-style:normal;font-size:14px;font-weight:700;color:var(--mute)}
 .sg-row i.up{color:var(--acc-fg)}
 .sg-row i.down{color:#F59E0B}
@@ -1874,8 +1875,8 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 .rp-ch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
 .rp-ch>b{font-size:20px;color:var(--acc-fg)}
 .rp-ch p,.rp-boss p{flex-basis:100%;margin:8px 0 0;font-size:13px;color:var(--mute)}
-.rp-hp{display:flex;gap:4px}
-.rp-hp>div{min-width:38px}
+.rp-hp{display:flex;gap:3px}
+.rp-hp>div{min-width:30px}
 .rp-hp span{display:block;font-size:10px;color:var(--mute);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-sts{padding:4px 16px}
 .rp-st{display:grid;grid-template-columns:124px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
@@ -1941,7 +1942,7 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
 .rf-chip b{font-variant-numeric:tabular-nums}
 .rf-chip.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .rp-boss2{display:flex;gap:14px;align-items:flex-start}
-.rb-fig{position:relative;width:92px;flex:none}
+.rb-fig{position:relative;width:84px;flex:none}
 .rb-sil{width:100%;height:auto;fill:var(--ink);overflow:visible}
 .rb-sil .eye{fill:#DC2626}
 .rb-sil .acc{fill:#DC2626;opacity:.8}
@@ -1951,11 +1952,11 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
 .rb-sil .pc{transform-box:fill-box;transform-origin:center}
 .rp-boss2:not(.won) .rb-sil .eye{animation:rbGlow 2.6s ease-in-out infinite}
 @keyframes rbGlow{50%{opacity:.55}}
-.rp-boss2.won .rb-sil .pc{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:.4}
+.rp-boss2.won .rb-sil .pc{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:var(--po,.4)}
 .rp-boss2.won .rb-sil .pc .eye,.rp-boss2.won .rb-sil .pc .acc{fill:var(--mute)}
 .rp-boss2.won.fall .rb-sil .pc{animation:rbFall 1.1s cubic-bezier(.5,0,.75,.2) both}
 .rp-boss2.won.fall .rb-sil .pc:nth-child(2){animation-delay:.12s}.rp-boss2.won.fall .rb-sil .pc:nth-child(3){animation-delay:.2s}.rp-boss2.won.fall .rb-sil .pc:nth-child(4){animation-delay:.28s}.rp-boss2.won.fall .rb-sil .pc:nth-child(5){animation-delay:.36s}.rp-boss2.won.fall .rb-sil .pc:nth-child(6){animation-delay:.44s}
-@keyframes rbFall{0%{transform:none;opacity:1}15%{transform:translate(calc(var(--dx) * -.1),-3px) rotate(calc(var(--r) * -.05));opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:.4}}
+@keyframes rbFall{0%{transform:none;opacity:1}15%{transform:translate(calc(var(--dx) * -.1),-3px) rotate(calc(var(--r) * -.05));opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:var(--po,.4)}}
 .rb-stamp{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%) rotate(-14deg);padding:3px 7px;border:2.5px solid #DC2626;border-radius:4px;color:#DC2626;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in srgb,var(--card,#fff) 70%,transparent);white-space:nowrap;pointer-events:none}
 .rp-boss2.fall .rb-stamp{animation:rbStamp .4s cubic-bezier(.3,1.6,.5,1) 1.3s both}
 @keyframes rbStamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.4)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}
@@ -2019,6 +2020,7 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
 :root[data-style^="board"] .qc-h b{text-transform:uppercase;letter-spacing:.03em;font-weight:600}
 :root[data-style^="board"] .qc-c,:root[data-style^="board"] .qc-pm,:root[data-style^="board"] .qc-st{border-radius:3px}
 .rp-boss2.dk.won .rb-sil{opacity:1}
+.rp-boss2.dk.won .rb-sil{--po:.85}
 .rpg-lvup{position:fixed;inset:0;z-index:350;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.55);animation:luBg .25s ease-out}
 .lu-card{width:100%;max-width:320px;background:var(--card);color:var(--ink);border-radius:18px;padding:24px 20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:luIn .45s cubic-bezier(.2,.9,.3,1.3)}
 .lu-l{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
