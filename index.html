@@ -1876,7 +1876,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 .rp-ch>b{font-size:20px;color:var(--acc-fg)}
 .rp-ch p,.rp-boss p{flex-basis:100%;margin:8px 0 0;font-size:13px;color:var(--mute)}
 .rp-hp{display:flex;gap:3px}
-.rp-hp>div{min-width:30px}
+.rp-hp>div{flex:1 1 0;min-width:0}
 .rp-hp span{display:block;font-size:10px;color:var(--mute);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-sts{padding:4px 16px}
 .rp-st{display:grid;grid-template-columns:124px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
@@ -5372,7 +5372,7 @@ function renderRpgProfile() {
   }
   const rl = Math.floor(R_.rec / RPG.rec) + 1, rc = R_.rec % RPG.rec;
   const bd = rpgBadges(R_), got = bd.filter(b => b[6]).length;
-  const dark = /dark/.test(getComputedStyle(document.documentElement).colorScheme || "");
+  const dark = (() => { const m = (getComputedStyle(document.body).backgroundColor || "").match(/\d+(\.\d+)?/g); return m ? (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 110 : false; })();
   const seen = S.rpgBoss && +S.rpgBoss.wk === +w.wk ? S.rpgBoss.hp : null, hit = seen !== null && hp < seen ? seen - hp : 0;
   const intro = S.rpgIntro ? "" : '<div class="card rp-intro"><div class="hc-title">Как устроена прокачка</div><ol>' +
     '<li><b>Тренируйся.</b> За выход в зал, подходы и рекорды приходит XP, растёт уровень и мышцы персонажа.</li>' +
