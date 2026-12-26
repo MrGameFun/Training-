@@ -933,6 +933,23 @@ body.resting #view-active{padding-bottom:96px}
 .ed-bad{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .ed-bad li{display:flex;gap:8px;font-size:14px;line-height:1.4}
 .ed-bad li::before{content:"✕";flex:none;color:#EF4444;font-weight:800}
+.b3-stage{position:relative;height:340px;margin-top:8px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#353b46 0%,#1f232a 60%,#16191e 100%)}
+.b3-cv{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent}
+.b3-cv:active{cursor:grabbing}
+.b3-load{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.6);font-size:13px}
+.b3-ctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:8px}
+.b3-ctl[hidden]{display:none}
+.b3-ctl button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(10,12,16,.55);color:#fff;font:800 13px/1 inherit;cursor:pointer}
+.b3-ctl button.on{background:var(--acc);border-color:transparent}
+.b3-lab{margin:12px 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.b3-chips{display:flex;flex-wrap:wrap;gap:8px}
+.b3-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:13px}
+.b3-chip i{width:8px;height:8px;border-radius:50%;background:#f29a3e}
+.b3-chip.s i{background:#f6c48e}
+.ed-bad li.b3-tap{cursor:pointer;padding:6px 8px;margin:0 -8px;border-radius:10px;transition:background .2s}
+.ed-bad li.b3-on{background:rgba(239,68,68,.14)}
+.card.b3-tap{cursor:pointer;transition:box-shadow .2s}
+.card.b3-tap.b3-on{box-shadow:inset 0 0 0 1.5px #22c55e}
 .feel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card2,rgba(127,127,127,.08))}
 .feel>span{font-size:13px;font-weight:600;color:var(--mute);margin-right:auto}
 .feel button{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
@@ -6516,6 +6533,53 @@ function startTA(svg) {
   };
   requestAnimationFrame(frame);
 }
+// 3D technique figure (js/body3d.js, loaded on demand). Covers free-weight moves; machines and cables keep the 2D drawing.
+function b3Spec(n) {
+  const k = techKind(n), ok = ["curl", "squat", "deadlift", "hinge", "bench", "bench_db", "closegrip", "press", "pull", "row", "pushup", "lunge"];
+  if (!k || ok.indexOf(k) < 0 || /блок|тренаж|Смит|канат/i.test(n)) return null;
+  const load = /без веса|^Подтягивания|^Отжимания/i.test(n) ? "none" : /гантел|Молотки/i.test(n) ? "db" : "bar";
+  return { kind: k === "lunge" && load === "bar" ? "lunge_bar" : k, load: k === "bench_db" ? "db" : load, grip: /Молотки/i.test(n) ? "z" : "x" };
+}
+// a mistake's words → the body zones to show in red on the figure
+const B3_ZONES = [[/локт/, ["bicep", "tricep", "forearm"]], [/таз|ягодиц/, ["glute"]], [/поясниц|прогиб|кругл|спин[аеуыо]/, ["lowback", "mid"]], [/колен/, ["quad", "calf"]],
+  [/плеч|дельт/, ["delt", "trap"]], [/корпус|раскачк|(^|[^а-яё])рыв[ко]/, ["abs", "lowback"]], [/кист|запяст/, ["forearm"]], [/пятк|стоп|носк/, ["calf"]], [/голов|шея|шею|подбород/, ["trap"]],
+  [/лопат/, ["mid", "trap"]], [/груд/, ["pec"]]];
+function b3Zones(t) {
+  const s = String(t).toLowerCase(), out = [];
+  B3_ZONES.forEach(z => { if (z[0].test(s)) z[1].forEach(id => { if (out.indexOf(id) < 0) out.push(id); }); });
+  return out;
+}
+let b3Mod = null;
+const b3Load = () => b3Mod || (b3Mod = import("./js/body3d.js").catch(e => { b3Mod = null; throw e; }));
+function b3Card(name, tc, rg, onFail) {
+  const sp = b3Spec(name);
+  if (!sp) return null;
+  const card = document.createElement("div");
+  card.className = "card home-card b3-card";
+  const toks = tc[0].split(",").map(x => x.trim()).filter(Boolean);
+  card.innerHTML = '<div class="hc-title">Движение <span class="ph-tip">крути фигуру пальцем</span></div>' +
+    '<div class="b3-stage"><div class="b3-load">Загружаю модель…</div>' +
+    '<div class="b3-ctl" hidden><button type="button" data-a="pause" aria-label="Пауза">❚❚</button><button type="button" data-a="speed" aria-label="Скорость">1×</button><button type="button" data-a="spin" aria-label="Вращать">↻</button></div></div>' +
+    '<div class="b3-lab">Рабочие мышцы</div><div class="b3-chips">' + toks.map((t, i) => '<span class="b3-chip' + (i ? " s" : "") + '"><i></i>' + homeEsc(t.charAt(0).toUpperCase() + t.slice(1)) + '</span>').join("") + '</div>';
+  const stage = card.querySelector(".b3-stage"), ctl = card.querySelector(".b3-ctl");
+  card.b3 = b3Load().then(m => {
+    if (!card.isConnected) return null;
+    const v = m.mount(stage, { kind: sp.kind, load: sp.load, grip: sp.grip, primary: rg.p, secondary: rg.s, reduced: !MOTION_OK() });
+    stage.querySelector(".b3-load").remove();
+    ctl.hidden = false;
+    const bt = a => ctl.querySelector('[data-a="' + a + '"]');
+    const syncP = () => { bt("pause").textContent = v.paused ? "▶" : "❚❚"; bt("pause").setAttribute("aria-label", v.paused ? "Дальше" : "Пауза"); };
+    syncP();
+    bt("pause").onclick = () => { v.setPaused(!v.paused); syncP(); };
+    let sl = false;
+    bt("speed").onclick = () => { sl = !sl; v.setSpeed(sl ? 0.5 : 1); bt("speed").textContent = sl ? "½×" : "1×"; };
+    let sp2 = false;
+    v.bindUI({ spin: bt("spin") });
+    bt("spin").onclick = () => { sp2 = !bt("spin").classList.contains("on"); v.spin(sp2); bt("spin").classList.toggle("on", sp2); };
+    return v;
+  }).catch(() => { if (card.isConnected) onFail(card); return null; });
+  return card;
+}
 function openExDetail(name) {
   const e = LIBMAP[name], tc = TECH[name];
   if (!e || !tc) return;
@@ -6542,6 +6606,14 @@ function openExDetail(name) {
   const rg = exRegions(name), fl = {};
   rg.s.forEach(r => { fl[r] = ["var(--acc-fg)", 0.5]; });
   rg.p.forEach(r => { fl[r] = ["var(--acc-fg)", 1]; });
+  const b3 = b3Card(name, tc, rg, c => {
+    // no WebGL or the file failed: put the 2D drawing and the muscle map in its place
+    const an2 = techAnim(name), frag = document.createDocumentFragment();
+    if (an2) { const ad = document.createElement("div"); ad.className = "card home-card ta-card"; ad.innerHTML = an2; frag.appendChild(ad); startTA(ad.querySelector("svg.ta")); }
+    frag.appendChild(bd);
+    c.replaceWith(frag);
+  });
+  if (b3) box.appendChild(b3);
   const ph = PHOTO[name];
   if (ph) {
     const pc = document.createElement("div");
@@ -6560,10 +6632,10 @@ function openExDetail(name) {
     if (pa) pa.onclick = () => { pa.classList.remove("show0", "show1"); pa.classList.toggle("paused"); };
     box.appendChild(pc);
   }
-  const an = techAnim(name);
+  const an = b3 ? "" : techAnim(name);
   if (an) { const ad = document.createElement("div"); ad.className = "card home-card ta-card"; ad.innerHTML = an; box.appendChild(ad); startTA(ad.querySelector("svg.ta")); }
   bd.innerHTML = bodySVG("fb", fl, 190) + '<div class="body-leg"><span><i></i>основные</span><span><i style="opacity:.5"></i>вспомогательные</span></div>';
-  box.appendChild(bd);
+  if (!b3) box.appendChild(bd);
   // technique as short points: one sentence — one cue; mistakes as a list to check yourself against
   const sents = t => String(t || "").split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z«])/).map(x => x.trim()).filter(Boolean);
   const how = sec("Как делать", ""), ol = document.createElement("ol");
@@ -6575,6 +6647,32 @@ function openExDetail(name) {
   ul.className = "ed-bad";
   (first.length > 1 ? first.map(x => x.charAt(0).toUpperCase() + x.slice(1)) : errs.slice(0, 1)).concat(errs.slice(1)).forEach(x => { const li = document.createElement("li"); li.textContent = x.replace(/\.$/, ""); ul.appendChild(li); });
   bad.appendChild(ul);
+  if (b3) {
+    // tap a mistake: the figure shows that zone in red; tap the technique card: working muscles in green
+    let on = null;
+    const pick = (el, h) => {
+      b3.b3.then(v => {
+        if (!v) return;
+        if (on) on.classList.remove("b3-on");
+        if (on === el) { on = null; v.highlight(null); return; }
+        on = el; el.classList.add("b3-on"); v.highlight(h);
+        const r = b3.getBoundingClientRect();
+        if (r.bottom < 60 || r.top > innerHeight - 120) b3.scrollIntoView({ behavior: MOTION_OK() ? "smooth" : "auto", block: "start" });
+      });
+    };
+    let any = false;
+    ul.querySelectorAll("li").forEach(li => {
+      const z = b3Zones(li.textContent);
+      if (!z.length) return;
+      any = true;
+      li.classList.add("b3-tap"); li.tabIndex = 0; li.setAttribute("role", "button");
+      li.onclick = () => pick(li, { ids: z, tone: "bad" });
+      li.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); li.onclick(); } };
+    });
+    if (any) bad.querySelector(".hc-title").insertAdjacentHTML("beforeend", ' <span class="ph-tip">нажми — покажу на фигуре</span>');
+    how.classList.add("b3-tap");
+    how.onclick = () => pick(how, { ids: rg.p.concat(rg.s), tone: "ok" });
+  }
   const alts = altsFor(name).filter(n => LIBMAP[n] && TECH[n]);
   if (alts.length) {
     const d = sec("Замены", "");
