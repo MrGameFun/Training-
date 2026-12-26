@@ -635,7 +635,8 @@ body.he-open { overflow: hidden; }
 :root[data-style^="board"] .he-set label, :root[data-style^="board"] .he-dn, :root[data-style^="board"] .he-del { border-radius: 3px; }
 .lib-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 18px; }
 .lib-search { width: 100%; padding: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; font-weight: 500; font-size: 15px; font-family: inherit; margin-bottom: 12px; }
-.lib-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+.lib-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; scrollbar-width: none; }
+.lib-chips::-webkit-scrollbar { display: none; }
 .lib-chips .pf-chip { flex: none; }
 .lib-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--card); cursor: pointer; font-size: 15px; }
 .lib-item span { color: var(--acc-fg); font-weight: 600; font-size: 13px; white-space: nowrap; }
@@ -780,6 +781,8 @@ body.he-open { overflow: hidden; }
 .today2 .pv { margin: 10px 0 0; font-size: 13px; }
 .today2 .pv div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
 .today2 .pv span:last-child { color: var(--mute); text-align: right; }
+.pv .pv-more { display: flex; justify-content: space-between; width: 100%; gap: 10px; padding: 7px 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+.pv .pv-more span:last-child { text-decoration: none; }
 .td-start { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--acc); color: var(--on); border: 0; border-radius: 999px; padding: 6px 6px 6px 18px; font-family: inherit; font-weight: 700; font-size: 16px; cursor: pointer; min-height: 52px; }
 .td-start > svg { width: 20px; height: 20px; flex: none; }
 .td-start span { flex: 1; text-align: left; }
@@ -853,7 +856,7 @@ body.resting #view-active{padding-bottom:96px}
 .active-header .ap{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
 .am-wrap{position:relative;flex:none}
 .am-menu{position:absolute;right:0;top:50px;z-index:300;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:210px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
-.am-menu button{text-align:left;padding:12px 12px;border-radius:10px;font-size:15px;font-weight:600}
+.am-menu button{text-align:left;padding:12px 12px;border-radius:10px;font-size:15px;font-weight:600;white-space:nowrap}
 .am-menu button:hover{background:var(--bg)}
 .am-menu .am-cancel{color:var(--oxide,#B23A2C)}
 .am-menu #btn-finish{color:var(--acc-fg)}
@@ -1104,6 +1107,10 @@ body.resting #view-active{padding-bottom:96px}
 .wt-other{margin-top:8px;font-size:13px}
 .wt-goal-d{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 .wt-goal-d summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute)}
+.wt-goal-d summary,.bk-man summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wt-goal-d summary::-webkit-details-marker,.bk-man summary::-webkit-details-marker{display:none}
+.wt-goal-d summary::after,.bk-man summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .2s;flex:none;margin-right:4px}
+.wt-goal-d[open] summary::after,.bk-man[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
 .mf2{display:flex;gap:16px;align-items:center}
 .mf2-body{flex:none}
 .mf2-bars{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -1868,7 +1875,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 .rp-ch>b{font-size:20px;color:var(--acc-fg)}
 .rp-ch p,.rp-boss p{flex-basis:100%;margin:8px 0 0;font-size:13px;color:var(--mute)}
 .rp-hp{display:flex;gap:4px}
-.rp-hp>div{min-width:0}
+.rp-hp>div{min-width:38px}
 .rp-hp span{display:block;font-size:10px;color:var(--mute);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-sts{padding:4px 16px}
 .rp-st{display:grid;grid-template-columns:124px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
@@ -1898,7 +1905,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 :root[data-style^="board"] .rpg-bar.boss i,:root[data-style^="board"] .rp-st.lag .rpg-bar i{background:var(--oxide)}
 :root[data-style^="board"] .dn-xp,:root[data-style^="board"] .rx-g{border-radius:3px}
 :root[data-style^="board"] .home-card:not([hidden])+.today2{margin-top:26px}
-body.gymday #cyc,body.gymday #coach .coach.info{display:none}
+body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #coach .coach.info{display:none}
 .rp-hero{display:flex;align-items:center;gap:16px}
 .rh-ring{position:relative;width:104px;height:104px;flex:none}
 .rh-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -2280,7 +2287,7 @@ body.gymday #cyc,body.gymday #coach .coach.info{display:none}
         <p class="hint" id="sg-note" style="margin:8px 0 0"></p>
       </div>
     </div>
-    <p class="hint" style="margin:8px 4px 0">Нажми на упражнение — откроется график. 🏆 — лучший подход. Прирост — насколько вырос расчётный 1ПМ за выбранный период.</p>
+    <p class="hint" style="margin:8px 4px 0">Нажми на упражнение — откроется график. Кубок — лучший подход. Прирост — насколько вырос расчётный 1ПМ за выбранный период.</p>
     </div>
 
     <div class="pg-p" data-p="telo">
@@ -2359,6 +2366,12 @@ body.gymday #cyc,body.gymday #coach .coach.info{display:none}
   <!-- PROFILE -->
   <div class="view" id="view-profile">
     <div id="pf-main">
+    <div class="header">
+      <div>
+        <h1>Профиль</h1>
+        <div class="sub">Прокачка, график и настройки</div>
+      </div>
+    </div>
     <div class="pf-head card">
       <div class="pf-who"><span class="pf-av" id="pf-av" aria-hidden="true"></span><div class="pf-id"><b id="pf-name">Профиль</b><span id="pf-rank"></span></div></div>
       <div class="pf-bar" id="pf-barw"><i id="pf-bar"></i></div>
@@ -2368,7 +2381,6 @@ body.gymday #cyc,body.gymday #coach .coach.info{display:none}
     <div class="pf-menu card">
       <button class="pf-row" type="button" data-pf="rpg"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><span class="pf-rt">Прокачка</span><span class="pf-rh" id="pfh-rpg"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="sched"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="pf-rt">Мой график</span><span class="pf-rh" id="pfh-sched"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button class="pf-row" type="button" data-pf="team"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.2c3.2 0 5.5 2 5.5 5.3"/></svg></span><span class="pf-rt">Команда</span><span class="pf-rh" id="pfh-team"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="rm"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h7"/></svg></span><span class="pf-rt">Калькулятор 1ПМ</span><span class="pf-rh" id="pfh-rm"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="bk"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 01-.5-9 6 6 0 0111.5 1.5A3.5 3.5 0 0117.5 18H7z"/></svg></span><span class="pf-rt">Резервная копия</span><span class="pf-rh" id="pfh-bk"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="look"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 010 17" fill="currentColor"/></svg></span><span class="pf-rt">Оформление</span><span class="pf-rh" id="pfh-look"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2415,7 +2427,7 @@ body.gymday #cyc,body.gymday #coach .coach.info{display:none}
     <div class="pf-sub" id="pf-fb" hidden>
       <div class="pf-subh"><button class="pf-bk" type="button" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Идея или проблема</h2></div>
     <div class="card">
-      <p class="hint">Что сломалось, чего не хватает, что бесит — пиши как есть. Сообщение придёт разработчику в Telegram.</p>
+      <p class="hint" id="fb-lead">Что сломалось, чего не хватает, что бесит — пиши как есть. Сообщение придёт разработчику в Telegram.</p>
       <textarea id="fb-text" rows="5" maxlength="2000" placeholder="Например: хочу видеть график жима за полгода" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:15px;margin-top:10px" aria-label="Сообщение"></textarea>
       <button class="btn pri" id="fb-send" type="button" style="width:100%;margin-top:10px">Отправить</button>
       <p class="hint" id="fb-msg" style="margin-top:8px"></p>
@@ -3333,14 +3345,15 @@ function recoveryData(now = Date.now()) {
     if (left > 0) { const win = Math.max(1, (end[r] - st[r]) / 36e5); fills[r] = ["#F59E0B", +(0.95 - 0.5 * Math.min(1, hrs / win)).toFixed(2)]; rem[r] = left; }
     else fills[r] = ["var(--acc-fg)", 0.9];
   });
-  const ready = [], rest = [];
+  const ready = [], rest = [], idle = [];
   Object.keys(GROUP_REGIONS).forEach(g => {
     const left = Math.max(0, ...GROUP_REGIONS[g].map(r => rem[r] || 0));
     const part = left > 0 && GROUP_REGIONS[g].some(r => fills[r] && !rem[r]);
-    if (left > 0) rest.push([g, left, part]); else ready.push(g);
+    // «готовы» — только те, что работали за 2 недели и уже отдохнули (зелёные); остальные серые: давно не работали
+    if (left > 0) rest.push([g, left, part]); else if (GROUP_REGIONS[g].some(r => fills[r])) ready.push(g); else idle.push(g);
   });
   rest.sort((a, b) => b[1] - a[1]);
-  return { fills, ready, rest };
+  return { fills, ready, rest, idle };
 }
 function renderRecovery() {
   const box = $("rec-map");
@@ -3350,7 +3363,8 @@ function renderRecovery() {
   const hrs = recHrs;
   box.innerHTML = '<div class="hc-sub" style="margin-top:0">Жёлтые мышцы ещё восстанавливаются, зелёные готовы к нагрузке.</div>' +
     '<div class="rm"><div class="rm-body">' + bodySVG("fb", d.fills, 140, true) + '</div><div class="rm-info">' +
-    '<div class="rm-line"><b>Готовы</b>' + (d.ready.length ? d.ready.join(", ") : "пока нет, все группы ещё отдыхают") + '</div>' +
+    (d.ready.length || !d.idle.length ? '<div class="rm-line"><b>Готовы</b>' + (d.ready.length ? d.ready.join(", ") : "пока нет, все группы ещё отдыхают") + '</div>' : "") +
+    (d.idle.length ? '<div class="rm-line"><b>Давно не работали</b>' + d.idle.join(", ") + '</div>' : "") +
     (d.rest.length ? '<div class="rm-line"><b>Отдыхают</b>' + d.rest.map(x => x[0] + " " + hrs(x[1]) + (x[2] ? " (часть уже готова)" : "")).join(", ") + '</div>' : "") + '</div></div>' +
     '<div class="rm-leg"><span><i style="background:#F59E0B"></i>отдыхают</span><span><i style="background:var(--acc-fg)"></i>готовы</span><span><i style="background:var(--mute);opacity:.5"></i>давно не работали</span></div>' +
     '<div class="bal-note">Ориентир 48–72 часа на группу, дольше после объёмной тренировки или оценки «Тяжело». Это не медицинская рекомендация.</div>';
@@ -3744,6 +3758,8 @@ function renderHome() {
   // on a gym day the workout comes first (renderRpgHome puts the tasks under it), the rest stays folded
   const gd = !aw && gymToday();
   document.body.classList.toggle("gymday", gd);
+  // после тренировки в тот же день главная тоже не разрастается: цикл и советы-напоминания ждут до завтра (цикл есть в «Моём графике»)
+  document.body.classList.toggle("trained", !aw && !gd && trainedOn(ymd(new Date())));
   if (gd) homeMoreSet(false);
   if (aw) {
     $("away-t").textContent = "✈️ В отъезде до " + ruDate(aw.t);
@@ -3792,10 +3808,10 @@ function renderHome() {
   const gl = $("today-goals");
   gl.hidden = !goals.length;
   gl.innerHTML = goals.length ? '<div class="tg-lab">Цели на сегодня</div>' + goals.join("") : "";
-  $("today-pv").innerHTML = next.e.slice(0, 3).map(x => {
-    const g = G(next.id, x[0], x[1]);
-    return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(rxStr(x[0], x[1]))}${g ? " · " + g.w + " кг" : ""}</span></div>`;
-  }).join("") + (next.e.length > 3 ? `<div><span>и ещё ${next.e.length - 3}</span><span></span></div>` : "");
+  // «и ещё N» раскрывает остальные упражнения прямо здесь
+  const pvRow = x => { const g = G(next.id, x[0], x[1]); return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(rxStr(x[0], x[1]))}${g ? " · " + g.w + " кг" : ""}</span></div>`; };
+  $("today-pv").innerHTML = next.e.slice(0, 3).map(pvRow).join("") + (next.e.length > 3 ? `<button type="button" class="pv-more" id="pv-more"><span>и ещё ${next.e.length - 3}</span><span aria-hidden="true">›</span></button>` : "");
+  if ($("pv-more")) $("pv-more").onclick = e => { e.stopPropagation(); $("pv-more").outerHTML = next.e.slice(3).map(pvRow).join(""); };
 
   const r = resumeInfo();
   $("resume-block").hidden = !r;
@@ -3863,7 +3879,7 @@ function renderHome() {
     lb.innerHTML = '<div class="lw"><div class="lw-main">' +
       `<div class="hc-title">${homeEsc(h.n)}</div><div class="hc-sub">${new Date(h.t).toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })}</div>` +
       `<div class="hc-row" style="margin-top:8px">Подходов<span>${dn} из ${tot}</span></div>` +
-      (vol ? `<div class="hc-row">Тоннаж<span>${Math.round(vol)} кг</span></div>` : "") +
+      (vol ? `<div class="hc-row">Тоннаж<span>${fmtT(vol)}</span></div>` : "") +
       (prs ? `<div class="hc-row">Новых рекордов<span>${ICON.trophy} ${prs}</span></div>` : "") +
       '</div><div class="lw-body">' + bodySVG("fb", progFills(pseudo), 96, true) + "</div></div>";
   }
@@ -4867,11 +4883,13 @@ function renderDone() {
   $("dn-recs").innerHTML = recs.map(x => '<div class="dn-rec"><div><b>' + homeEsc(x.n) + '</b><span>' + fmtKg(x.w) + ' кг × ' + x.r + '</span></div><i>' + x.d + '</i></div>').join("");
   $("dn-msg").textContent = "";
   const nx = getNextWorkout();
-  $("dn-next").innerHTML = '<div class="hc-sub">Следующая</div><div class="hc-title">' + homeEsc(nextTrainLabel().replace("Ближайшая · ", "")) + ' · ' + homeEsc(nx.n) + '</div>';
+  const nl = nextTrainLabel().replace("Ближайшая · ", "");
+  $("dn-next").innerHTML = '<div class="hc-sub">Следующая</div><div class="hc-title">' + (nl === "Следующая тренировка" ? "" : homeEsc(nl) + ' · ') + homeEsc(nx.n) + '</div>';
   const cy = $("dn-cyc"), html = cycleHTML();
   cy.hidden = !html; cy.innerHTML = html;
   const ago = S.lastExport ? Math.floor((Date.now() - S.lastExport) / 864e5) : null;
-  const showBk = !(FR.bk && FR.bk.t) && (ago === null || ago >= 14);
+  // напоминание о копии — не с первых тренировок, а когда историю уже жалко потерять
+  const showBk = !(FR.bk && FR.bk.t) && S.h.length >= 5 && (ago === null || ago >= 14);
   $("dn-bk").hidden = !showBk;
   if (showBk) $("dn-bk-t").textContent = ago === null ? "Копия истории ещё не делалась" : "Копия истории не делалась " + ago + " дн.";
   cardPrepare(entry, recs);
@@ -5163,7 +5181,7 @@ function renderRpgDone(entry) {
   const gained = x.xp + (x.kill ? RPG.boss : 0), L1 = R_.lvl, L0 = lvlOf(R_.total - gained);
   const up = L1.l > L0.l;
   if (up) { S.rpgLv = L1.l; save(); }
-  const rows = [["Выход в зал", x.base], ["Рабочие подходы · " + Math.round(x.setXp / RPG.set) + " × " + RPG.set, x.setXp]];
+  const rows = [["Выход в зал", x.base], ["Рабочие подходы · " + Math.round(x.setXp / RPG.set) + " × " + RPG.set + " XP", x.setXp]];
   if (x.prs) rows.push([plural(x.prs, "Рекорд", "Рекорда", "Рекордов") + " · " + x.prs + " × " + RPG.pr, x.pr]);
   if (x.mult > 1) rows.push(["Серия циклов · ×" + String(Math.round(x.mult * 10) / 10).replace(".", ","), x.xp - x.base - x.setXp - x.pr]);
   if (x.kill) rows.push(["Босс недели побеждён", RPG.boss]);
@@ -5319,7 +5337,7 @@ function renderRpgProfile() {
     '<div class="sec-head"><h2 class="sec-title">Босс недели</h2><span class="sec-right">пн–вс</span></div>' +
     '<div class="card rp-boss2' + (w.kill ? " won" : "") + (dark ? " dk" : "") + '"><div class="rb-fig">' + BOSS_SVG + (hit ? '<b class="rb-pop">−' + Math.round(hit) + '</b>' : "") + '</div><div class="rb-info"><div class="hc-title">' + bossName(w.wk) + '</div>' +
     '<b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : Math.ceil(hp) + " / " + max + " HP") + '</b>' +
-    '<div class="rp-hp">' + MG.filter(([g]) => bossTo(w)[g] > 0).map(([g]) => { const lo = bossTo(w)[g], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g.slice(0, 3).toLowerCase() + '</span></div>'; }).join("") + '</div>' +
+    '<div class="rp-hp">' + MG.filter(([g]) => bossTo(w)[g] > 0).map(([g]) => { const lo = bossTo(w)[g], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g.toLowerCase() + '</span></div>'; }).join("") + '</div>' +
     '<p>' + (w.kill ? "Награда +" + RPG.boss + " XP получена. Новый босс в понедельник." : (() => { const { go, wait } = bossLeft(w); return (go.length ? "Добить: " + go.map(x => x[0].toLowerCase() + " " + x[1]).join(", ") + ". " : "") + (wait.length ? "Ждут восстановления: " + restTxt(wait) + ". " : ""); })() + "Рекорд в базе снимает ещё " + RPG.crit + " HP.") + '</p></div></div>' +
     '<div class="sec-head"><h2 class="sec-title">Неделя заданий</h2><span class="sec-right">' + R_.qWeek + ' из ' + RPG.weekNeed + ' до +' + RPG.week + ' XP</span></div>' +
     '<div class="card rp-wk"><div class="rw-row">' + wkHtml + '</div><div class="rw-rec"><span>Восстановление · ур. ' + rl + '</span>' + xpBar(rc, RPG.rec) + '<em>' + rc + ' / ' + RPG.rec + '</em></div></div>' +
@@ -5470,7 +5488,7 @@ function renderStrengthList(pFrom) {
     b.className = "sg-row" + (nm === sgSel ? " on" : "");
     const bb = best[nm];
     b.setAttribute("aria-expanded", nm === sgSel);
-    b.innerHTML = '<div class="sg-n"><b>' + homeEsc(nm) + '</b><span>1ПМ ≈ ' + fmtKg(Math.round(last.e * 2) / 2) + ' кг' + (bb ? ' · <span class="tr">🏆 ' + fmtKg(bb.w) + '×' + bb.r + '</span>' : '') + '</span></div>' + spark + '<i class="' + cls + '">' + txt + '</i>';
+    b.innerHTML = '<div class="sg-n"><b>' + homeEsc(nm) + '</b><span>1ПМ ≈ ' + fmtKg(Math.round(last.e * 2) / 2) + ' кг' + (bb ? ' · <span class="tr">' + ICON.trophy + ' ' + fmtKg(bb.w) + '×' + bb.r + '</span>' : '') + '</span></div>' + spark + '<i class="' + cls + '">' + txt + '</i>';
     b.onclick = () => { sgSel = sgSel === nm ? null : nm; renderStrengthList(pFrom); if (sgSel) { renderStrength(); const d = $("sg-detail"); setTimeout(() => { if (d && d.scrollIntoView) d.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 30); } };
     box.appendChild(b);
     if (nm === sgSel) box.appendChild(det);
@@ -6604,6 +6622,8 @@ function renderProgress() {
   $("pg-empty").hidden = !pgEmpty; $("pg-tabs").hidden = pgEmpty; per.hidden = pgEmpty;
   if (pgEmpty) document.querySelectorAll("#view-progress .pg-p").forEach(p => p.hidden = p.dataset.p !== "telo");
   const mm = S.pgMus === "load" ? "load" : "rec";
+  // «Готовность» — про сейчас, период на неё не влияет: прячем переключатель, чтобы не путал
+  per.style.visibility = !pgEmpty && tab === "mysh" && mm === "rec" ? "hidden" : "";
   document.querySelectorAll("#pg-mseg button").forEach(b => { b.className = b.dataset.m === mm ? "on" : ""; b.onclick = () => { S.pgMus = b.dataset.m; save(); renderProgress(); }; });
   $("mf-card").hidden = mm !== "load";
   $("pg-sum").innerHTML = '<span><b>' + inP.length + '</b> ' + plural(inP.length, "тренировка", "тренировки", "тренировок") + '</span><span><b>' + (vol ? fmtT(vol) : "0") + '</b> тоннаж</span><span><b>' + prP + '</b> ' + plural(prP, "рекорд", "рекорда", "рекордов") + '</span>';
@@ -6710,8 +6730,11 @@ $("btn-theme").onclick = () => $("theme-toggle").click();
 $("calcMax").onclick = () => {
   const weight = parseFloat(String($("maxWeight").value).replace(",", ".")), reps = Number($("maxReps").value), out = $("maxResult");
   if (!weight || !reps) { out.textContent = "Введи вес и повторения"; return; }
-  const one = weight * (1 + reps / 30);
-  out.innerHTML = `<strong>≈ ${one.toFixed(1)} кг</strong><br><span class="hint">Ориентир для 5×5: ${(Math.round(one * .75 / 2.5) * 2.5).toFixed(1)} кг (75%)</span>`;
+  if (reps > 20) { out.textContent = "На " + reps + " повторов формула не работает: возьми вес, с которым выходит до 12 повторов."; return; }
+  const one = reps === 1 ? weight : weight * (1 + reps / 30);
+  // формула Эпли надёжна примерно до 10–12 повторов: дальше честно говорим, что это грубая оценка
+  out.innerHTML = `<strong>≈ ${fmtKg(one)} кг</strong><br><span class="hint">Ориентир для 5×5: ${fmtKg(Math.round(one * .75 / 2.5) * 2.5)} кг (75%)</span>` +
+    (reps > 12 ? `<br><span class="hint">После 12 повторов оценка грубая: точнее будет с весом, где выходит 3–10 повторов.</span>` : "");
 };
 
 // Month calendar: what was done, what is planned, work days and trips at a glance
@@ -6814,6 +6837,7 @@ function pfOpen(k) {
   if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; } else window.scrollTo(0, 0);
   if (!k) pfHints();
   if (k === "rpg") renderRpgProfile();
+  if (k === "fb") fbMode();
 }
 document.querySelectorAll(".pf-row").forEach(b => b.onclick = () => {
   const k = b.dataset.pf;
@@ -7253,7 +7277,7 @@ function onbRender() {
       const st2 = (lab, key, v) => '<div class="stp2"><span>' + lab + '</span><div><button type="button" data-k="' + key + '" data-d="-1" aria-label="Меньше">−</button><b>' + v + '</b><button type="button" data-k="' + key + '" data-d="1" aria-label="Больше">+</button></div></div>';
       h += '<div class="onb-card">' + st2("Рабочих дней подряд", "work", d.work) + st2("Выходных подряд", "off", d.off) + '</div>';
       h += '<label class="onb-l">Первый день ближайших выходных<input type="date" id="onb-start" value="' + d.start + '"></label>';
-      h += '<p class="onb-p">В какие выходные идёшь в зал?</p><div class="chips7">' + Array.from({ length: d.off }, (_, i) => '<button type="button" data-og="' + i + '" class="' + (d.sgym.includes(i) ? "on" : "") + '" aria-pressed="' + d.sgym.includes(i) + '">' + (i + 1) + '-й</button>').join("") + '</div>';
+      h += '<p class="onb-p">В какие дни выходных идёшь в зал?</p><div class="chips7">' + Array.from({ length: d.off }, (_, i) => '<button type="button" data-og="' + i + '" class="' + (d.sgym.includes(i) ? "on" : "") + '" aria-pressed="' + d.sgym.includes(i) + '">' + (i + 1) + '-й</button>').join("") + '</div>';
     }
     const sc = draftSched(d), ok = sc.gym.length > 0, old = S.sched, oldF = S.firstOff;
     let prev = "";
@@ -7557,6 +7581,15 @@ function fbInit() {
   };
 }
 fbInit();
+// на сайте отправить нельзя: говорим об этом сразу, а не после набранного текста
+function fbMode() {
+  const inTg = !!(TG && TG.app && TG.app.initData), ta = $("fb-text"), btn = $("fb-send"), m = $("fb-msg"), lead = $("fb-lead");
+  if (!ta || !btn) return;
+  ta.hidden = !inTg;
+  if (lead) lead.textContent = inTg ? "Что сломалось, чего не хватает, что бесит — пиши как есть. Сообщение придёт разработчику в Telegram." : "Отзыв отправляется из Hashmark внутри Telegram: там понятно, от кого он, и можно ответить. Открой приложение в боте и напиши здесь же, в профиле.";
+  btn.textContent = inTg ? "Отправить" : "Открыть в Telegram";
+  if (!inTg) { btn.onclick = () => { location.href = BOT_LINK; }; m.textContent = ""; } else if (!btn.dataset.tg) { btn.dataset.tg = "1"; fbInit(); }
+}
 // one-tap feedback after a workout: at most once in 10 days, only where it can be sent
 const FB_QUICK = ["Всё удобно", "Неудобно вводить вес и повторы", "Не нашёл нужное упражнение", "Что-то тормозит или глючит"];
 function fbQuick() {
