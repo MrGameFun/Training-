@@ -946,6 +946,8 @@ body.resting #view-active{padding-bottom:96px}
 .b3-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:13px}
 .b3-chip i{width:8px;height:8px;border-radius:50%;background:#f29a3e}
 .b3-chip.s i{background:#f6c48e}
+.b3-credit{margin-top:10px}
+.b3-credit a{color:inherit}
 .ed-bad li.b3-tap{cursor:pointer;padding:6px 8px;margin:0 -8px;border-radius:10px;transition:background .2s}
 .ed-bad li.b3-on{background:rgba(239,68,68,.14)}
 .card.b3-tap{cursor:pointer;transition:box-shadow .2s}
@@ -6575,6 +6577,7 @@ function b3Card(name, tc, rg, onFail) {
     bt("speed").onclick = () => { sl = !sl; v.setSpeed(sl ? 0.5 : 1); bt("speed").textContent = sl ? "½×" : "1×"; };
     let sp2 = false;
     v.bindUI({ spin: bt("spin") });
+    if (v.model3d) v.model3d.then(ok => { if (ok && card.isConnected && !card.querySelector(".b3-credit")) { const c = document.createElement("div"); c.className = "ph-src b3-credit"; c.innerHTML = homeEsc(m.MODEL_CREDIT.replace(/, лицензия CC BY 4\.0$/, "")) + ', <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" target="_blank" rel="noopener">CC BY 4.0</a>'; card.querySelector(".b3-chips").after(c); } });
     bt("spin").onclick = () => { sp2 = !bt("spin").classList.contains("on"); v.spin(sp2); bt("spin").classList.toggle("on", sp2); };
     return v;
   }).catch(() => { if (card.isConnected) onFail(card); return null; });

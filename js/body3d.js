@@ -71,16 +71,6 @@ POSES.closegrip = {
 const BACK = { hand: { p: [0.33, 0.47, -0.09], s: "t" }, pole: { d: [0.4, -1, -0.5], s: "t" } };
 POSES.lunge_bar = { cam: POSES.lunge.cam, bar: "back", a: P(Object.assign({}, POSES.lunge.a, BACK)), b: P(Object.assign({}, POSES.lunge.b, BACK)) };
 export const KINDS = Object.keys(POSES);
-export const BONES = ["root", "spine", "neck", "head", "shL", "elL", "handL", "hipL", "knL", "anL", "shR", "elR", "handR", "hipR", "knR", "anR"];
-export const MUSCLE_IDS = ["glute", "abs", "pec", "oblique", "lat", "trap", "mid", "lowback", "delt", "rdelt", "bicep", "tricep", "forearm", "quad", "adduct", "ham", "calf"];
-// the pose the body mesh (body.bin) is built and bound in: arms out, legs a little apart
-export function bindPose(J) {
-  Object.keys(J).forEach(k => { J[k].rotation.set(0, 0, 0); });
-  J.root.position.set(0, 0.99, 0);
-  J.shL.rotation.z = 35 * D2R; J.shR.rotation.z = -35 * D2R;
-  J.hipL.rotation.z = 6 * D2R; J.hipR.rotation.z = -6 * D2R;
-  J.elL.rotation.x = J.elR.rotation.x = -4 * D2R;
-}
 
 // ---------- figure ----------
 // fibre texture: fine lengthwise lines used as a bump map, so muscles read as muscles
@@ -283,76 +273,168 @@ function ik(a, b, l1, l2, target, pole) {
 }
 
 
-// ---------- the smooth body mesh (js/body.bin, made by tools/build-body.mjs) ----------
-let BODY = null;
-function loadBody() {
-  if (BODY) return BODY;
-  BODY = (async () => {
-    if (typeof DecompressionStream !== "function") throw new Error("no gzip");
-    const r = await fetch(new URL("./body.bin", import.meta.url));
-    if (!r.ok) throw new Error("body " + r.status);
-    const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-    const h = new Uint32Array(buf, 0, 4), NV = h[1], NI = h[2], big = h[3];
-    const box = new Float32Array(buf.slice(16, 40));
-    let o = 40;
-    const take = (Ctor, n, size) => { const a = new Ctor(buf.slice(o, o + n * size)); o += n * size; return a; };
-    const pq = take(Uint16Array, NV * 3, 2), nr = take(Int8Array, NV * 3, 1), sk = take(Uint8Array, NV * 2, 1), sw = take(Uint8Array, NV, 1), reg = take(Uint8Array, NV, 1);
-    const ind = big ? take(Uint32Array, NI, 4) : take(Uint16Array, NI, 2);
-    const pos = new Float32Array(NV * 3), si = new Uint16Array(NV * 4), ws = new Float32Array(NV * 4);
-    for (let v = 0; v < NV; v++) {
-      for (let a = 0; a < 3; a++) pos[v * 3 + a] = box[a] + pq[v * 3 + a] / 65535 * box[3 + a];
-      si[v * 4] = sk[v * 2]; si[v * 4 + 1] = sk[v * 2 + 1];
-      ws[v * 4] = sw[v] / 255; ws[v * 4 + 1] = 1 - sw[v] / 255;
-    }
-    return { NV, pos, nr, si, ws, reg, ind };
-  })();
-  BODY.catch(() => { BODY = null; });
-  return BODY;
+// ---------- the anatomical model: human-muscle-rig (CC BY 4.0), driven by the poses above ----------
+// js/hmr/human-muscle-rig.meshopt.glb is release 1.1.1 unchanged; js/hmr/rig.json is the part of its metadata we use.
+export const MODEL_CREDIT = "3D-модель: human-muscle-rig, © 2026 Robin Neubauer, по данным BodyParts3D © DBCLS, лицензия CC BY 4.0";
+const REGION_GROUPS = { pec: ["chest"], bicep: ["biceps"], tricep: ["triceps"], forearm: ["forearm_flexors", "forearm_extensors"], abs: ["abs"], oblique: ["obliques"],
+  trap: ["traps"], lat: ["lats"], mid: ["upper_back"], lowback: ["lower_back"], glute: ["glutes"], quad: ["quads"], ham: ["hamstrings"], adduct: ["adductors"], calf: ["calves"] };
+const REGION_IDS = { delt: ["deltoid_anterior_r", "deltoid_anterior_l", "deltoid_lateral_r", "deltoid_lateral_l"], rdelt: ["deltoid_posterior_r", "deltoid_posterior_l"] };
+let HMR_BUF = null;
+function loadHmr() {
+  if (!HMR_BUF) {
+    HMR_BUF = Promise.all([
+      fetch(new URL("./hmr/human-muscle-rig.meshopt.glb", import.meta.url)).then(r => { if (!r.ok) throw new Error("glb " + r.status); return r.arrayBuffer(); }),
+      fetch(new URL("./hmr/rig.json", import.meta.url)).then(r => { if (!r.ok) throw new Error("rig " + r.status); return r.json(); })
+    ]);
+    HMR_BUF.catch(() => { HMR_BUF = null; });
+  }
+  return HMR_BUF.then(([buf, meta]) => new Promise((res, rej) => {
+    const ld = new T.GLTFLoader(); ld.setMeshoptDecoder(T.MeshoptDecoder);
+    ld.parse(buf, "", g => res({ g, meta }), rej);
+  }));
 }
-function makeSkin(R, data) {
-  const { J, model } = R;
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.BufferAttribute(data.pos, 3));
-  g.setAttribute("normal", new T.BufferAttribute(data.nr, 3, true));
-  g.setAttribute("skinIndex", new T.BufferAttribute(data.si, 4));
-  g.setAttribute("skinWeight", new T.BufferAttribute(data.ws, 4));
-  const col = new Float32Array(data.NV * 3), glow = new Float32Array(data.NV);
-  g.setAttribute("color", new T.BufferAttribute(col, 3));
-  g.setAttribute("glow", new T.BufferAttribute(glow, 1));
-  g.setIndex(new T.BufferAttribute(data.ind, 1));
-  const pulse = { value: 0 };
-  const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.58, metalness: 0.02 });
-  mat.onBeforeCompile = sh => {
-    sh.uniforms.uPulse = pulse;
-    sh.vertexShader = "attribute float glow;\nvarying float vGlow;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow = glow;");
-    sh.fragmentShader = "uniform float uPulse;\nvarying float vGlow;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vGlow * uPulse;");
-  };
-  // bind in the pose the mesh was built in, then hand the joints back to the animation
-  const keep = {};
-  Object.keys(J).forEach(k => { keep[k] = [J[k].position.clone(), J[k].quaternion.clone()]; });
-  bindPose(J);
-  const bones = BONES.map(k => { const b = new T.Bone(); J[k].add(b); return b; });
-  model.updateMatrixWorld(true);
-  const mesh = new T.SkinnedMesh(g, mat);
-  mesh.frustumCulled = false;
-  model.add(mesh);
-  model.updateMatrixWorld(true);
-  mesh.bind(new T.Skeleton(bones));
-  Object.keys(J).forEach(k => { J[k].position.copy(keep[k][0]); J[k].quaternion.copy(keep[k][1]); });
-  J.root.traverse(o => { if (o.isMesh && o.userData.prim) o.visible = false; });
-  const base = new T.Color(C_BASE), c = new T.Color();
-  const sk = {
-    mesh, pulse,
-    tint(map) {
-      for (let v = 0; v < data.NV; v++) {
-        const id = data.reg[v] ? MUSCLE_IDS[data.reg[v] - 1] : null, t = id && map[id];
-        if (t) { c.setHex(t[0]); glow[v] = t[1]; } else { c.copy(base); glow[v] = 0; }
-        col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;
-      }
-      g.attributes.color.needsUpdate = true; g.attributes.glow.needsUpdate = true;
+const v3 = a => new T.Vector3(a[0], a[1], a[2]);
+const quat = a => new T.Quaternion(a[0], a[1], a[2], a[3]);
+// rotation that takes the frame (b0 bone, h0 hinge) onto (b1, h1)
+function frameQ(b0, h0, b1, h1) {
+  const fr = (b, h) => { const hb = h.clone().sub(b.clone().multiplyScalar(h.dot(b))).normalize(); return new T.Matrix4().makeBasis(b, hb, hb.clone().cross(b)); };
+  const A = fr(b0.clone().normalize(), h0), B = fr(b1.clone().normalize(), h1);
+  return new T.Quaternion().setFromRotationMatrix(B.multiply(A.transpose()));
+}
+function makeHmr(R, g, meta, opts) {
+  const { J, model } = R, M = meta.joints;
+  const Sc = 0.94 / (M.thigh_l.position[1] - M.foot_l.position[1] + 0.064);
+  const holder = new T.Group(); holder.scale.setScalar(Sc); model.add(holder); holder.add(g.scene);
+  const B = {};
+  g.scene.traverse(o => { if (o.isBone) B[o.name] = o; });
+  if (!B.pelvis || !B.upper_arm_l || !B.thigh_l) throw new Error("bones");
+  // palette: one cell per structure, rows are shades
+  const P = meta.palette, data = new Uint8Array(P.width * P.height * 4), tex = new T.DataTexture(data, P.width, P.height, T.RGBAFormat);
+  tex.colorSpace = T.SRGBColorSpace; tex.flipY = false; tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false;
+  const base = new Array(P.cells);
+  for (let c = 0; c < P.cells; c++) { const l = meta.layers.find(l => (c >= l.cells[0] && c <= l.cells[1]) || (l.moreCells || []).some(r => c >= r[0] && c <= r[1])); base[c] = l ? l.defaultColor : [150, 152, 158]; }
+  const sById = {};
+  meta.structures.forEach(st => { sById[st[0]] = st; if (st[3]) base[st[1]] = st[3]; });
+  const paint = (cell, col) => {
+    for (let row = 0; row < P.rows; row++) {
+      const f = P.shadeMin + (1 - P.shadeMin) * row / (P.rows - 1);
+      for (let p = 0; p < P.cellPixels; p++) { const i = (row * P.width + cell * P.cellPixels + p) * 4; data[i] = col[0] * f; data[i + 1] = col[1] * f; data[i + 2] = col[2] * f; data[i + 3] = 255; }
     }
   };
-  return sk;
+  for (let c = 0; c < P.cells; c++) paint(c, base[c]);
+  tex.needsUpdate = true;
+  g.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material.map = tex; o.material.color.set(0xffffff); o.material.needsUpdate = true; } });
+  J.root.traverse(o => { if (o.isMesh && o.userData.prim) o.visible = false; });
+  const cellsOf = id => {
+    const ids = (REGION_IDS[id] || []).concat(...(REGION_GROUPS[id] || []).map(gid => meta.groups[gid] || []));
+    const out = [];
+    ids.forEach(sid => { const st = sById[sid]; if (!st) return; out.push(st[1]); (st[4] || []).forEach(f => { if (sById[f]) out.push(sById[f][1]); }); });
+    return out;
+  };
+  let lit = []; // [cell, rgb, glow]
+  const hex = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+  // rest frames (rest rotations are the identity, so joint frames are the model's axes)
+  const rp = n => v3(M[n].position);
+  const gripOff = rp("middle_02_l").sub(rp("hand_l")).multiplyScalar(0.6), gripOffR = gripOff.clone(); gripOffR.x = -gripOffR.x;
+  const grip = {};
+  ["l", "r"].forEach(sd => { const o = new T.Group(); o.position.copy(sd === "l" ? gripOff : gripOffR); B["hand_" + sd].add(o); grip[sd] = o; });
+  const restGrip = sd => rp("hand_" + sd).add(sd === "l" ? gripOff : gripOffR);
+  const limbs = {};
+  ["l", "r"].forEach(sd => {
+    limbs["arm_" + sd] = { a: B["upper_arm_" + sd], b: B["forearm_" + sd], b0: rp("forearm_" + sd).sub(rp("upper_arm_" + sd)), f0: restGrip(sd).sub(rp("forearm_" + sd)), h0: v3(M["forearm_" + sd].dof.flexion) };
+    limbs["leg_" + sd] = { a: B["thigh_" + sd], b: B["shin_" + sd], b0: rp("shin_" + sd).sub(rp("thigh_" + sd)), f0: rp("foot_" + sd).sub(rp("shin_" + sd)), h0: v3(M["shin_" + sd].dof.flexion) };
+  });
+  Object.values(limbs).forEach(L2 => { L2.l1 = L2.b0.length() * Sc; L2.l2 = L2.f0.length() * Sc; });
+  const ease = Object.entries(M).filter(([, x]) => x.ease).map(([n, x]) => [B[n], B[x.ease.of], x.ease.share]).filter(e => e[0] && e[1]);
+  // grips and fingers from the release's own poses
+  const pose = meta.poses, kind = opts.kind;
+  const gripName = /pushup/.test(kind) ? "flat" : opts.grip === "z" ? "neutral" : kind === "curl" ? "sup" : "pron";
+  const handPose = {};
+  const fingersFrom = gripName === "flat" ? pose.plank : pose.chin_up_hang;
+  Object.entries(fingersFrom.rotations).forEach(([n, q]) => { if (/^(index|middle|ring|little|thumb)_/.test(n)) handPose[n] = quat(q); });
+  const radFrom = gripName === "neutral" ? pose.stand : gripName === "sup" ? null : pose.plank;
+  ["l", "r"].forEach(sd => { handPose["radius_" + sd] = radFrom ? quat(radFrom.rotations["radius_" + sd]) : new T.Quaternion(); });
+  // props that sat in the mannequin's hands move to the model's grip
+  R.dbs.forEach((d, i) => { if (d.parent && d.parent.isObject3D && d.parent !== model) { const sd = i ? "r" : "l"; grip[sd].add(d); d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.setScalar(1 / 1); } });
+  const all = Object.values(B), qI = new T.Quaternion(), tq = new T.Quaternion(), tv = new T.Vector3();
+  const setWorldQ = (bone, qw) => { bone.parent.getWorldQuaternion(tq).invert(); bone.quaternion.copy(tq.multiply(qw)); bone.updateMatrixWorld(true); };
+  const wq = new T.Quaternion();
+  function limbIK(L2, target, pole) {
+    model.getWorldQuaternion(wq);
+    const S = L2.a.getWorldPosition(new T.Vector3()), d = target.clone().sub(S);
+    let D = d.length() || 1e-4; const u = d.clone().divideScalar(D);
+    D = Math.min(L2.l1 + L2.l2 - 0.002, Math.max(Math.abs(L2.l1 - L2.l2) + 0.002, D));
+    const x = (L2.l1 * L2.l1 - L2.l2 * L2.l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L2.l1 * L2.l1 - x * x));
+    const v = pole.clone().sub(u.clone().multiplyScalar(pole.dot(u))); if (v.lengthSq() < 1e-8) v.set(0, 0, 1).applyQuaternion(wq); v.normalize();
+    const E = S.clone().add(u.clone().multiplyScalar(x)).add(v.clone().multiplyScalar(h)), Tg = S.clone().add(u.clone().multiplyScalar(D));
+    const b1 = E.clone().sub(S).normalize(), f1 = Tg.clone().sub(E).normalize();
+    const n1 = v.clone().negate(), h1 = b1.clone().cross(n1).normalize();
+    const b0 = L2.b0.clone().applyQuaternion(wq), f0 = L2.f0.clone().applyQuaternion(wq), h0 = L2.h0.clone().applyQuaternion(wq);
+    // rest vectors are in model axes; the bone's rest world rotation is the model's
+    setWorldQ(L2.a, frameQ(b0, h0, b1, h1).multiply(wq));
+    setWorldQ(L2.b, frameQ(f0, h0, f1, h1).multiply(wq));
+  }
+  const myRootRest = new T.Vector3(0, 0.99, 0), hipMid = new T.Vector3(0, (M.thigh_l.position[1] + M.thigh_r.position[1]) / 2, (M.thigh_l.position[2] + M.thigh_r.position[2]) / 2);
+  const pelvisOff = rp("pelvis").sub(hipMid).multiplyScalar(Sc);
+  const ups = new T.Vector3(), wp = new T.Vector3();
+  function retarget(A, Bp, f) {
+    all.forEach(b => b.quaternion.copy(qI));
+    // pelvis: hips where the mannequin's hips are, turned like its root
+    B.pelvis.quaternion.copy(J.root.quaternion);
+    const hipW = J.root.localToWorld(new T.Vector3(0, L.hipY, 0));
+    const offW = pelvisOff.clone().applyQuaternion(J.root.getWorldQuaternion(new T.Quaternion()));
+    holder.updateMatrixWorld(true);
+    B.pelvis.position.copy(B.pelvis.parent.worldToLocal(hipW.add(offW)));
+    const sp = J.spine.rotation.x / 5, hd = J.head.rotation.x / 3;
+    ["spine_01", "spine_02", "spine_03", "spine_04", "spine_05"].forEach(n => B[n] && B[n].quaternion.setFromAxisAngle(new T.Vector3(1, 0, 0), sp));
+    ["neck_01", "neck_02", "head"].forEach(n => B[n] && B[n].quaternion.setFromAxisAngle(new T.Vector3(1, 0, 0), hd));
+    Object.entries(handPose).forEach(([n, q]) => { if (B[n]) B[n].quaternion.copy(q); });
+    // shoulder rhythm: the shoulder blade turns up with the arm past 30°
+    const dr = meta.drivers && meta.drivers.shoulder_rhythm;
+    [["L", "l"], ["R", "r"]].forEach(([k, sd]) => {
+      if (!dr || !B["scapula_" + sd]) return;
+      const sh = J["sh" + k].getWorldPosition(new T.Vector3()), el = J["el" + k].getWorldPosition(new T.Vector3());
+      J.spine.getWorldQuaternion(tq); ups.set(0, -1, 0).applyQuaternion(tq);
+      const elev = Math.acos(Math.max(-1, Math.min(1, el.sub(sh).normalize().dot(ups)))) / D2R;
+      const ang = Math.min(dr.limit, Math.max(0, (elev - dr.from) * dr.share)) * D2R;
+      B["scapula_" + sd].quaternion.setFromAxisAngle(v3(M["scapula_" + sd].dof.upward).normalize(), ang);
+    });
+    holder.updateMatrixWorld(true);
+    [["L", "l"], ["R", "r"]].forEach(([k, sd]) => {
+      const tgt = J["hand" + k].localToWorld(new T.Vector3(0, -L.grip, 0));
+      const pole = J["el" + k].getWorldPosition(new T.Vector3()).sub(J["sh" + k].getWorldPosition(new T.Vector3()));
+      limbIK(limbs["arm_" + sd], tgt, pole);
+      const ank = J["an" + k].getWorldPosition(new T.Vector3());
+      const kp = J["kn" + k].getWorldPosition(new T.Vector3()).sub(J["hip" + k].getWorldPosition(new T.Vector3()));
+      limbIK(limbs["leg_" + sd], ank, kp);
+      // the foot copies the mannequin's foot (level, or on its toes)
+      J["an" + k].getWorldQuaternion(wq);
+      setWorldQ(B["foot_" + sd], wq);
+    });
+    ease.forEach(([b, of, sh]) => { b.quaternion.copy(qI).slerp(of.quaternion, sh); });
+    holder.updateMatrixWorld(true);
+  }
+  const loadPos = sd => model.worldToLocal(grip[sd].getWorldPosition(new T.Vector3()));
+  return {
+    retarget,
+    placeLoads(bar, dbs, ikDbs) {
+      const hL = loadPos("l"), hR = loadPos("r");
+      if (bar) { bar.position.copy(hL).add(hR).multiplyScalar(0.5); const d = hL.clone().sub(hR).normalize(); bar.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), d.lengthSq() ? d : new T.Vector3(1, 0, 0)); }
+      else if (ikDbs && dbs.length) { dbs[0].position.copy(hL); dbs[1].position.copy(hR); }
+    },
+    tint(map) {
+      for (let c = 0; c < P.cells; c++) paint(c, base[c]);
+      lit = [];
+      Object.keys(map).forEach(id => { cellsOf(id).forEach(c => lit.push([c, hex(map[id][0]), map[id][1]])); });
+      lit.forEach(([c, col]) => paint(c, col));
+      tex.needsUpdate = true;
+    },
+    pulse(p) {
+      if (!lit.length) return;
+      lit.forEach(([c, col, gl]) => { const k = Math.min(1, gl * p * 0.9); paint(c, col.map(x => x + (255 - x) * k * 0.45)); });
+      tex.needsUpdate = true;
+    }
+  };
 }
 
 // ---------- mount ----------
@@ -398,9 +480,9 @@ export function build(opts) {
   }
 
   // muscle colours
-  let skin = null;
+  let hmr = null;
   const setTint = (map) => {
-    if (skin) skin.tint(map);
+    if (hmr) hmr.tint(map);
     Object.keys(muscles).forEach(id => {
       const c = map[id];
       muscles[id].forEach(m => { m.material.color.setHex(c ? c[0] : C_BASE); m.userData.glow = c ? c[1] : 0; m.material.emissive.setHex(c ? c[0] : 0); m.material.emissiveIntensity = 0; });
@@ -474,13 +556,14 @@ export function build(opts) {
     } else if (dbs.length && A.hand) {
       dbs[0].position.copy(hL); dbs[1].position.copy(hR);
     }
+    if (hmr) { hmr.retarget(A, Bp, f); hmr.placeLoads(bar, dbs, !!A.hand); }
     // soft shadow under the body
     const c = J.root.getWorldPosition(V()); model.worldToLocal(c);
     shadow.position.set(c.x, 0.002, c.z + (A.root[2] ? 0 : 0.03));
     shadow.scale.set(A.root[2] ? 0.38 : 0.32, A.root[2] ? 0.7 : 0.3, 1);
   }
 
-  return { pose, scene, turn, model, J, muscles, mats, apply, setTint, work, shadow, attachSkin(sk) { skin = sk; } };
+  return { pose, scene, turn, model, J, muscles, mats, apply, setTint, work, shadow, dbs, attach(h) { hmr = h; } };
 }
 
 export function mount(box, opts) {
@@ -497,11 +580,12 @@ export function mount(box, opts) {
 
   const R = build(opts), { pose, scene, turn, muscles, apply, setTint, work } = R;
   let tint = work;
-  let skin = null;
-  if (opts.skin !== false) loadBody().then(d => {
-    if (!box.isConnected) return;
-    skin = makeSkin(R, d); R.attachSkin(skin); setTint(tint);
-  }).catch(() => {});
+  let hm = null, lastF = 0;
+  const model3d = opts.anatomy === false ? Promise.resolve(false) : loadHmr().then(({ g, meta }) => {
+    if (!box.isConnected) return false;
+    hm = makeHmr(R, g, meta, opts); R.attach(hm); setTint(tint); apply(lastF);
+    return true;
+  }).catch(() => false);
   scene.add(new T.HemisphereLight(0xffffff, 0x3a4458, 0.85));
   const key = new T.DirectionalLight(0xffffff, 2.3); key.position.set(2, 3.2, 2); scene.add(key);
   const fill = new T.DirectionalLight(0xdfe8ff, 0.55); fill.position.set(-2.5, 0.8, 1.5); scene.add(fill);
@@ -575,10 +659,11 @@ export function mount(box, opts) {
       if (!paused) ph = (ph + dt * speed / CYC) % 1;
       if (autoSpin && !drag) yaw += dt * 0.0005;
       const f = ph < 0.45 ? ease(ph / 0.45) : ph < 0.55 ? 1 : 1 - ease((ph - 0.55) / 0.45);
+      lastF = f;
       apply(f);
       const pulse = flash > 0 ? 0.35 + 0.35 * Math.sin(now / 120) : 0.15 + 0.85 * f;
       Object.keys(muscles).forEach(id => muscles[id].forEach(m => { m.material.emissiveIntensity = (m.userData.glow || 0) * pulse; }));
-      if (skin) skin.pulse.value = pulse;
+      if (hm) hm.pulse(pulse);
       place();
       renderer.render(scene, cam);
     }
@@ -589,6 +674,7 @@ export function mount(box, opts) {
 
   return {
     canvas: cv,
+    model3d,
     get paused() { return paused; },
     setPaused(v) { paused = !!v; },
     setSpeed(v) { speed = v; },
