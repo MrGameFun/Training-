@@ -1548,7 +1548,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 .fr-feed-it i{font-style:normal;color:var(--acc-fg);font-weight:700;background:none;padding:0;border:0;white-space:nowrap}.fr-when{white-space:nowrap}
 .fr-form{display:flex;gap:8px;margin-top:10px}
 .solo .sl-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:6px 0 8px}
-.solo .sl-top b{font-size:22px;font-variant-numeric:tabular-nums}
+.solo .sl-top b{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .solo .sl-top span{font-size:13px;color:var(--mute);text-align:right}
 .solo .sl-pace{margin:8px 0 0;font-size:13px;font-weight:600}
 .solo .sl-pace.ok{color:var(--acc-fg)}
@@ -1848,7 +1848,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 .fz-tk{flex:1;min-width:0;height:46px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font:inherit;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .fz-tk.d{border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
 .fz-tk.c{border:2.5px solid var(--acc);color:var(--ink);background:var(--card)}
-.fz-tk b{display:block;font-size:14px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}.fz-tk small{display:block;font-size:11px;line-height:1.1;opacity:.8}
+.fz-tk b{display:block;font-size:14px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}.fz-tk small{display:block;font-size:11px;line-height:1.1;opacity:.8;overflow:hidden;text-overflow:ellipsis}.fz-tk small.fz-tkg{font-size:9.5px;letter-spacing:.02em}
 .fz-mode{display:block;margin:6px auto 4px;font-size:13px;color:var(--mute)}
 .fz .plank,.fz [class*="plank"]{margin:0 0 10px}
 :root[data-style^="board"] .fz{border-radius:3px;border-width:2.5px;box-shadow:3px 3px 0 var(--ink)}
@@ -2007,7 +2007,7 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 .rp-ch>b{font-size:20px;color:var(--acc-fg)}
 .rp-ch p,.rp-boss p{flex-basis:100%;margin:8px 0 0;font-size:13px;color:var(--mute)}
 .rp-hp{display:flex;gap:3px}
-.rp-hp>div{flex:1 1 0;min-width:0}
+.rp-hp>div{flex:1 1 0;min-width:30px}
 .rp-hp span{display:block;font-size:10px;color:var(--mute);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-sts{padding:4px 16px}
 .rp-st{display:grid;grid-template-columns:124px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
@@ -4788,7 +4788,7 @@ function renderActive() {
       const xj = j >= base, tg = (tagD(t) || xj ? " · дроп" : "") + (tagF(t) ? " · отказ" : "");
       b.className = "fz-tk" + (t.d && j !== F ? " d" : "") + (j === F ? " c" : "") + (xj ? " xd" : "") + (fkey + ":" + j === POP ? " pop" : "");
       if (j === F) b.textContent = "→ " + (xj ? "дроп" : j + 1);
-      else if (t.d && !bwEx && +t.w > 0) b.innerHTML = "<b>" + fmtKg(+t.w) + "</b><small>× " + homeEsc(t.r) + tg + "</small>";
+      else if (t.d && !bwEx && +t.w > 0) b.innerHTML = "<b>" + fmtKg(+t.w) + "</b><small>× " + homeEsc(t.r) + "</small>" + (tg ? "<small class=\"fz-tkg\">" + ((tagD(t) || xj) && tagF(t) ? "дроп, отказ" : tg.slice(3)) + "</small>" : "");
       else b.textContent = t.d ? setStr(nm, t.w, t.r) + tg : xj ? "дроп" : String(j + 1);
       b.setAttribute("aria-label", (xj ? "Дроп-сет" : "Подход " + (j + 1)) + (t.d ? ", записан" : "") + (tagF(t) ? ", до отказа" : ""));
       b.onclick = () => { FOCUS = { key: fkey, j }; renderActive(); };
@@ -5919,7 +5919,7 @@ function renderRpgProfile(tab) {
   const bd = rpgBadges(R_), got = bd.filter(b => b[6]).length;
   const dark = (() => { const m = (getComputedStyle(document.body).backgroundColor || "").match(/\d+(\.\d+)?/g); return m ? (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 110 : false; })();
   const seen = S.rpgBoss && +S.rpgBoss.wk === +w.wk ? S.rpgBoss.hp : null, hit = seen !== null && hp < seen ? seen - hp : 0;
-  const introHtml = S.rpgIntro ? "" : '<div class="card rp-intro"><div class="hc-title">Как устроена прокачка</div><ol>' +
+  const introHtml = S.rpgIntro ? "" : '<div class="card rp-intro"><div class="hc-title">Как растёт уровень</div><ol>' +
     '<li><b>Тренируйся.</b> За выход в зал, подходы и рекорды приходит XP, растёт уровень и мышцы персонажа.</li>' +
     '<li><b>Закрывай задания дня</b> на главной: сон, белок, шаги и другие. Их можно настроить на «Неделе».</li>' +
     '<li><b>Бей босса недели:</b> сделай подходы своего плана на эту неделю до воскресенья. HP босса считается от твоего плана и дней зала по графику.</li>' +
