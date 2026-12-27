@@ -1452,7 +1452,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 .pf-bk{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);margin-left:-8px}
 .pf-bk svg{width:24px;height:24px}
 .pg-tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 14px}
-.pg-mseg{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 12px}
+.pg-mseg{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px}
 .pg-mseg button{font-size:13px;padding-left:2px;padding-right:2px;min-width:0}
 .pg-p[hidden]{display:none}
 .pg-sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:0 4px 12px}
@@ -2050,6 +2050,17 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
 .rd-top em{font-style:normal;font-weight:700;color:var(--acc-fg)}
 .rd-sub{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.4}
 .rd-sub.lag{color:#DC2626}
+.rd-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.rd-head>b{font-size:16px}
+.rd-rk{display:flex;align-items:center;gap:6px;font-size:14px;text-align:right}
+.rd-rk .sr-bd{width:22px;height:25px;font-size:10px}
+.rd-rk.none{font-size:12px;color:var(--mute)}
+.rd-l{display:grid;grid-template-columns:86px 1fr auto;gap:10px;align-items:center;margin-top:8px;font-size:13px}
+.rd-l em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}
+.rd-l .sr-bar,.rd-l .rpg-bar{margin:0}
+.rf-lv{font-size:11px;color:var(--mute);margin-left:2px}
+.rf-chip.on .rf-lv{color:inherit;opacity:.75}
+:root[data-style^="board"] .rd-head>b{text-transform:uppercase;letter-spacing:.03em;font-family:var(--st)}
 .rf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .rf-chip{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 9px;border-radius:999px;border:1.5px solid var(--line);background:none;color:inherit;min-height:32px}
 .rf-chip i{width:10px;height:10px;border-radius:3px;background:var(--acc-fg)}
@@ -2428,7 +2439,7 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
     <div class="pg-p" data-p="telo">
     <div id="rpg-intro"></div>
     <div class="sec-head"><h2 class="sec-title">Персонаж</h2><span class="sec-right">нажми на мышцу</span></div>
-    <div class="seg pg-mseg" id="pg-mseg" role="group" aria-label="Что показать на схеме"><button type="button" data-m="lv">Уровень</button><button type="button" data-m="rank">Ранг</button><button type="button" data-m="rec">Готовность</button><button type="button" data-m="load">Нагрузка</button></div>
+    <div class="seg pg-mseg" id="pg-mseg" role="group" aria-label="Что показать на схеме"><button type="button" data-m="str">Сила</button><button type="button" data-m="rec">Готовность</button><button type="button" data-m="load">Нагрузка</button></div>
     <div class="card rp-fig" id="rpg-fig"></div>
     <div class="card" id="rec-map" hidden></div>
     <div class="card" id="mf-card">
@@ -5727,14 +5738,17 @@ function renderRpgProfile(tab) {
     '<li><b>Бей босса недели:</b> сделай подходы своего плана на эту неделю до воскресенья. HP босса считается от твоего плана и дней зала по графику.</li>' +
     '<li><b>Собирай значки</b> за рекорды, серии циклов и закрытые дни.</li></ol>' +
     '<p>Штрафов нет: пропуск только не даёт бонуса.</p><button type="button" class="rp-ok" id="rp-intro-ok">Понятно</button></div>';
-  const SR_ = strCalc(), mode = ["lv", "rank", "rec", "load"].includes(S.pgFig) ? S.pgFig : "lv", PAINT_ = mode === "rank" ? strPaint(SR_) : null;
+  // «Сила» — один режим вместо «уровня» и «ранга»: фигура в цветах ранга силы, в карточке мышцы ранг и уровень вместе.
+  // Без веса тела ранга нет — тогда фигура по уровню, как раньше.
+  if (S.pgFig === "lv" || S.pgFig === "rank") S.pgFig = "str";
+  const SR_ = strCalc(), mode = ["str", "rec", "load"].includes(S.pgFig) ? S.pgFig : "str", PAINT_ = SR_.all && strBodyNow() ? strPaint(SR_) : null;
   hero.innerHTML = '<div class="card rp-hero"><div class="rh-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + RR + '" class="rh-trk"/><circle cx="50" cy="50" r="' + RR + '" class="rh-val" style="stroke-dasharray:' + CIRC.toFixed(1) + ';stroke-dashoffset:' + (RPG_RING ? CIRC * (1 - frac) : CIRC).toFixed(1) + '" data-off="' + (CIRC * (1 - frac)).toFixed(1) + '"/></svg><div class="rh-in"><span>уровень</span><b>' + L_.l + '</b></div></div>' +
     '<div class="rh-t"><b>' + titleOf(L_.l) + '</b><span class="rh-next">до ' + (L_.l + 1) + '-го ещё ' + (L_.need - L_.cur) + ' XP</span>' +
     '<span class="rh-ch' + (ch ? "" : " off") + '">' + (ch ? ch + " " + plural(ch, "цикл", "цикла", "циклов") + " подряд · +" + chPct + "%" : sched() ? "серия с первого полного цикла" : "задай график для серии") + '</span>' +
     '<span class="rh-xp">' + L_.cur + ' / ' + L_.need + ' XP · всего ' + R_.total + '</span></div>' +
     '<div class="rh-pills">' + (SR_.all && strBodyNow() ? '<button type="button" class="rh-pill" data-go="rank">' + strBadge(SR_.all.s) + 'Сила: ' + strName(SR_.all.s) + '</button>' : "") +
     '<button type="button" class="rh-pill' + (w.kill ? " ok" : " boss") + '" data-go="ned">' + (w.kill ? "Босс побеждён ✓" : "Босс " + Math.ceil(hp) + " / " + max + " HP") + '</button></div></div>';
-  hero.querySelectorAll(".rh-pill").forEach(b => b.onclick = () => b.dataset.go === "ned" ? pgOpen("ned") : pgOpen("telo", "rank"));
+  hero.querySelectorAll(".rh-pill").forEach(b => b.onclick = () => b.dataset.go === "ned" ? pgOpen("ned") : pgOpen("telo", "str"));
   $("rpg-intro").innerHTML = introHtml;
   const io = $("rp-intro-ok"); if (io) io.onclick = () => { S.rpgIntro = 1; save(); $("rpg-intro").innerHTML = ""; };
   // «Тело»: одна схема с четырьмя режимами; уровень и ранг рисует персонаж, готовность и нагрузка — свои карточки
@@ -5742,10 +5756,16 @@ function renderRpgProfile(tab) {
   fbox.hidden = mode === "rec" || mode === "load";
   if (!fbox.hidden) {
     fbox.innerHTML = '<div class="rf-wrap">' + rpgFigure(lv, lag, RPG_SEL, PAINT_) + '</div><div class="rf-det" id="rf-det"></div>' +
-      '<div class="rf-chips">' + MG.map(([g]) => '<button type="button" class="rf-chip' + (g === RPG_SEL ? " on" : "") + (!PAINT_ && lag[g] ? " lag" : "") + '" data-g="' + g + '" aria-pressed="' + (g === RPG_SEL) + '">' + (PAINT_ ? '<i style="background:' + PAINT_[g].c + ';opacity:' + PAINT_[g].op + '"></i>' + g + ' <b>' + PAINT_[g].t + '</b>' : '<i style="opacity:' + rpgOp(lv[g]) + '"></i>' + g + ' <b>' + lv[g] + '</b>') + '</button>').join("") + '</div>';
+      '<div class="rf-chips">' + MG.map(([g]) => '<button type="button" class="rf-chip' + (g === RPG_SEL ? " on" : "") + (!PAINT_ && lag[g] ? " lag" : "") + '" data-g="' + g + '" aria-pressed="' + (g === RPG_SEL) + '">' + (PAINT_ ? '<i style="background:' + PAINT_[g].c + ';opacity:' + PAINT_[g].op + '"></i>' + g + ' <b>' + PAINT_[g].t + '</b><span class="rf-lv">ур. ' + lv[g] + '</span>' : '<i style="opacity:' + rpgOp(lv[g]) + '"></i>' + g + ' <b>ур. ' + lv[g] + '</b>') + '</button>').join("") + '</div>';
     const det = () => {
       const g = RPG_SEL, xp = R_.grp[g] || 0, c = xp % RPG.grp, b = rpgBest(g);
-      $("rf-det").innerHTML = '<div class="rd-top"><b>' + g + '</b>' + xpBar(c, RPG.grp) + '<em>ур. ' + lv[g] + '</em></div><div class="rd-sub' + (lag[g] ? " lag" : "") + '">' + c + ' / ' + RPG.grp + ' XP · ' + (w.sets[g] || 0) + ' из ' + WEEK_T[g][0] + '–' + WEEK_T[g][1] + ' подходов' + (b ? ' · рекорд: ' + b.nm.toLowerCase() + ' ' + fmtKg(b.w) + ' × ' + b.r : "") + (lag[g] ? ' · отстаёт от ориентира' : "") + '</div>' + (SR_.grp[g] ? '<div class="rd-str">' + strBadge(SR_.grp[g].s) + 'Ранг силы: <b>' + strName(SR_.grp[g].s) + '</b></div>' : "");
+      const r = SR_.grp[g], e = r ? SR_.ex[r.nm] : null, nx = e ? strNext(r.nm, e) : "", rf = r ? (r.s >= 15 ? 1 : r.p * 3 - r.s) : 0;
+      const noRk = !strBodyNow() && g !== "Пресс" ? "ранг появится, когда запишешь вес тела" : "ранг появится после базового упражнения на эту группу";
+      $("rf-det").innerHTML = '<div class="rd-head"><b>' + g + '</b>' + (r ? '<span class="rd-rk">' + strBadge(r.s) + '<b style="color:' + STR_COL[strTier(r.s)] + '">' + strName(r.s) + '</b></span>' : '<span class="rd-rk none">' + noRk + '</span>') + '</div>' +
+        (r ? '<div class="rd-l"><span>Ранг силы</span><span class="sr-bar"><i style="width:' + (rf * 100).toFixed(1) + '%;background:' + STR_COL[strTier(r.s)] + '"></i></span><em>' + (nx ? "до след. " + nx.replace(/^ещё /, "").replace(/ к 1ПМ.*$/, "") : "выше только рекорды") + '</em></div>' +
+          '<div class="rd-sub">' + homeEsc(r.nm) + ' · ' + strRatioTxt(r.nm, e) + '</div>' : "") +
+        '<div class="rd-l"><span>Уровень ' + lv[g] + '</span>' + xpBar(c, RPG.grp) + '<em>' + c + ' / ' + RPG.grp + ' XP</em></div>' +
+        '<div class="rd-sub' + (lag[g] ? " lag" : "") + '">' + (w.sets[g] || 0) + ' из ' + WEEK_T[g][0] + '–' + WEEK_T[g][1] + ' подходов за неделю' + (b ? ' · рекорд: ' + b.nm.toLowerCase() + ' ' + fmtKg(b.w) + ' × ' + b.r : "") + (lag[g] ? ' · отстаёт от ориентира' : "") + '</div>';
     };
     const pick = g => {
       if (!g || !lv[g]) return;
@@ -7165,7 +7185,7 @@ function renderProgress() {
   const pgEmpty = !S.h.length;
   $("pg-empty").hidden = !pgEmpty; $("pg-tabs").hidden = pgEmpty; per.hidden = pgEmpty; $("rpg-hero").hidden = pgEmpty;
   if (pgEmpty) document.querySelectorAll("#view-progress .pg-p").forEach(p => p.hidden = p.dataset.p !== "telo");
-  const mm = ["lv", "rank", "rec", "load"].includes(S.pgFig) ? S.pgFig : "lv";
+  const mm = ["str", "rec", "load"].includes(S.pgFig) ? S.pgFig : "str";
   // период влияет на силу, историю, вес и нагрузку; на «Неделе» он ни при чём — прячем, чтобы не путал
   per.style.visibility = !pgEmpty && tab === "ned" ? "hidden" : "";
   $("mf-card").hidden = mm !== "load";

@@ -338,7 +338,7 @@ const pm = await ev(() => {
   const toNed = currentView === "progress" && S.pgTab === "ned" && !document.querySelector('#view-progress .pg-p[data-p="ned"]').hidden && !!document.querySelector("#rpg-week .rp-boss2");
   pgOpen("telo"); document.querySelector('#pg-mseg [data-m="rec"]').click();
   const rec = document.getElementById("rpg-fig").hidden && !document.getElementById("rec-map").hidden;
-  document.querySelector('#pg-mseg [data-m="rank"]').click();
+  document.querySelector('#pg-mseg [data-m="str"]').click();
   const rank = !document.getElementById("rpg-fig").hidden && !!document.querySelector("#rpg-fig .rf-svg");
   S.pgTab = "mysh"; S.pgMus = "load"; renderProgress();
   const mig = S.pgTab === "telo" && S.pgFig === "load" && !document.getElementById("mf-card").hidden;
