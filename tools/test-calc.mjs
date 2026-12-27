@@ -119,7 +119,7 @@ ok(await ev(() => S.h.length) === r[4], "«Вернуть как было» во
 // сбой сохранения
 const w = await ev(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; const res = save(); Storage.prototype.setItem = o; const vis = !document.getElementById("save-warn").hidden; save(); return [res, vis, document.getElementById("save-warn").hidden]; });
 ok(w[0] === false && w[1] && w[2], "переполнение памяти: save() сообщает о сбое, плашка видна и пропадает после удачного сохранения", w);
-// прокачка: XP из истории, задания дня на главной, экран «Прокачка» в профиле, итог после тренировки
+// прокачка: XP из истории, задания дня на главной, прокачка во вкладке «Прогресс», итог после тренировки
 const rp = await ev(() => {
   const R0 = rpgCalc(), lv = R0.lvl, n0 = R0.total;
   showView("home"); renderHome();
@@ -128,17 +128,17 @@ const rp = await ev(() => {
   const id = btn && btn.dataset.q; if (btn) btn.click();
   const key = ymd(new Date()), marked = !!(S.q && S.q[key] && S.q[key][id]);
   const n1 = rpgCalc().total;
-  pfOpen("rpg");
-  const body = document.getElementById("rpg-body").textContent;
-  pfOpen("");
+  pgOpen("telo");
+  const body = document.getElementById("view-progress").textContent;
+  showView("home");
   renderRpgDone(S.h[S.h.length - 1]);
   const dx = document.getElementById("dn-xp");
   return [lv.l >= 1, R0.works.size, !card.hidden, rows.length, marked, n1 > n0, /Босс недели/.test(body) && /Персонаж/.test(body) && /Значки/.test(body), !dx.hidden && /XP/.test(dx.textContent), !document.getElementById("rpg-boss").hidden];
 });
 ok(rp[0] && rp[1] >= 1 && rp[2] && rp[3] === 3 && rp[4] && rp[5] && rp[6] && rp[7] && rp[8], "прокачка: уровень из истории, 3 задания на главной, отметка даёт XP, экран прокачки и итог XP", rp);
 const live = await ev(() => {
-  pfOpen("rpg");
-  const box = document.getElementById("rpg-body");
+  pgOpen("telo");
+  const box = document.getElementById("view-progress");
   const polys = box.querySelectorAll(".rf-svg [data-g]").length;
   const chip = [...box.querySelectorAll(".rf-chip")].find(b => b.dataset.g === "Ноги"); chip.click();
   const det = document.getElementById("rf-det").textContent;
@@ -147,7 +147,7 @@ const live = await ev(() => {
   box.querySelector('.rf-m[data-g="Спина"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
   const det2 = document.getElementById("rf-det").textContent;
   const r = [polys > 30, /Ноги/.test(det), sel, /Спина/.test(det2), box.querySelectorAll(".rb-b").length, box.querySelectorAll(".rw-d").length, !!box.querySelector(".rh-val"), box.querySelectorAll(".rb-b:not(.got) .rb-pg em").length];
-  pfOpen("");
+  showView("home");
   return r;
 });
 ok(live[0] && live[1] && live[2] && live[3] && live[4] === 12 && live[5] === 7 && live[6] && live[7] >= 1, "прокачка: персонаж по нажатию на мышцу и чип, 12 значков с прогрессом, неделя из 7 дней, кольцо уровня", live);
@@ -162,7 +162,7 @@ const qc = await ev(() => {
   const keepQ = JSON.stringify(S.q || {}), keepC = S.qCfg;
   const past = ymd(new Date(Date.now() - 3 * 864e5)); S.q = S.q || {}; S.q[past] = { sl: 1, pr: 1 };
   const before = qDay(new Date(Date.now() - 3 * 864e5)).ids.join(",");
-  pfOpen("rpg");
+  pgOpen("telo");
   const box = document.getElementById("rp-qc");
   const kinds = box.querySelectorAll(".qc-k").length;
   const ns = box.querySelector('.qc-c[data-k="rest"][data-id="ns"]'); if (ns) ns.click();
@@ -171,7 +171,7 @@ const qc = await ev(() => {
   const after = qDay(new Date(Date.now() - 3 * 864e5)).ids.join(",");
   showView("home"); renderHome();
   const lbl = document.getElementById("rpg-q").textContent;
-  pfOpen("");
+  showView("home");
   S.q = JSON.parse(keepQ); S.qCfg = keepC; save();
   return [kinds === 3, !!cfgOk, before === after, /140 г/.test(lbl) || !/Белок/.test(lbl)];
 });
@@ -180,13 +180,13 @@ const pay = await ev(() => { const p = frPayload(); return [!!p.rpg, p.rpg && p.
 ok(pay[0] && pay[1] && pay[2], "прокачка: уровень уходит друзьям вместе с тренировками", pay);
 const intro = await ev(() => {
   const keep = S.rpgIntro; delete S.rpgIntro;
-  pfOpen("rpg");
-  const box = document.getElementById("rpg-body"), shown = !!box.querySelector(".rp-intro");
+  pgOpen("telo");
+  const box = document.getElementById("view-progress"), shown = !!box.querySelector(".rp-intro");
   document.getElementById("rp-intro-ok").click();
   const gone = !box.querySelector(".rp-intro");
-  pfOpen(""); pfOpen("rpg");
-  const again = !!document.getElementById("rpg-body").querySelector(".rp-intro");
-  pfOpen(""); S.rpgIntro = keep || 1; save();
+  showView("home"); pgOpen("telo");
+  const again = !!document.getElementById("view-progress").querySelector(".rp-intro");
+  showView("home"); S.rpgIntro = keep || 1; save();
   return [shown, gone, !again];
 });
 ok(intro[0] && intro[1] && intro[2], "прокачка: объяснение при первом входе, после «Понятно» больше не показывается", intro);
@@ -331,6 +331,22 @@ const bc = await ev(() => {
   return [hiddenEmpty, shownFull, isBarbell("Присед со штангой"), !isBarbell("Жим в тренажёре на плечи")];
 });
 ok(bc.every(Boolean), "копия: откат к пустым данным спрятан; подсказка про максимум тренажёра не для штанги", bc);
+const pm = await ev(() => {
+  // прокачка и прогресс в одной вкладке: босс с главной открывает «Неделю», схема «Тела» переключает режимы, старая «Мышцы» переезжает на «Тело»
+  const pt = S.pgTab, pf = S.pgFig;
+  showView("home"); renderHome(); document.getElementById("rpg-boss").click();
+  const toNed = currentView === "progress" && S.pgTab === "ned" && !document.querySelector('#view-progress .pg-p[data-p="ned"]').hidden && !!document.querySelector("#rpg-week .rp-boss2");
+  pgOpen("telo"); document.querySelector('#pg-mseg [data-m="rec"]').click();
+  const rec = document.getElementById("rpg-fig").hidden && !document.getElementById("rec-map").hidden;
+  document.querySelector('#pg-mseg [data-m="rank"]').click();
+  const rank = !document.getElementById("rpg-fig").hidden && !!document.querySelector("#rpg-fig .rf-svg");
+  S.pgTab = "mysh"; S.pgMus = "load"; renderProgress();
+  const mig = S.pgTab === "telo" && S.pgFig === "load" && !document.getElementById("mf-card").hidden;
+  const hero = !!document.querySelector("#rpg-hero .rp-hero") && !document.querySelector('.pf-row[data-pf="rpg"]');
+  S.pgTab = pt; S.pgFig = pf; save(); renderProgress(); showView("home");
+  return [toNed, rec, rank, mig, hero];
+});
+ok(pm.every(Boolean), "прогресс + прокачка: босс ведёт на «Неделю», режимы схемы «Тела», переезд со старой «Мышцы», уровень сверху и без строки в профиле", pm);
 const hs = await ev(() => {
   // history: empty sets left out, a skipped exercise reads «не делал»
   const hh = S.h;
@@ -342,7 +358,7 @@ const hs = await ev(() => {
 });
 ok(hs[0] && hs[1], "история: без «?×?», пропущенное упражнение — «не делал»", hs);
 const qw = await ev(() => {
-  // quest week in the profile: today's cell is not dressed as the home hero card; an empty bar draws no fill
+  // quest week on the progress tab: today's cell is not dressed as the home hero card; an empty bar draws no fill
   const qq = S.q, key = ymd(new Date());
   S.q = Object.assign({}, S.q || {}); delete S.q[key];
   renderRpgProfile();
