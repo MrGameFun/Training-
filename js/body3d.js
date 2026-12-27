@@ -71,25 +71,70 @@ POSES.closegrip = {
 const BACK = { hand: { p: [0.33, 0.47, -0.09], s: "t" }, pole: { d: [0.4, -1, -0.5], s: "t" } };
 POSES.lunge_bar = { cam: POSES.lunge.cam, bar: "back", a: P(Object.assign({}, POSES.lunge.a, BACK)), b: P(Object.assign({}, POSES.lunge.b, BACK)) };
 export const KINDS = Object.keys(POSES);
+export const BONES = ["root", "spine", "neck", "head", "shL", "elL", "handL", "hipL", "knL", "anL", "shR", "elR", "handR", "hipR", "knR", "anR"];
+export const MUSCLE_IDS = ["glute", "abs", "pec", "oblique", "lat", "trap", "mid", "lowback", "delt", "rdelt", "bicep", "tricep", "forearm", "quad", "adduct", "ham", "calf"];
+// the pose the body mesh (body.bin) is built and bound in: arms out, legs a little apart
+export function bindPose(J) {
+  Object.keys(J).forEach(k => { J[k].rotation.set(0, 0, 0); });
+  J.root.position.set(0, 0.99, 0);
+  J.shL.rotation.z = 35 * D2R; J.shR.rotation.z = -35 * D2R;
+  J.hipL.rotation.z = 6 * D2R; J.hipR.rotation.z = -6 * D2R;
+  J.elL.rotation.x = J.elR.rotation.x = -4 * D2R;
+}
 
 // ---------- figure ----------
+// fibre texture: fine lengthwise lines used as a bump map, so muscles read as muscles
+function fibreMap() {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas"); c.width = 128; c.height = 8;
+  const g = c.getContext("2d");
+  g.fillStyle = "#808080"; g.fillRect(0, 0, 128, 8);
+  for (let x = 0; x < 128; x++) { const v = 128 + Math.round((Math.random() - 0.5) * 120 * (x % 3 === 0 ? 1 : 0.45)); g.fillStyle = "rgb(" + v + "," + v + "," + v + ")"; g.fillRect(x, 0, 1, 8); }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3, 1);
+  return t;
+}
+// spindle: a muscle belly that tapers into tendon at both ends; unit length along y (-0.5..0.5), radius 1
+let SPINDLE = null;
+function spindle() {
+  if (SPINDLE) return SPINDLE;
+  const pts = [];
+  for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(new T.Vector2(Math.max(0.0001, Math.pow(Math.sin(Math.PI * t), 0.45)), 0.5 - t)); }
+  SPINDLE = new T.LatheGeometry(pts, 20);
+  SPINDLE.computeVertexNormals();
+  return SPINDLE;
+}
 function figure(mats) {
   const geoS = new T.SphereGeometry(1, 28, 18);
   const muscles = {}; // id -> [mesh]
+  const tag = (m, id) => { if (id) { m.material = mats.muscle.clone(); (muscles[id] = muscles[id] || []).push(m); } return m; };
   const blob = (parent, pos, sc, mat, id) => {
     const m = new T.Mesh(geoS, mat);
     m.position.set(pos[0], pos[1], pos[2]);
     m.scale.set(sc[0], sc[1], sc[2]);
     if (sc[3] || sc[4] || sc[5]) m.rotation.set((sc[3] || 0) * D2R, (sc[4] || 0) * D2R, (sc[5] || 0) * D2R);
+    m.userData.prim = { t: "e", id: id || "" };
     parent.add(m);
-    if (id) {
-      m.material = mats.base.clone();
-      (muscles[id] = muscles[id] || []).push(m);
-    }
-    return m;
+    return tag(m, id);
+  };
+  // a muscle from point a to point b (parent space): w = width, d = thickness along the outward direction n
+  const mx = new T.Matrix4(), va = V(), vb = V(), ax = V(), ay = V(), az = V();
+  const mus = (parent, a, b, w, d, n, id) => {
+    d = Math.max(d, w * 0.55);
+    va.set(a[0], a[1], a[2]); vb.set(b[0], b[1], b[2]);
+    ay.subVectors(va, vb); const len = ay.length(); ay.normalize();
+    az.set(n[0], n[1], n[2]).normalize(); az.sub(V().copy(ay).multiplyScalar(az.dot(ay))).normalize();
+    ax.crossVectors(ay, az).normalize();
+    const m = new T.Mesh(spindle(), id ? mats.muscle : mats.muscleBase);
+    mx.makeBasis(ax, ay, az);
+    m.quaternion.setFromRotationMatrix(mx);
+    m.position.addVectors(va, vb).multiplyScalar(0.5).add(V().copy(az).multiplyScalar(d * 0.22));
+    m.scale.set(w * 0.74, len, d * 0.66);
+    m.userData.prim = { t: "s", id: id || "" };
+    parent.add(m);
+    return tag(m, id);
   };
   // a limb as a turned profile: radii from top to bottom over its length, rounded ends
-  const limb = (parent, len, radii, mat, sx) => {
+  const limb = (parent, len, radii, mat) => {
     const pts = [], n = radii.length - 1, r0 = radii[0], r1 = radii[n];
     for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * (1 - i / 6); pts.push(new T.Vector2(Math.cos(a) * r0, r0 * 0.6 * Math.sin(a))); }
     radii.forEach((r, i) => { if (i) pts.push(new T.Vector2(r, -len * i / n)); });
@@ -97,63 +142,95 @@ function figure(mats) {
     const g = new T.LatheGeometry(pts, 22);
     g.computeVertexNormals();
     const m = new T.Mesh(g, mat);
-    if (sx) m.scale.set(sx, 1, 1);
+    m.userData.prim = { t: "l", len, radii, id: "" };
     parent.add(m);
     return m;
   };
   const B = mats.base;
   const root = new T.Group();
-  // pelvis
-  blob(root, [0, -0.015, 0], [0.145, 0.095, 0.1], B);
-  [-1, 1].forEach(s => blob(root, [s * 0.068, -0.045, -0.068], [0.072, 0.082, 0.055], B, "glute"));
-  const spine = new T.Group(); spine.position.y = L.spineY; root.add(spine);
-  // torso: waist, ribcage, shoulder girdle
-  blob(spine, [0, 0.11, 0], [0.122, 0.13, 0.09], B);
-  blob(spine, [0, 0.31, 0.0], [0.158, 0.19, 0.105], B);
-  blob(spine, [0, 0.45, -0.005], [0.165, 0.065, 0.09], B);
-  blob(spine, [0, 0.17, 0.06], [0.064, 0.125, 0.04], B, "abs");
+  // pelvis and glutes
+  blob(root, [0, -0.005, 0], [0.142, 0.085, 0.092], B);
+  [-1, 1].forEach(s => blob(root, [s * 0.1, -0.06, 0.0], [0.08, 0.085, 0.082], B));
   [-1, 1].forEach(s => {
-    blob(spine, [s * 0.075, 0.385, 0.068], [0.078, 0.056, 0.042, 0, 0, s * -10], B, "pec");
-    blob(spine, [s * 0.1, 0.15, 0.028], [0.038, 0.1, 0.062], B, "oblique");
-    blob(spine, [s * 0.112, 0.3, -0.04], [0.066, 0.14, 0.066, 0, 0, s * 12], B, "lat");
+    mus(root, [s * 0.025, 0.035, -0.08], [s * 0.125, -0.13, -0.045], 0.12, 0.07, [s * 0.35, 0, -1], "glute");
+    mus(root, [s * 0.09, 0.05, -0.035], [s * 0.14, -0.07, -0.01], 0.07, 0.035, [s, 0, -0.2], "glute");
   });
-  blob(spine, [0, 0.47, -0.03], [0.13, 0.065, 0.065], B, "trap");
-  blob(spine, [0, 0.33, -0.078], [0.08, 0.1, 0.035], B, "mid");
-  blob(spine, [0, 0.13, -0.064], [0.07, 0.1, 0.038], B, "lowback");
+  const spine = new T.Group(); spine.position.y = L.spineY; root.add(spine);
+  // torso core: waist, ribcage, shoulder girdle
+  blob(spine, [0, 0.11, 0], [0.118, 0.13, 0.085], B);
+  blob(spine, [0, 0.31, 0.0], [0.152, 0.19, 0.1], B);
+  blob(spine, [0, 0.445, -0.01], [0.15, 0.055, 0.08], B);
+  // abs: four pairs of blocks
+  [0.275, 0.215, 0.155, 0.09].forEach((y, i) => [-1, 1].forEach(s => blob(spine, [s * 0.031, y, 0.086 - (i === 0 ? -0.006 : 0)], [0.027, i === 3 ? 0.036 : 0.028, 0.02], B, "abs")));
+  [-1, 1].forEach(s => {
+    // chest: three heads fanning from the sternum to the arm
+    [[0.44, 0.085, 0.048], [0.38, 0.097, 0.056], [0.315, 0.094, 0.05]].forEach(r => mus(spine, [s * 0.016, r[0], r[1]], [s * 0.17, 0.415, 0.045], r[2], 0.032, [s * 0.25, 0.1, 1], "pec"));
+    mus(spine, [s * 0.125, 0.31, 0.05], [s * 0.075, 0.06, 0.05], 0.055, 0.03, [s, 0, 0.6], "oblique");
+    [0, 1, 2].forEach(i => mus(spine, [s * 0.14, 0.37 - i * 0.035, 0.035], [s * 0.1, 0.335 - i * 0.035, 0.08], 0.022, 0.016, [s, 0, 0.6], "oblique"));
+    // back
+    mus(spine, [s * 0.045, 0.17, -0.07], [s * 0.155, 0.4, -0.035], 0.085, 0.04, [s * 0.55, 0, -1], "lat");
+    mus(spine, [s * 0.085, 0.17, -0.045], [s * 0.16, 0.37, -0.012], 0.06, 0.03, [s, 0, -0.3], "lat");
+    mus(spine, [s * 0.03, 0.555, -0.03], [s * 0.165, 0.47, -0.012], 0.055, 0.032, [s * 0.2, 1, -0.6], "trap");
+    mus(spine, [s * 0.01, 0.21, -0.072], [s * 0.13, 0.44, -0.066], 0.058, 0.03, [0, 0, -1], "trap");
+    mus(spine, [s * 0.04, 0.31, -0.098], [s * 0.15, 0.4, -0.072], 0.055, 0.03, [s * 0.3, 0, -1], "mid");
+    mus(spine, [s * 0.03, 0.03, -0.06], [s * 0.04, 0.3, -0.095], 0.04, 0.034, [0, 0, -1], "lowback");
+  });
   // neck, head
   const neck = new T.Group(); neck.position.y = 0.49; spine.add(neck);
-  const nk = limb(neck, 0.08, [0.05, 0.046, 0.048], B); nk.position.y = 0.06;
+  const nk = limb(neck, 0.08, [0.048, 0.044, 0.046], B); nk.position.y = 0.06;
+  [-1, 1].forEach(s => mus(neck, [s * 0.042, 0.13, -0.012], [s * 0.012, -0.005, 0.05], 0.026, 0.022, [s * 0.5, 0, 1]));
   const head = new T.Group(); head.position.y = 0.11; neck.add(head);
-  blob(head, [0, 0.1, 0.01], [0.085, 0.108, 0.098], B);
-  blob(head, [0, 0.035, 0.045], [0.058, 0.05, 0.055], B);
+  blob(head, [0, 0.105, 0.0], [0.083, 0.1, 0.095], B);
+  blob(head, [0, 0.05, 0.035], [0.065, 0.065, 0.068], B);
+  blob(head, [0, 0.02, 0.055], [0.04, 0.03, 0.035], B);
+  blob(head, [0, 0.085, 0.092], [0.012, 0.022, 0.012], B);
+  [-1, 1].forEach(s => blob(head, [s * 0.082, 0.08, -0.005], [0.012, 0.024, 0.016], B));
   const J = { root, spine, neck, head };
   [["L", 1], ["R", -1]].forEach(([k, s]) => {
     // arm: shoulder → elbow → hand, bones point down -y
     const sh = new T.Group(); sh.position.set(s * L.shW, L.shY - 0.02, 0); spine.add(sh);
-    blob(sh, [s * 0.012, -0.03, 0.018], [0.058, 0.075, 0.048], B, "delt");
-    blob(sh, [s * 0.012, -0.03, -0.022], [0.055, 0.07, 0.044], B, "rdelt");
-    limb(sh, L.up, [0.046, 0.047, 0.045, 0.042, 0.037, 0.034], B);
-    blob(sh, [0, -0.14, 0.02], [0.038, 0.09, 0.035], B, "bicep");
-    blob(sh, [0, -0.13, -0.022], [0.04, 0.105, 0.036], B, "tricep");
+    limb(sh, L.up, [0.045, 0.045, 0.043, 0.04, 0.036, 0.034], B);
+    blob(sh, [0, -L.up, 0], [0.036, 0.04, 0.036], B);
+    mus(sh, [s * -0.018, 0.035, 0.038], [s * 0.02, -0.15, 0.02], 0.048, 0.032, [s * 0.3, 0.1, 1], "delt");
+    mus(sh, [s * 0.026, 0.045, 0.0], [s * 0.035, -0.15, 0.0], 0.055, 0.036, [s, 0.25, 0], "delt");
+    mus(sh, [s * -0.018, 0.035, -0.038], [s * 0.02, -0.15, -0.02], 0.048, 0.032, [s * 0.3, 0.1, -1], "rdelt");
+    mus(sh, [0, -0.05, 0.026], [0, -0.285, 0.02], 0.044, 0.042, [0, 0, 1], "bicep");
+    mus(sh, [s * 0.026, -0.14, 0.012], [s * 0.012, -0.295, 0.018], 0.026, 0.022, [s, 0, 0.5], "bicep");
+    mus(sh, [s * -0.01, -0.04, -0.03], [0, -0.285, -0.024], 0.046, 0.038, [0, 0, -1], "tricep");
+    mus(sh, [s * 0.026, -0.06, -0.014], [s * 0.012, -0.245, -0.024], 0.036, 0.032, [s, 0, -0.6], "tricep");
     const el = new T.Group(); el.position.y = -L.up; sh.add(el);
-    limb(el, L.fore, [0.035, 0.04, 0.038, 0.032, 0.027, 0.023], B);
-    blob(el, [0, -0.07, 0.004], [0.042, 0.085, 0.038], B, "forearm");
+    limb(el, L.fore, [0.036, 0.039, 0.036, 0.03, 0.025, 0.022], B);
+    mus(el, [s * 0.026, 0.05, 0.008], [s * 0.012, -0.2, 0.012], 0.03, 0.028, [s, 0, 0.4], "forearm");
+    mus(el, [s * -0.016, -0.005, 0.02], [0, -0.2, 0.014], 0.036, 0.026, [s * -0.3, 0, 1], "forearm");
+    mus(el, [s * 0.01, -0.005, -0.022], [0, -0.2, -0.014], 0.034, 0.026, [0, 0, -1], "forearm");
     const hand = new T.Group(); hand.position.y = -L.fore; el.add(hand);
-    blob(hand, [0, -0.04, 0], [0.032, 0.05, 0.02], B);
-    blob(hand, [s * -0.022, -0.02, 0.012], [0.01, 0.026, 0.012, 0, 0, s * 25], B);
+    blob(hand, [0, -0.035, 0], [0.03, 0.042, 0.016], B);
+    blob(hand, [0, -0.072, 0.012], [0.029, 0.022, 0.02], B);
+    mus(hand, [s * -0.02, -0.005, 0.008], [s * -0.03, -0.06, 0.022], 0.018, 0.016, [s * -1, 0, 0.5]);
     // leg: hip → knee → ankle
     const hip = new T.Group(); hip.position.set(s * L.hipW, L.hipY, 0); root.add(hip);
-    limb(hip, L.thigh, [0.078, 0.08, 0.074, 0.066, 0.056, 0.047], B);
-    blob(hip, [s * 0.008, -0.2, 0.03], [0.066, 0.17, 0.052], B, "quad");
-    blob(hip, [0, -0.22, -0.03], [0.062, 0.16, 0.048], B, "ham");
-    blob(hip, [s * -0.034, -0.14, 0], [0.04, 0.12, 0.048], B, "adduct");
+    limb(hip, L.thigh, [0.078, 0.076, 0.07, 0.061, 0.051, 0.044], B);
+    mus(hip, [0, -0.04, 0.05], [0, -0.4, 0.045], 0.052, 0.046, [0, 0, 1], "quad");
+    mus(hip, [s * 0.042, -0.05, 0.01], [s * 0.03, -0.4, 0.022], 0.062, 0.052, [s, 0, 0.3], "quad");
+    mus(hip, [s * -0.03, -0.22, 0.03], [s * -0.025, -0.425, 0.036], 0.048, 0.042, [-s * 0.6, 0, 1], "quad");
+    mus(hip, [s * 0.05, 0.0, 0.05], [s * -0.045, -0.38, 0.0], 0.018, 0.014, [-s * 0.3, 0, 1]);
+    mus(hip, [s * -0.04, -0.02, 0.0], [s * -0.035, -0.26, 0.0], 0.052, 0.046, [-s, 0, 0], "adduct");
+    mus(hip, [s * 0.02, -0.06, -0.042], [s * 0.03, -0.42, -0.034], 0.046, 0.042, [s * 0.3, 0, -1], "ham");
+    mus(hip, [s * -0.02, -0.06, -0.042], [s * -0.03, -0.42, -0.03], 0.046, 0.042, [-s * 0.3, 0, -1], "ham");
     const kn = new T.Group(); kn.position.y = -L.thigh; hip.add(kn);
-    limb(kn, L.shin, [0.046, 0.05, 0.046, 0.037, 0.03, 0.026], B);
-    blob(kn, [0, -0.12, -0.028], [0.046, 0.1, 0.044], B, "calf");
+    limb(kn, L.shin, [0.047, 0.05, 0.046, 0.037, 0.03, 0.026], B);
+    blob(kn, [0, 0.0, 0.0], [0.05, 0.055, 0.05], B);
+    blob(kn, [0, 0.005, 0.042], [0.03, 0.034, 0.02], B);
+    mus(kn, [s * -0.022, -0.01, -0.035], [s * -0.01, -0.25, -0.032], 0.048, 0.048, [-s * 0.3, 0, -1], "calf");
+    mus(kn, [s * 0.022, -0.01, -0.03], [s * 0.01, -0.21, -0.032], 0.042, 0.042, [s * 0.3, 0, -1], "calf");
+    mus(kn, [0, -0.12, -0.025], [0, -0.37, -0.016], 0.046, 0.03, [0, 0, -1], "calf");
+    mus(kn, [s * 0.018, -0.04, 0.03], [s * 0.004, -0.37, 0.024], 0.028, 0.025, [s * 0.3, 0, 1]);
     const an = new T.Group(); an.position.y = -L.shin; kn.add(an);
-    blob(an, [0, -0.035, 0.055], [0.043, 0.032, 0.112], B);
+    blob(an, [0, -0.035, 0.055], [0.042, 0.03, 0.11], B);
+    blob(an, [0, -0.04, 0.14], [0.044, 0.022, 0.035], B);
     Object.assign(J, { ["sh" + k]: sh, ["el" + k]: el, ["hand" + k]: hand, ["hip" + k]: hip, ["kn" + k]: kn, ["an" + k]: an });
   });
+  Object.keys(J).forEach(k => { J[k].userData.joint = k; });
   return { J, muscles };
 }
 
@@ -205,6 +282,79 @@ function ik(a, b, l1, l2, target, pole) {
   aim(b, V().subVectors(Tg, E));
 }
 
+
+// ---------- the smooth body mesh (js/body.bin, made by tools/build-body.mjs) ----------
+let BODY = null;
+function loadBody() {
+  if (BODY) return BODY;
+  BODY = (async () => {
+    if (typeof DecompressionStream !== "function") throw new Error("no gzip");
+    const r = await fetch(new URL("./body.bin", import.meta.url));
+    if (!r.ok) throw new Error("body " + r.status);
+    const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const h = new Uint32Array(buf, 0, 4), NV = h[1], NI = h[2], big = h[3];
+    const box = new Float32Array(buf.slice(16, 40));
+    let o = 40;
+    const take = (Ctor, n, size) => { const a = new Ctor(buf.slice(o, o + n * size)); o += n * size; return a; };
+    const pq = take(Uint16Array, NV * 3, 2), nr = take(Int8Array, NV * 3, 1), sk = take(Uint8Array, NV * 2, 1), sw = take(Uint8Array, NV, 1), reg = take(Uint8Array, NV, 1);
+    const ind = big ? take(Uint32Array, NI, 4) : take(Uint16Array, NI, 2);
+    const pos = new Float32Array(NV * 3), si = new Uint16Array(NV * 4), ws = new Float32Array(NV * 4);
+    for (let v = 0; v < NV; v++) {
+      for (let a = 0; a < 3; a++) pos[v * 3 + a] = box[a] + pq[v * 3 + a] / 65535 * box[3 + a];
+      si[v * 4] = sk[v * 2]; si[v * 4 + 1] = sk[v * 2 + 1];
+      ws[v * 4] = sw[v] / 255; ws[v * 4 + 1] = 1 - sw[v] / 255;
+    }
+    return { NV, pos, nr, si, ws, reg, ind };
+  })();
+  BODY.catch(() => { BODY = null; });
+  return BODY;
+}
+function makeSkin(R, data) {
+  const { J, model } = R;
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(data.pos, 3));
+  g.setAttribute("normal", new T.BufferAttribute(data.nr, 3, true));
+  g.setAttribute("skinIndex", new T.BufferAttribute(data.si, 4));
+  g.setAttribute("skinWeight", new T.BufferAttribute(data.ws, 4));
+  const col = new Float32Array(data.NV * 3), glow = new Float32Array(data.NV);
+  g.setAttribute("color", new T.BufferAttribute(col, 3));
+  g.setAttribute("glow", new T.BufferAttribute(glow, 1));
+  g.setIndex(new T.BufferAttribute(data.ind, 1));
+  const pulse = { value: 0 };
+  const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.58, metalness: 0.02 });
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uPulse = pulse;
+    sh.vertexShader = "attribute float glow;\nvarying float vGlow;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow = glow;");
+    sh.fragmentShader = "uniform float uPulse;\nvarying float vGlow;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vGlow * uPulse;");
+  };
+  // bind in the pose the mesh was built in, then hand the joints back to the animation
+  const keep = {};
+  Object.keys(J).forEach(k => { keep[k] = [J[k].position.clone(), J[k].quaternion.clone()]; });
+  bindPose(J);
+  const bones = BONES.map(k => { const b = new T.Bone(); J[k].add(b); return b; });
+  model.updateMatrixWorld(true);
+  const mesh = new T.SkinnedMesh(g, mat);
+  mesh.frustumCulled = false;
+  model.add(mesh);
+  model.updateMatrixWorld(true);
+  mesh.bind(new T.Skeleton(bones));
+  Object.keys(J).forEach(k => { J[k].position.copy(keep[k][0]); J[k].quaternion.copy(keep[k][1]); });
+  J.root.traverse(o => { if (o.isMesh && o.userData.prim) o.visible = false; });
+  const base = new T.Color(C_BASE), c = new T.Color();
+  const sk = {
+    mesh, pulse,
+    tint(map) {
+      for (let v = 0; v < data.NV; v++) {
+        const id = data.reg[v] ? MUSCLE_IDS[data.reg[v] - 1] : null, t = id && map[id];
+        if (t) { c.setHex(t[0]); glow[v] = t[1]; } else { c.copy(base); glow[v] = 0; }
+        col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;
+      }
+      g.attributes.color.needsUpdate = true; g.attributes.glow.needsUpdate = true;
+    }
+  };
+  return sk;
+}
+
 // ---------- mount ----------
 // opts: { kind, load: "bar"|"db"|"none", grip: "x"|"z", primary: [ids], secondary: [ids], reduced }
 // renderer-free part: scene, figure, props and the posing function (also used by tools/test-3d.mjs)
@@ -213,11 +363,16 @@ export function build(opts) {
   if (!pose) throw new Error("no pose");
   const mats = {
     base: new T.MeshStandardMaterial({ color: C_BASE, roughness: 0.62, metalness: 0.02 }),
+    muscle: new T.MeshStandardMaterial({ color: C_BASE, roughness: 0.55, metalness: 0.02 }),
+    muscleBase: null,
     iron: new T.MeshStandardMaterial({ color: C_IRON, roughness: 0.55, metalness: 0.35 }),
     steel: new T.MeshStandardMaterial({ color: C_STEEL, roughness: 0.3, metalness: 0.8 }),
     bench: new T.MeshStandardMaterial({ color: C_BENCH, roughness: 0.8 }),
     shadow: new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })
   };
+  const fm = fibreMap();
+  if (fm) { mats.muscle.bumpMap = fm; mats.muscle.bumpScale = 1.4; }
+  mats.muscleBase = mats.muscle.clone();
   const scene = new T.Scene();
   const turn = new T.Group(); scene.add(turn);
   const model = new T.Group(); turn.add(model);
@@ -243,7 +398,9 @@ export function build(opts) {
   }
 
   // muscle colours
+  let skin = null;
   const setTint = (map) => {
+    if (skin) skin.tint(map);
     Object.keys(muscles).forEach(id => {
       const c = map[id];
       muscles[id].forEach(m => { m.material.color.setHex(c ? c[0] : C_BASE); m.userData.glow = c ? c[1] : 0; m.material.emissive.setHex(c ? c[0] : 0); m.material.emissiveIntensity = 0; });
@@ -323,7 +480,7 @@ export function build(opts) {
     shadow.scale.set(A.root[2] ? 0.38 : 0.32, A.root[2] ? 0.7 : 0.3, 1);
   }
 
-  return { pose, scene, turn, model, J, muscles, mats, apply, setTint, work, shadow };
+  return { pose, scene, turn, model, J, muscles, mats, apply, setTint, work, shadow, attachSkin(sk) { skin = sk; } };
 }
 
 export function mount(box, opts) {
@@ -340,9 +497,15 @@ export function mount(box, opts) {
 
   const R = build(opts), { pose, scene, turn, muscles, apply, setTint, work } = R;
   let tint = work;
-  scene.add(new T.HemisphereLight(0xffffff, 0x445066, 1.25));
-  const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(1.5, 3, 2.5); scene.add(key);
-  const rim = new T.DirectionalLight(0xbfd4ff, 0.7); rim.position.set(-2, 1.5, -2.5); scene.add(rim);
+  let skin = null;
+  if (opts.skin !== false) loadBody().then(d => {
+    if (!box.isConnected) return;
+    skin = makeSkin(R, d); R.attachSkin(skin); setTint(tint);
+  }).catch(() => {});
+  scene.add(new T.HemisphereLight(0xffffff, 0x3a4458, 0.85));
+  const key = new T.DirectionalLight(0xffffff, 2.3); key.position.set(2, 3.2, 2); scene.add(key);
+  const fill = new T.DirectionalLight(0xdfe8ff, 0.55); fill.position.set(-2.5, 0.8, 1.5); scene.add(fill);
+  const rim = new T.DirectionalLight(0xbfd4ff, 1.0); rim.position.set(-1.5, 2, -2.5); scene.add(rim);
   const cam = new T.PerspectiveCamera(30, 1, 0.1, 30);
 
   // camera, size, input: frame the whole move (sampled at a few phases) so it fits at any turn
@@ -415,6 +578,7 @@ export function mount(box, opts) {
       apply(f);
       const pulse = flash > 0 ? 0.35 + 0.35 * Math.sin(now / 120) : 0.15 + 0.85 * f;
       Object.keys(muscles).forEach(id => muscles[id].forEach(m => { m.material.emissiveIntensity = (m.userData.glow || 0) * pulse; }));
+      if (skin) skin.pulse.value = pulse;
       place();
       renderer.render(scene, cam);
     }
