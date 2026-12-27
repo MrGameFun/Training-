@@ -542,6 +542,83 @@ ok(tw.short[0] === 2 && tw.short[1] === 2 && tw.short[2] === "2×8-12" && tw.hom
 ok(tw.lite[0] === 57.5 && tw.lite[1] === 20 && tw.lite[2] === 10, "смена «легче»: около −10% по блинам и ряду гантелей, свой вес не трогаем", tw);
 ok(tw.skip && tw.shortUp, "смена: прогрессия пропускает «легче», «короче» не мешает прибавке", tw);
 ok(tw.sleep && tw.normal && tw.exp, "смена: в такой день в заданиях есть сон; «как обычно» снимает режим; ответ попадает в копию", tw);
+// мелочи журнала: заметка к упражнению, отметки «до отказа» и «дроп», дроп-сет сверх плана, суперсеты
+const jb = await ev(() => {
+  const keep = { h: S.h, s: S.s, ws: S.ws, xs: S.xs, note: S.note, alt: S.alt }, out = {};
+  const d = k => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + k); return x.toISOString(); };
+  const st = (w, r, x) => x ? [String(w), String(r), true, x] : [String(w), String(r), true];
+  S.s = {}; S.ws = {}; S.xs = {}; S.alt = {};
+  // заметка: видна на экране упражнения, не больше 120 знаков, попадает в копию
+  setNote("Жим штанги лёжа", "  сиденье   на 4  ");
+  out.note = noteOf("Жим штанги лёжа") === "сиденье на 4";
+  setNote("Жим ногами", "x".repeat(300)); out.noteMax = noteOf("Жим ногами").length === 120; setNote("Жим ногами", "");
+  out.noteGone = !("Жим ногами" in S.note);
+  out.noteExp = JSON.parse(JSON.stringify(expo())).note["Жим штанги лёжа"] === "сиденье на 4";
+  // отказ: все по верху, но до отказа уже на 1-м подходе → вес держим; отказ только на последнем → прибавка
+  S.h = [{ id: "z1", n: "Z", t: d(-3), e: [["Жим штанги лёжа", [st(60, 10, "f"), st(60, 10), st(60, 10)]]] }];
+  const qa = Q("Жим штанги лёжа", "3×8-10");
+  out.failHold = qa.kind === "push" && qa.w === 60 && /до отказа уже на 1-м/.test(qa.why);
+  S.h = [{ id: "z1", n: "Z", t: d(-3), e: [["Жим штанги лёжа", [st(60, 10), st(60, 10), st(60, 10, "f")]]] }];
+  out.failLastUp = Q("Жим штанги лёжа", "3×8-10").kind === "up";
+  // свой вес: отказ на 1-м из 3 по верху → цель та же
+  S.h = [{ id: "z1", n: "Z", t: d(-3), e: [["Отжимания от пола", [st("", 15, "f"), st("", 15), st("", 15)]]] }];
+  const qb2 = Q("Отжимания от пола", "3×10-15"); out.failBw = qb2.kind === "push" && qb2.r === 15;
+  // дроп-сет в истории не мешает прибавке и не попадает в «прошлый раз»
+  S.h = [{ id: "z1", n: "Z", t: d(-3), e: [["Жим штанги лёжа", [st(60, 10), st(60, 10), st(60, 10), st(47.5, 6, "d")]]] }];
+  out.dropUp = Q("Жим штанги лёжа", "3×8-10").kind === "up" && L("z1", "Жим штанги лёжа").length === 3;
+  out.restFail = restFor("Жим штанги лёжа", "3×8-10", 8, true)[0] === restFor("Жим штанги лёжа", "3×8-10", 8)[0] + 30;
+  out.dropW = [dropW("Жим штанги лёжа", 60), dropW("Жим гантелей лёжа", 20)];
+  // копия: отметка подхода сохраняется, мусор в ней отбрасывается
+  const ch = cleanHistory([{ id: "z1", n: "Z", t: d(-1), ss: [0, 5], e: [["A", [["50", "8", true, "df"], ["50", "8", true, "<b>"]]], ["B", [["10", "10", true]]]] }]);
+  out.clean = ch[0].e[0][1][0][3] === "df" && ch[0].e[0][1][1].length === 3 && JSON.stringify(ch[0].ss) === "[0]";
+  // экран тренировки: заметка, отметки на подходе, «+ Дроп-сет», суперсет
+  S.h = [{ id: "z1", n: "Z", t: d(-3), e: [["Жим штанги лёжа", [st(60, 8), st(60, 8), st(60, 8)]]] }];
+  const w = { id: "zj", n: "Журнал", e: [["Жим штанги лёжа", "3×8-10"], ["Тяга штанги в наклоне", "2×8-10"], ["Сгибания рук со штангой", "2×10-12"]] };
+  W.push(w);
+  startWorkout(w.id); showView("active"); curEx = 0; FOCUS = null; renderActive();
+  const nt = document.getElementById("ex-note");
+  out.noteShown = !nt.hidden && /сиденье на 4/.test(nt.textContent) && document.getElementById("btn-note").hidden;
+  document.getElementById("note-t").click(); const ni = document.getElementById("note-in");
+  out.noteEdit = !!ni && ni.value === "сиденье на 4";
+  ni.value = "сиденье на 5"; ni.oninput(); document.getElementById("note-ok").click();
+  out.noteSaved = noteOf("Жим штанги лёжа") === "сиденье на 5" && /сиденье на 5/.test(document.getElementById("ex-note").textContent);
+  const tags = [...document.querySelectorAll(".fz-tag")].map(b => b.textContent);
+  out.tags = tags.join("|") === "До отказа|Дроп-сет";
+  document.querySelector('.fz-tag[data-tg="f"]').click();
+  out.tagSet = S.s["zj:0:0"] && S.s["zj:0:0"].x === "f";
+  document.getElementById("fz-w").value = "60"; document.getElementById("fz-r").value = "8"; document.getElementById("fz-rec").click();
+  out.restAfterFail = !document.getElementById("rest-bar").hidden && /до отказа/.test(document.getElementById("rest-lab").textContent);
+  out.noDropBefore = !!document.getElementById("fz-drop");
+  document.getElementById("fz-drop").click();
+  out.drop = setsN(w, 0) === 4 && S.s["zj:0:3"].x === "d" && S.s["zj:0:3"].w === "47.5" && document.getElementById("rest-bar").hidden && /Дроп-сет/.test(document.querySelector(".fz-lab").textContent) && rxN(w, 0) === "3×8-10";
+  document.getElementById("fz-xdel").click();
+  out.dropDel = setsN(w, 0) === 3 && !S.s["zj:0:3"];
+  // суперсет 0+1: после подхода первого — сразу второе без отдыха; после второго — отдых и снова первое
+  ssSet(w, 0, true);
+  out.ssCan = !ssCan(w, 1) && ssCan(w, 2) === false && JSON.stringify(ssPair(w, 1)) === "[0,1]";
+  S.s = {}; stopT(false); curEx = 0; FOCUS = null; renderActive();
+  out.ssChip = /суперсет · 1 из 2/.test(document.getElementById("ex-chips").textContent) && /по суперсету/.test(document.getElementById("nx-card").textContent) && /без отдыха/.test(document.getElementById("nx-rx").textContent);
+  out.ssSegs = document.querySelector("#segs button.ss-a") && document.querySelector("#segs button.ss-b");
+  document.getElementById("fz-w").value = "60"; document.getElementById("fz-r").value = "8"; document.getElementById("fz-rec").click();
+  out.ssGo = curEx === 1 && document.getElementById("rest-bar").hidden && !document.getElementById("ss-msg").hidden;
+  document.getElementById("fz-w").value = "50"; document.getElementById("fz-r").value = "10"; document.getElementById("fz-rec").click();
+  out.ssBack = curEx === 0 && !document.getElementById("rest-bar").hidden && /суперсет/.test(document.getElementById("rest-lab").textContent);
+  // правка: перестановка разбирает пару, удаление сдвигает
+  const w2 = { id: "zk", e: [["A", "3×10"], ["B", "3×10"], ["C", "3×10"], ["D", "3×10"]], ss: [2] };
+  ssDel(w2, 0); out.ssDel = JSON.stringify(w2.ss) === "[1]";
+  ssMove(w2, 1, 0); out.ssMove = !w2.ss;
+  // история: суперсет и отметки видны
+  out.histLine = (() => { stopT(false); const ss = ssList(w); return ss.length === 1; })();
+  W.splice(W.indexOf(w), 1);
+  Object.assign(S, keep); stopT(false); curEx = 0; FOCUS = null; showView("home");
+  return out;
+});
+ok(jb.note && jb.noteMax && jb.noteGone && jb.noteExp, "журнал: заметка к упражнению чистится, режется до 120 знаков, удаляется и попадает в копию", jb);
+ok(jb.failHold && jb.failLastUp && jb.failBw, "журнал: отказ не на последнем подходе — вес держим, отказ на последнем — прибавка", jb);
+ok(jb.dropUp && jb.restFail && jb.dropW[0] === 47.5 && jb.dropW[1] === 16 && jb.clean, "журнал: дроп-сет не мешает прибавке, после отказа отдых длиннее, вес дропа −20%, копия хранит отметки", jb);
+ok(jb.noteShown && jb.noteEdit && jb.noteSaved && jb.tags && jb.tagSet && jb.restAfterFail, "журнал: заметка на экране упражнения правится на месте, отметки на подходе", jb);
+ok(jb.noDropBefore && jb.drop && jb.dropDel, "журнал: «+ Дроп-сет» добавляет подход −20% без отдыха, его можно убрать", jb);
+ok(jb.ssCan && jb.ssChip && jb.ssSegs && jb.ssGo && jb.ssBack && jb.ssDel && jb.ssMove, "журнал: суперсет — второе сразу без отдыха, после него отдых и снова первое; правка тренировки чинит пары", jb);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

@@ -863,7 +863,8 @@ body.resting #view-active{padding-bottom:96px}
 .ex-btns{display:flex;gap:8px;flex-wrap:wrap}
 .ex-btns .btn-sm{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 /* шапка упражнения: название во всю ширину, ниже — мини-фигура в строке чипов (44px), ниже кнопки */
-.ex-head{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"t t" "f c" "b b";column-gap:10px;align-items:center}
+.ex-head{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"t t" "f c" "b b" "n n";column-gap:10px;align-items:center}
+.ex-head .ex-note{grid-area:n;margin-top:10px}
 .ex-head-text{display:contents}
 .ex-head .ex-title{grid-area:t}
 .ex-head .ex-body{grid-area:f;width:auto;min-width:36px;height:44px;padding:0 4px;border-radius:8px;margin-top:8px}
@@ -886,6 +887,29 @@ body.resting #view-active{padding-bottom:96px}
 .nx:active{transform:scale(.99)}
 .nx-go{flex:none;font-size:22px;line-height:1;color:var(--mute);margin-left:-4px}
 .nx.fin .nx-t b{color:var(--acc-fg)}
+/* мелочи журнала: заметка к упражнению, отметки подхода, суперсеты */
+.ex-note{margin-top:8px}
+.ex-note-t{display:flex;align-items:flex-start;gap:7px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px dashed var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.3;cursor:pointer}
+.ex-note-t svg{flex:none;margin-top:2px;color:var(--acc-fg)}
+.ex-note-t span{min-width:0;overflow-wrap:anywhere}
+.note-in{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--acc);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+.note-acts{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.note-acts .btn-sm{min-height:40px}
+.note-acts .link{margin-left:auto;font-size:13px}
+.note-cnt{font-size:12px;color:var(--mute)}
+.fz-tags{display:flex;gap:6px;margin:0 0 10px}
+.fz-tag{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font:inherit;font-size:14px;font-weight:700}
+.fz-tag.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.fz-drop{display:block;margin:2px auto 4px;font-size:14px;font-weight:700}
+.fz-tk.xd{border-style:dashed}
+.ss-msg{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--acc-soft);color:var(--acc-fg);font-size:14px;font-weight:700}
+.chip.ss{background:var(--ink);color:var(--bg)}
+.segs button.ss-a{margin-right:-3px;border-top-right-radius:0;border-bottom-right-radius:0}
+.segs button.ss-b{border-top-left-radius:0;border-bottom-left-radius:0}
+.nx-ss{display:block;margin:6px auto 0;font-size:13px}
+.card.ed-ss{border-left:3px solid var(--acc)!important}
+.pl-ss{border-left:3px solid var(--acc);padding-left:8px}
+.pl-tg{font-size:11px;font-weight:700;color:var(--mute)}
 /* лист «дальше»: следующее упражнение крупно и очередь оставшихся */
 .nq-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
 .nq-h{font-size:22px;font-weight:800}
@@ -2336,14 +2360,17 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
 
     <div class="sx-bar" id="sx-bar" hidden></div>
     <div class="tw-box aw-tw" id="aw-tw" hidden></div>
+    <div class="ss-msg" id="ss-msg" role="status" hidden></div>
     <div class="ex-head">
       <div class="ex-body" id="ex-body"></div>
       <div class="ex-head-text">
         <div class="ex-title" id="ex-name">Присед со штангой</div>
         <div class="chips" id="ex-chips"></div>
+        <div class="ex-note" id="ex-note" hidden></div>
         <div class="ex-btns">
           <button class="btn-sm tech" id="btn-tech" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Техника</button>
           <button class="btn-sm tech" id="btn-swap" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Заменить</button>
+          <button class="btn-sm tech" id="btn-note" type="button" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>Заметка</button>
         </div>
       </div>
     </div>
@@ -2370,6 +2397,7 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
     <div class="sets" id="sets-list"></div>
 
     <div class="nx" id="nx-card" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Оставшиеся упражнения" hidden><div class="nx-t"><span class="nx-lab">дальше</span><b id="nx-name"></b></div><span class="chip" id="nx-rx"></span><span class="nx-go" aria-hidden="true">›</span></div>
+    <button class="link nx-ss" id="nx-ss" type="button" hidden></button>
 
     <div class="actions">
       <button class="btn" id="btn-prev-ex">← Назад</button>
@@ -3008,7 +3036,8 @@ const L = (id, nm) => {
   for (let j = S.h.length - 1; j >= 0; j--) {
     if (S.h[j].lt === "light") continue;
     const x = S.h[j].e.find(y => y[0] === nm);
-    if (x && x[1].some(t => t[2] && +t[0] > 0)) return x[1];
+    // дроп-сеты — не основные подходы: «прошлый раз» и подсказки идут по основным
+    if (x && x[1].some(t => t[2] && +t[0] > 0)) { const a = x[1].filter(t => !tagD(t)); return a.length ? a : x[1]; }
   }
   return null;
 };
@@ -3075,7 +3104,7 @@ const LS = (nm, k) => {
   for (let j = S.h.length - 1; j >= 0 && out.length < k; j--) {
     if (S.h[j].lt === "light") continue;
     const x = S.h[j].e.find(y => y[0] === nm);
-    if (x && x[1].some(t => t[2] && (+t[0] > 0 || (exKind(nm) !== "w" && +t[1] > 0)))) { const a = x[1].slice(); if (S.h[j].lt === "short") a.short = 1; out.push(a); }
+    if (x && x[1].some(t => t[2] && (+t[0] > 0 || (exKind(nm) !== "w" && +t[1] > 0)))) { const a0 = x[1].filter(t => !tagD(t)), a = a0.length ? a0 : x[1].slice(); if (S.h[j].lt === "short") a.short = 1; out.push(a); }
   }
   return out;
 };
@@ -3109,7 +3138,10 @@ const Q = (nm, pl, now = Date.now()) => {
     const timed = exKind(nm) === "time", unit = timed ? "сек" : "повт", reps = dn.map(t => +t[1]), lo = Math.min(...reps), hi = p.hi || Math.max(...reps);
     const feB = FE(nm);
     if (brk) { const r = Math.max(timed ? 10 : 1, Math.round(lo * (brk.f + 0.05))); return { w: 0, r, kind: "push", bw: true, back: true, why: brkT + " — сегодня цель " + r + " " + unit + ", дальше будем прибавлять как обычно" }; }
-    if (dn.length >= p.n && reps.every(r => r >= hi) && feB !== 3) { const r = lo + (timed ? 5 : feB === 1 ? 3 : 2); return { w: 0, r, kind: "up", bw: true, why: "В прошлый раз все подходы по " + hi + "+ " + unit + (feB === 1 ? " и было легко" : "") + " — сегодня цель " + r + " " + unit }; }
+    // до отказа не на последнем подходе — запаса не было, цель повторяем ещё раз
+    const fB = dn.findIndex(tagF), earlyB = fB >= 0 && fB < dn.length - 1;
+    if (dn.length >= p.n && reps.every(r => r >= hi) && feB !== 3 && !earlyB) { const r = lo + (timed ? 5 : feB === 1 ? 3 : 2); return { w: 0, r, kind: "up", bw: true, why: "В прошлый раз все подходы по " + hi + "+ " + unit + (feB === 1 ? " и было легко" : "") + " — сегодня цель " + r + " " + unit }; }
+    if (dn.length >= p.n && reps.every(r => r >= hi) && earlyB) return { w: 0, r: hi, kind: "push", bw: true, why: "Все подходы по " + hi + "+ " + unit + ", но до отказа уже на " + (fB + 1) + "-м — повторим ещё раз, потом прибавим" };
     return { w: 0, r: Math.min(hi, Math.max(p.lo || 0, lo + (timed ? 5 : 1))), kind: "push", bw: true, why: "Было " + reps.join(", ") + " " + unit + ". Доведи все подходы до " + hi };
   }
   const inc = /Присед|Становая|Румынская|Жим ногами|Гакк/.test(nm) ? 5 : 2.5;
@@ -3139,11 +3171,13 @@ const Q = (nm, pl, now = Date.now()) => {
   }
   // how it felt (one tap after the last set) tunes the step: easy → add a rep earlier, hard → repeat the weight once
   const fe = FE(nm), top = heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi);
-  const easyTop = fe === 1 && p.hi - 1 > p.lo && heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi - 1);
-  if (top && fe === 3) {
+  // отметка «до отказа»: если отказ был уже не на последнем рабочем подходе, запаса нет — вес закрепляем, как после «тяжело»
+  const hd = heavy.filter(t => t[2]), fI = hd.findIndex(tagF), early = fI >= 0 && fI < hd.length - 1;
+  const easyTop = fe === 1 && !hd.some(tagF) && p.hi - 1 > p.lo && heavy.length >= p.n && heavy.every(t => t[2] && +t[1] >= p.hi - 1);
+  if (top && (fe === 3 || early)) {
     const pv = ss[1], pmx = pv ? Math.max(...pv.map(t => +t[0] || 0)) : 0;
     const twice = pv && pmx === mx && pv.filter(t => t[2] && +t[0] === mx).length >= p.n && pv.filter(t => t[2] && +t[0] === mx).every(t => +t[1] >= p.hi);
-    if (!twice) return { w: mx, r: p.hi, kind: "push", why: "Все подходы по " + p.hi + "+, но было тяжело — закрепим " + fmtKg(mx) + " кг ещё раз, потом прибавим" };
+    if (!twice) return { w: mx, r: p.hi, kind: "push", why: "Все подходы по " + p.hi + "+, но " + (early ? "до отказа уже на " + (fI + 1) + "-м подходе" : "было тяжело") + " — закрепим " + fmtKg(mx) + " кг ещё раз, потом прибавим" };
   }
   if (top || easyTop)
     { const nw = isDb(nm) ? dbUp(mx) : mx + inc;
@@ -3280,13 +3314,14 @@ function tick() {
   $("timer-circle").style.setProperty("--p", p + "%");
 }
 // rest after a set: by the rep range, longer in basic lifts, after a set below the range and when the last session felt hard
-function restFor(nm, pl, reps) {
+function restFor(nm, pl, reps, fail) {
   const p = P(pl), timed = exKind(nm) === "time";
   let sec = timed ? 60 : p.lo && p.lo <= 6 ? 150 : p.lo && p.lo <= 10 ? 90 : 60;
   const why = [];
   if (timed) return [sec, ""];
   if (LIBMAP[nm] && LIBMAP[nm].k === "b") { sec += 30; why.push("базовое"); }
   if (p.lo && +reps > 0 && +reps < p.lo) { sec += 30; why.push("подход ниже цели"); }
+  if (fail) { sec += 30; why.push("подход до отказа"); }
   if (FE(nm) === 3) { sec += 30; why.push("в прошлый раз тяжело"); }
   return [Math.min(sec, 240), why.join(", ")];
 }
@@ -3734,13 +3769,98 @@ function setTired(v) {
   save();
 }
 // подходов в упражнении сегодня: «короче» убирает последний, если их 3+ и он ещё не сделан
-function setsN(w, i) {
+// плюс дроп-сеты, добавленные сверх плана (они идут в конце)
+function setsN(w, i) { return setsBase(w, i) + xsN(w, i); }
+function setsBase(w, i) {
   const n = P(w.e[i][1]).n;
   if (tiredNow() !== "short" || n < 3) return n;
   const t = S.s[w.id + ":" + i + ":" + (n - 1)];
-  return t && t.d ? n : n - 1;
+  return t && t.d && !tagD(t) ? n : n - 1;
 }
-function rxN(w, i) { const rx = String(w.e[i][1]), n = P(rx).n, k = setsN(w, i); return k === n ? rx : rx.replace(/(\d+)(\s*×)/, k + "$2"); }
+function rxN(w, i) { const rx = String(w.e[i][1]), n = P(rx).n, k = setsBase(w, i); return k === n ? rx : rx.replace(/(\d+)(\s*×)/, k + "$2"); }
+// ---------- мелочи журнала: заметка к упражнению, отметки подхода, дроп-сеты, суперсеты ----------
+// S.note = { "Название": "сиденье на 4" } — видна на экране упражнения каждую тренировку и в его карточке
+const NOTE_MAX = 120;
+function noteOf(nm) { const v = S.note && S.note[nm]; return typeof v === "string" ? v : ""; }
+function setNote(nm, v) {
+  v = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, NOTE_MAX);
+  S.note = S.note || {};
+  if (v) S.note[nm] = v; else delete S.note[nm];
+  save();
+}
+// отметка подхода: в тренировке S.s[k].x, в истории 4-й элемент подхода; "f" — до отказа, "d" — дроп-сет
+function tagOf(t) { return !t ? "" : String(Array.isArray(t) ? t[3] || "" : t.x || ""); }
+function tagF(t) { return tagOf(t).includes("f"); }
+function tagD(t) { return tagOf(t).includes("d"); }
+function tagMk(d, f) { return (d ? "d" : "") + (f ? "f" : ""); }
+// дроп-сеты сверх плана: S.xs["тренировка:упражнение"] = сколько добавлено сегодня
+function xsN(w, i) { const v = S.xs && +S.xs[w.id + ":" + i]; return v > 0 ? Math.min(v, 6) : 0; }
+// вес дроп-сета: около −20% от подхода перед ним, по шагу блинов или по ряду гантелей
+function dropW(nm, w) {
+  w = +w; if (!(w > 0)) return 0;
+  const t = w * 0.8;
+  return isDb(nm) ? (DBL.filter(x => x <= t + 0.01).pop() || 1) : Math.max(2.5, Math.min(w - 2.5, r25(t)));
+}
+// суперсет: w.ss = [i, …] — упражнение i идёт в паре со следующим (i + 1); отдых один, после второго упражнения
+function ssList(w) { return Array.isArray(w && w.ss) ? w.ss.filter(i => Number.isInteger(i) && i >= 0 && i + 1 < w.e.length) : []; }
+function ssPair(w, i) { const s = ssList(w); if (s.includes(i)) return [i, i + 1]; if (i >= 1 && s.includes(i - 1)) return [i - 1, i]; return null; }
+function ssCan(w, i) { return !!w && i >= 0 && i + 1 < w.e.length && !ssPair(w, i) && !ssPair(w, i + 1); }
+function ssSet(w, i, on) {
+  const s = ssList(w).filter(x => x !== i);
+  if (on) s.push(i);
+  s.sort((a, b) => a - b);
+  // пары не пересекаются: у упражнения только один напарник
+  const out = []; s.forEach(x => { if (!out.length || x > out[out.length - 1] + 1) out.push(x); });
+  if (out.length) w.ss = out; else delete w.ss;
+  save();
+}
+// правка тренировки: перестановка или удаление упражнения разбирает задетые пары, остальные сдвигаются
+function ssMove(w, i, j) { const s = ssList(w).filter(x => x !== i && x !== j && x + 1 !== i && x + 1 !== j); if (s.length) w.ss = s; else delete w.ss; }
+function ssDel(w, k) { const s = ssList(w).filter(x => x !== k && x + 1 !== k).map(x => x > k ? x - 1 : x); if (s.length) w.ss = s; else delete w.ss; }
+function openSet(w, i) { const n = setsN(w, i); for (let j = 0; j < n; j++) { const t = S.s[w.id + ":" + i + ":" + j]; if (!(t && t.d)) return j; } return -1; }
+function exNm(w, i) { return S.alt[w.id + ":" + i] || w.e[i][0]; }
+// после нового подхода: отдых или переход к напарнику по суперсету
+function afterSet(w, i, o) {
+  const nm = exNm(w, i), pr = ssPair(w, i);
+  if (pr) {
+    const other = pr[0] === i ? pr[1] : pr[0], oOpen = openSet(w, other) >= 0;
+    if (i === pr[0] && oOpen) { stopT(false); curEx = other; FOCUS = null; SS_GO = 1; return; } // сразу ко второму, без отдыха
+    if (i === pr[1]) {
+      const a = restFor(exNm(w, pr[0]), w.e[pr[0]][1], 0), b = restFor(nm, w.e[i][1], o.r, tagF(o));
+      rest(Math.max(a[0], b[0]), "суперсет" + (b[1] ? ", " + b[1] : ""));
+      if (oOpen) { curEx = other; FOCUS = null; SS_GO = 2; }
+      return;
+    }
+  }
+  const rs = restFor(nm, w.e[i][1], o.r, tagF(o)); rest(rs[0], rs[1]);
+}
+// заметка на экране упражнения: строка с булавкой; нажатие открывает правку прямо здесь
+var NOTE_ED = null, NOTE_TXT = "";
+const PIN_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"/></svg>';
+function noteMount(nm) {
+  const box = $("ex-note"), btn = $("btn-note"), v = noteOf(nm);
+  if (NOTE_ED === nm) {
+    btn.hidden = true; box.hidden = false;
+    box.innerHTML = '<input id="note-in" class="note-in" type="text" maxlength="' + NOTE_MAX + '" autocomplete="off" enterkeyhint="done" aria-label="Заметка к упражнению" placeholder="Например: сиденье на 4, хват чуть шире плеч">' +
+      '<div class="note-acts"><button type="button" class="btn-sm pri" id="note-ok">Сохранить</button><button type="button" class="btn-sm" id="note-x">Отмена</button>' + (v ? '<button type="button" class="link" id="note-del">Удалить заметку</button>' : '<span class="note-cnt">видна каждую тренировку</span>') + '</div>';
+    const inp = $("note-in");
+    inp.value = NOTE_TXT;
+    inp.oninput = () => { NOTE_TXT = inp.value; };
+    const done = val => { if (val !== null) setNote(nm, val); NOTE_ED = null; NOTE_TXT = ""; buzz("tap"); noteMount(nm); };
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); done(inp.value); } else if (e.key === "Escape") done(null); };
+    $("note-ok").onclick = () => done(inp.value);
+    $("note-x").onclick = () => done(null);
+    if ($("note-del")) $("note-del").onclick = () => done("");
+    setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 0);
+    return;
+  }
+  btn.hidden = !!v; box.hidden = !v;
+  box.innerHTML = v ? '<button type="button" class="ex-note-t" id="note-t" aria-label="Заметка: ' + homeEsc(v) + '. Нажми, чтобы изменить">' + PIN_SVG + '<span>' + homeEsc(v) + '</span></button>' : "";
+  const open = () => { NOTE_ED = nm; NOTE_TXT = v; noteMount(nm); };
+  btn.onclick = open;
+  if ($("note-t")) $("note-t").onclick = open;
+}
+var SS_GO = 0; // 1 — пришли без отдыха от первого упражнения пары, 2 — вернулись к первому после отдыха
 // вес «легче»: −10%, по шагу блинов или по ряду гантелей
 function liteW(nm, w) {
   w = +w; if (!(w > 0) || exKind(nm) !== "w") return w;
@@ -4397,7 +4517,7 @@ function renderActive() {
   const ex = w.e[curEx];
   if (!ex) { curEx = 0; return renderActive(); }
   // другое упражнение — экран наверх, чтобы было видно название, «Технику» и «Заменить»
-  { const at = w.id + ":" + curEx; if (renderActive.at && renderActive.at !== at && currentView === "active") { if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; } else window.scrollTo(0, 0); } renderActive.at = at; }
+  { const at = w.id + ":" + curEx; if (renderActive.at && renderActive.at !== at) NOTE_ED = null; if (renderActive.at && renderActive.at !== at && currentView === "active") { if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; } else window.scrollTo(0, 0); } renderActive.at = at; }
 
   const original = ex[0];
   const altKey = w.id + ":" + curEx;
@@ -4420,9 +4540,10 @@ function renderActive() {
   let light = 0;
   if (!adj && p.lo) for (let j = p.n - 1; j >= 0; j--) {
     const t = S.s[w.id + ":" + curEx + ":" + j];
+    if (t && t.d && tagD(t)) continue; // дроп-сет легче нарочно
     if (t && t.d) { const tw0 = +t.w || tw, tr0 = +t.r || 0; if (tw0 > 0 && tr0 && tr0 <= p.lo - 2) light = Math.max(2.5, r25(tw0 * 0.93)); if (light >= tw0) light = 0; break; }
   }
-  const prevSet = (j, f) => { for (let i = j - 1; i >= 0; i--) { const t = S.s[w.id + ":" + curEx + ":" + i]; if (t && t.d && +t[f] > 0) return t[f]; } return ""; };
+  const prevSet = (j, f) => { for (let i = j - 1; i >= 0; i--) { const t = S.s[w.id + ":" + curEx + ":" + i]; if (t && t.d && !tagD(t) && +t[f] > 0) return t[f]; } return ""; };
   const sugW0 = j => light ? light : lite ? lw : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
   // первый раз со штангой: пустой гриф, как и советует подсказка (EZ-гриф ~10 кг); гантели и тренажёры не угадываем
   const firstW = () => !ls && !tw && exKind(nm) !== "bw" && exKind(nm) !== "time" ? (isBarbell(nm) ? 20 : /EZ/.test(nm) ? 10 : "") : "";
@@ -4436,16 +4557,33 @@ function renderActive() {
   $("set-head").children[2].textContent = exKind(nm) === "time" ? "Секунды" : uniOf(nm) ? "Повторы на " + uniOf(nm) : "Повторы";
   $("btn-tech").hidden = !TECH[nm];
   $("btn-tech").onclick = () => openExDetail(nm);
+  noteMount(nm);
+  { const m = $("ss-msg"), pr0 = ssPair(w, curEx), oth = pr0 ? exNm(w, pr0[0] === curEx ? pr0[1] : pr0[0]) : "";
+    m.hidden = !(SS_GO && pr0);
+    if (!m.hidden) m.textContent = SS_GO === 1 ? "Суперсет: сразу сюда, без отдыха после «" + oth + "»" : "Суперсет: отдых один на пару, теперь снова «" + nm + "»";
+    SS_GO = 0; }
   $("active-progress").textContent = (curEx + 1) + " / " + w.e.length;
   woTime();
   // next exercise card: what comes after this one (with its replacement, if chosen)
   // on the last exercise the card says the workout ends here; a tap opens the queue sheet
-  const nx = w.e[curEx + 1];
+  const nx = w.e[curEx + 1], prN = ssPair(w, curEx), ssTo = prN ? (prN[0] === curEx ? prN[1] : prN[0]) : -1;
   $("nx-card").hidden = false;
-  $("nx-card").classList.toggle("fin", !nx);
-  if (nx) { const nn = S.alt[w.id + ":" + (curEx + 1)] || nx[0], nu = uniOf(nn); $("nx-name").textContent = nn; $("nx-rx").textContent = rxStr(nn, rxN(w, curEx + 1)) + (nu ? " на " + nu : ""); $("nx-rx").hidden = false; }
+  $("nx-card").classList.toggle("fin", !nx && !(ssTo >= 0 && openSet(w, ssTo) >= 0));
+  $("nx-card").querySelector(".nx-lab").textContent = "дальше";
+  if (ssTo >= 0 && openSet(w, ssTo) >= 0 && openSet(w, curEx) >= 0) {
+    // в суперсете дальше — напарник: после первого сразу, после второго — после отдыха
+    const nn = exNm(w, ssTo), [d0, n0] = nqDoneSets(w, ssTo);
+    $("nx-card").querySelector(".nx-lab").textContent = "дальше по суперсету";
+    $("nx-name").textContent = nn;
+    $("nx-rx").textContent = ssTo > curEx ? "без отдыха" : "подход " + Math.min(d0 + 1, n0) + " из " + n0;
+    $("nx-rx").hidden = false;
+  } else if (nx) { const nn = S.alt[w.id + ":" + (curEx + 1)] || nx[0], nu = uniOf(nn); $("nx-name").textContent = nn; $("nx-rx").textContent = rxStr(nn, rxN(w, curEx + 1)) + (nu ? " на " + nu : ""); $("nx-rx").hidden = false; }
   else { $("nx-name").textContent = "Завершить тренировку"; const lf = nqLeft(w).filter(i => i !== curEx).length; $("nx-rx").textContent = lf ? "ещё " + lf + " не " + plural(lf, "доделано", "доделаны", "доделано") : ""; $("nx-rx").hidden = !lf; }
   if (!$("nq-sheet").hidden) nqRender();
+  { const b = $("nx-ss"), pr = ssPair(w, curEx);
+    b.hidden = !pr && !ssCan(w, curEx);
+    b.textContent = pr ? "Разъединить суперсет" : "Суперсет со следующим: без отдыха между ними";
+    b.onclick = () => { ensurePlan(); const w2 = wk(), p2 = ssPair(w2, curEx); if (p2) ssSet(w2, p2[0], false); else ssSet(w2, curEx, true); buzz("tap"); renderActive(); }; }
 
   // progress segments: tap to jump to an exercise
   const segs = $("segs");
@@ -4456,8 +4594,9 @@ function renderActive() {
     for (let j = 0; j < n; j++) { const tt = S.s[w.id + ":" + i + ":" + j]; if (!(tt && tt.d)) { all = false; break; } }
     const b = document.createElement("button");
     b.type = "button";
-    b.className = (all ? "done" : "") + (i === curEx ? " cur" : "");
-    b.setAttribute("aria-label", "Упражнение " + (i + 1) + ": " + x[0]);
+    const sp = ssPair(w, i);
+    b.className = (all ? "done" : "") + (i === curEx ? " cur" : "") + (sp ? (sp[0] === i ? " ss-a" : " ss-b") : "");
+    b.setAttribute("aria-label", "Упражнение " + (i + 1) + ": " + x[0] + (sp ? ", суперсет" : ""));
     b.onclick = () => { curEx = i; renderActive(); };
     segs.appendChild(b);
   });
@@ -4476,6 +4615,7 @@ function renderActive() {
   const le = LIBMAP[nm];
   if (le) chip(le.g + " · " + (le.k === "b" ? "базовое" : "изолирующее"), "mute");
   if (tiredNow()) chip(tiredNow() === "short" ? "после смены: короче" : "после смены: легче", "mute");
+  { const sp = ssPair(w, curEx); if (sp) chip("суперсет · " + (sp[0] === curEx ? "1" : "2") + " из 2", "ss"); }
 
   // goal for today
   const eg = $("ex-goal");
@@ -4552,13 +4692,14 @@ function renderActive() {
     const bwEx = exKind(nm) === "bw" || exKind(nm) === "time", timedEx = exKind(nm) === "time", rack = isDb(nm);
     const num = v => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) ? x : NaN; };
     const fmtN = v => isFinite(v) ? String(Math.round(v * 100) / 100).replace(".", ",") : "";
+    const base = setsBase(w, curEx), wEx = exKind(nm) === "w" || exKind(nm) === "assist";
     if (F >= 0) {
-      const k = fkey + ":" + F, t = S.s[k] || {};
+      const k = fkey + ":" + F, t = S.s[k] || {}, xd = F >= base;
       const box = document.createElement("div");
       box.className = "fz" + (t.d ? " edit" : "");
       const wv0 = t.w || (sugW(F) && isFinite(+sugW(F)) && +sugW(F) > 0 ? String(sugW(F)) : ""), rv0 = t.r || (sugR(F) ? String(sugR(F)) : "");
       box.innerHTML =
-        '<div class="fz-lab">Подход ' + (F + 1) + ' из ' + p.n + (t.d ? ' · записан' : '') + '</div>' +
+        '<div class="fz-lab">' + (xd ? 'Дроп-сет · сразу после подхода, без отдыха' : 'Подход ' + (F + 1) + ' из ' + base) + (t.d ? ' · записан' : '') + '</div>' +
         '<div class="fz-row fz-w"' + (timedEx ? ' hidden' : '') + '><button type="button" class="fz-pm" data-f="w" data-d="-1" aria-label="Меньше вес"></button>' +
         '<label class="fz-num"><input id="fz-w" type="text" inputmode="decimal" autocomplete="off" aria-label="Вес, кг" placeholder="0"><span>' + (bwEx ? "доп. кг" : rack ? "кг, гантель" : "кг") + '</span></label>' +
         '<button type="button" class="fz-pm" data-f="w" data-d="1" aria-label="Больше вес"></button></div>' +
@@ -4566,8 +4707,12 @@ function renderActive() {
         '<label class="fz-num"><input id="fz-r" type="text" inputmode="numeric" autocomplete="off" aria-label="' + (timedEx ? "Секунды" : "Повторы") + '" placeholder="0"><span>' + (timedEx ? "секунд" : "повторов") + '</span></label>' +
         '<button type="button" class="fz-pm" data-f="r" data-d="1" aria-label="Больше повторов"></button></div>' +
         (ls && ls[F] && (+ls[F][0] || (bwEx && +ls[F][1])) ? '<div class="fz-prev">прошлый раз ' + homeEsc(bwEx ? setStr(nm, ls[F][0], ls[F][1]) : fmtKg(+ls[F][0]) + " × " + (ls[F][1] || "?")) + '</div>' : '') +
+        // отметки подхода: «до отказа» учитывает подсказка веса, дроп-сет не идёт в «прошлый раз» и прибавку
+        '<div class="fz-tags">' + (timedEx ? '' : '<button type="button" class="fz-tag' + (tagF(t) ? ' on' : '') + '" data-tg="f" aria-pressed="' + tagF(t) + '">До отказа</button>') +
+        (wEx ? '<button type="button" class="fz-tag' + (tagD(t) || xd ? ' on' : '') + '" data-tg="d" aria-pressed="' + (tagD(t) || xd) + '"' + (xd ? ' disabled' : '') + '>Дроп-сет</button>' : '') + '</div>' +
         '<button type="button" class="fz-rec" id="fz-rec">' + (t.d ? "Сохранить" : "Записал") + '</button>' +
-        (t.d ? '<button type="button" class="link fz-undo" id="fz-undo">Снять отметку с подхода</button>' : '');
+        (t.d ? '<button type="button" class="link fz-undo" id="fz-undo">Снять отметку с подхода</button>' : '') +
+        (xd && !t.d && F === p.n - 1 ? '<button type="button" class="link fz-undo" id="fz-xdel">Убрать дроп-сет</button>' : '');
       sets.appendChild(box);
       const iw = $("fz-w"), ir = $("fz-r");
       iw.value = wv0 ? fmtN(num(wv0)) : ""; ir.value = rv0;
@@ -4594,6 +4739,14 @@ function renderActive() {
       iw.oninput = () => { fit(iw); const v = num(iw.value); (S.s[k] = S.s[k] || {}).w = isFinite(v) ? String(v) : ""; save(); lab(); drawPlates(nm, v); };
       ir.oninput = () => { fit(ir); (S.s[k] = S.s[k] || {}).r = ir.value.replace(/\D/g, ""); save(); };
       if (timedEx) box.insertBefore(plankTimer(k, ir, +sugR(F) || p.lo || 30), $("fz-rec"));
+      if (!box.querySelector(".fz-tag")) box.querySelector(".fz-tags").remove();
+      box.querySelectorAll(".fz-tag").forEach(b => b.onclick = () => {
+        const o = S.s[k] = S.s[k] || {}, on = !b.classList.contains("on");
+        o.x = b.dataset.tg === "f" ? tagMk(tagD(o) || xd, on) : tagMk(on, tagF(o));
+        if (!o.x) delete o.x;
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); save(); buzz("tap");
+      });
+      if ($("fz-xdel")) $("fz-xdel").onclick = () => { delete S.s[k]; S.xs[fkey] = xsN(w, curEx) - 1; if (!(S.xs[fkey] > 0)) delete S.xs[fkey]; FOCUS.j = -1; save(); renderActive(); };
       drawPlates(nm, num(iw.value));
       $("fz-rec").onclick = async () => {
         const o = S.s[k] = S.s[k] || {}, wv = num(iw.value), rv = parseInt(ir.value, 10);
@@ -4607,13 +4760,14 @@ function renderActive() {
           inp.focus(); buzz("warn"); return;
         }
         o.w = isFinite(W2) && W2 > 0 ? String(W2) : ""; o.r = String(rv);
+        if (xd) o.x = tagMk(true, tagF(o));
         const was = o.d; o.d = true;
         FOCUS.j = -1;
         if (!was) {
           POP = k; buzz("set");
           if (!S.ws) S.ws = {};
           if (!S.ws[w.id]) S.ws[w.id] = Date.now();
-          { const rs = restFor(nm, ex[1], o.r); rest(rs[0], rs[1]); }
+          afterSet(w, curEx, o);
           liveTick(w.n);
         }
         save(); renderActive();
@@ -4631,15 +4785,32 @@ function renderActive() {
     for (let j = 0; j < p.n; j++) {
       const t = S.s[fkey + ":" + j] || {}, b = document.createElement("button");
       b.type = "button";
-      b.className = "fz-tk" + (t.d && j !== F ? " d" : "") + (j === F ? " c" : "") + (fkey + ":" + j === POP ? " pop" : "");
-      if (j === F) b.textContent = "→ " + (j + 1);
-      else if (t.d && !bwEx && +t.w > 0) b.innerHTML = "<b>" + fmtKg(+t.w) + "</b><small>× " + homeEsc(t.r) + "</small>";
-      else b.textContent = t.d ? setStr(nm, t.w, t.r) : String(j + 1);
-      b.setAttribute("aria-label", "Подход " + (j + 1) + (t.d ? ", записан" : ""));
+      const xj = j >= base, tg = (tagD(t) || xj ? " · дроп" : "") + (tagF(t) ? " · отказ" : "");
+      b.className = "fz-tk" + (t.d && j !== F ? " d" : "") + (j === F ? " c" : "") + (xj ? " xd" : "") + (fkey + ":" + j === POP ? " pop" : "");
+      if (j === F) b.textContent = "→ " + (xj ? "дроп" : j + 1);
+      else if (t.d && !bwEx && +t.w > 0) b.innerHTML = "<b>" + fmtKg(+t.w) + "</b><small>× " + homeEsc(t.r) + tg + "</small>";
+      else b.textContent = t.d ? setStr(nm, t.w, t.r) + tg : xj ? "дроп" : String(j + 1);
+      b.setAttribute("aria-label", (xj ? "Дроп-сет" : "Подход " + (j + 1)) + (t.d ? ", записан" : "") + (tagF(t) ? ", до отказа" : ""));
       b.onclick = () => { FOCUS = { key: fkey, j }; renderActive(); };
       tape.appendChild(b);
     }
     sets.appendChild(tape);
+    // дроп-сет: ещё подход сразу после последнего, вес примерно на 20% меньше; отдых сбрасывается
+    { let lj = -1; for (let j = p.n - 1; j >= 0; j--) { const t = S.s[fkey + ":" + j]; if (t && t.d && +t.w > 0) { lj = j; break; } }
+      const lastOpen = F >= base && !(S.s[fkey + ":" + F] || {}).d;
+      if (exKind(nm) === "w" && lj >= 0 && !lastOpen && xsN(w, curEx) < 6) {
+        const db = document.createElement("button");
+        db.type = "button"; db.className = "link fz-drop"; db.id = "fz-drop";
+        const dw = dropW(nm, S.s[fkey + ":" + lj].w);
+        db.textContent = "+ Дроп-сет" + (dw ? " · " + fmtKg(dw) + " кг" : "");
+        db.onclick = () => {
+          const j = setsN(w, curEx);
+          S.xs = S.xs || {}; S.xs[fkey] = xsN(w, curEx) + 1;
+          S.s[fkey + ":" + j] = { w: dw ? String(dw) : "", x: "d" };
+          FOCUS = { key: fkey, j }; stopT(false); buzz("tap"); save(); renderActive();
+        };
+        sets.appendChild(db);
+      } }
     const sw = document.createElement("button");
     sw.type = "button"; sw.className = "link fz-mode"; sw.textContent = "Показать таблицей";
     sw.onclick = () => { S.oldInput = true; save(); renderActive(); };
@@ -4707,8 +4878,7 @@ function renderActive() {
         if (!o.r) o.r = ir.value || (/^\d+$/.test(ir.placeholder) ? ir.placeholder : "");
         if (!S.ws) S.ws = {};
         if (!S.ws[w.id]) S.ws[w.id] = Date.now();
-        const rs = restFor(nm, ex[1], o.r);
-        rest(rs[0], rs[1]);
+        afterSet(w, curEx, o);
         liveTick(w.n);
       }
       save();
@@ -4823,6 +4993,11 @@ function renderEdit() {
   $("alt-panel").hidden = true;
   $("ex-goal").hidden = true;
   $("wu-block").hidden = true;
+  $("ex-note").hidden = true;
+  $("btn-note").hidden = true;
+  $("nx-ss").hidden = true;
+  $("ss-msg").hidden = true;
+  NOTE_ED = null;
 
   const list = $("sets-list");
 
@@ -4837,8 +5012,9 @@ function renderEdit() {
   $("ed-meta").onchange = e => { w.m = e.target.value; save(); };
 
   w.e.forEach((x, i) => {
-    const c = document.createElement("div");
-    c.className = "card";
+    const c = document.createElement("div"), sp = ssPair(w, i);
+    c.className = "card" + (sp ? " ed-ss" : "");
+    const ssB = sp && sp[0] === i ? `<button class="btn-sm" data-ss="${i}" aria-pressed="true">Суперсет со следующим ✓</button>` : ssCan(w, i) ? `<button class="btn-sm" data-ss="${i}" aria-pressed="false">Суперсет со следующим</button>` : "";
     c.innerHTML = `
       <label class="hint">Упражнение<input class="ed" list="lib-names" data-i="${i}" data-f="0" value="${homeEsc(x[0])}"></label>
       <label class="hint" style="margin-top:8px;display:block">Подходы × повторы<input class="ed" data-i="${i}" data-f="1" value="${x[1]}"></label>
@@ -4846,6 +5022,7 @@ function renderEdit() {
         <button class="btn-sm" data-up="${i}">↑</button>
         <button class="btn-sm" data-down="${i}">↓</button>
         <button class="btn-sm" data-del="${i}">Удалить</button>
+        ${ssB}
       </div>
     `;
     list.appendChild(c);
@@ -4858,10 +5035,12 @@ function renderEdit() {
       save();
     };
   });
+  list.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => { const i = +b.dataset.ss; ssSet(w, i, !ssPair(w, i)); renderEdit(); });
   list.querySelectorAll("[data-up]").forEach(b => b.onclick = () => moveEx(+b.dataset.up, -1));
   list.querySelectorAll("[data-down]").forEach(b => b.onclick = () => moveEx(+b.dataset.down, 1));
   list.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
     if (w.e.length < 2) return;
+    ssDel(w, +b.dataset.del);
     w.e.splice(+b.dataset.del, 1);
     save();
     renderEdit();
@@ -4891,7 +5070,7 @@ function renderEdit() {
     if (!(await uiAsk("Удалить тренировку «" + w.n + "»? История прошлых тренировок сохранится.", "Удалить", true))) return;
     const id = w.id;
     W.splice(W.indexOf(w), 1);
-    [S.s, S.alt].forEach(o => { if (o) Object.keys(o).forEach(k => { if (k.startsWith(id + ":")) delete o[k]; }); });
+    [S.s, S.alt, S.xs].forEach(o => { if (o) Object.keys(o).forEach(k => { if (k.startsWith(id + ":")) delete o[k]; }); });
     EDIT = false;
     cur = W[0].id;
     stopT(false);
@@ -4908,6 +5087,7 @@ function moveEx(i, d) {
   const w = wk();
   const j = i + d;
   if (j < 0 || j >= w.e.length) return;
+  ssMove(w, i, j);
   [w.e[i], w.e[j]] = [w.e[j], w.e[i]];
   save();
   renderEdit();
@@ -4945,6 +5125,8 @@ function nqRender() {
     h += '<div class="nq-next"><div class="nq-lab">следующее</div><div class="nq-nm">' + homeEsc(nm) + '</div>' +
       '<div class="chips"><span class="chip">' + homeEsc(rxOf(ni)) + '</span><span class="chip mute">отдых ' + Math.floor(rs / 60) + ":" + String(rs % 60).padStart(2, "0") + '</span>' + (d ? '<span class="chip mute">' + (d >= sn ? "сделано" : d + " из " + sn) + '</span>' : '') + '</div>' +
       (nm !== orig ? '<div class="nq-sub">вместо ' + homeEsc(orig) + '</div>' : '') +
+      (noteOf(nm) ? '<div class="nq-sub">Заметка: ' + homeEsc(noteOf(nm)) + '</div>' : '') +
+      (ssPair(w, ni) ? '<div class="nq-sub">' + (ssPair(w, ni)[0] === ni ? "суперсет со следующим" : "суперсет с «" + homeEsc(nmOf(ni - 1)) + "»") + '</div>' : '') +
       '<div class="nq-hint">' + nqHint(nm, w.e[ni][1]) + '</div>' +
       '<button class="btn pri" type="button" data-go="' + ni + '">Перейти</button></div>';
   } else {
@@ -5019,6 +5201,7 @@ function cancelWorkout() {
   Object.keys(S.s).forEach(k => { if (k.startsWith(w.id + ":")) delete S.s[k]; });
   if (S.ws) delete S.ws[w.id];
   if (S.fl) Object.keys(S.fl).forEach(k => { if (k.startsWith(w.id + ":")) delete S.fl[k]; });
+  if (S.xs) Object.keys(S.xs).forEach(k => { if (k.startsWith(w.id + ":")) delete S.xs[k]; });
   liveOff();
   EDIT = false;
   save();
@@ -5045,7 +5228,8 @@ function finishWorkout() {
     for (let j = 0; j < p.n; j++) {
       const k = w.id + ":" + i + ":" + j;
       const t = S.s[k] || {};
-      sets.push([t.w || "", t.r || "", !!t.d]);
+      const tg = tagOf(t);
+      sets.push(tg && t.d ? [t.w || "", t.r || "", true, tg] : [t.w || "", t.r || "", !!t.d]);
       if (t.d && t.w && t.r && exKind(nm) !== "assist") bestE = Math.max(bestE, (+t.w) * (1 + (+t.r) / 30));
     }
     if (bestE && best[nm] && bestE > best[nm].e + 0.01) {
@@ -5060,6 +5244,9 @@ function finishWorkout() {
   });
   entry.pr = prs;
   if (tiredNow()) entry.lt = tiredNow();
+  // суперсеты этой тренировки — для истории; пара, где ничего не сделано, не нужна
+  { const ss = ssList(w).filter(i => entry.e[i][1].some(t => t[2]) && entry.e[i + 1][1].some(t => t[2])); if (ss.length) entry.ss = ss; }
+  if (S.xs) Object.keys(S.xs).forEach(k => { if (k.startsWith(w.id + ":")) delete S.xs[k]; });
   if (S.adj) entry.e.forEach(x => { const a = S.adj[x[0]]; if (a && x[1].some(t => t[2])) { a.n--; if (a.n <= 0) delete S.adj[x[0]]; } });
   if (started) { const mins = Math.round((Date.now() - started) / 60000); if (mins > 0 && mins < 600) entry.dur = mins; }
   if (S.ws) delete S.ws[w.id];
@@ -7003,6 +7190,7 @@ function openExDetail(name) {
   tag.className = "hint";
   tag.textContent = e.g + " · " + (e.k === "b" ? "базовое" : "изолирующее") + " · работают: " + tc[0];
   box.appendChild(tag);
+  if (noteOf(name)) { const nt = document.createElement("div"); nt.className = "ex-note-t"; nt.style.cursor = "default"; nt.innerHTML = PIN_SVG + '<span>Твоя заметка: ' + homeEsc(noteOf(name)) + '</span>'; box.appendChild(nt); }
   const bd = document.createElement("div");
   bd.className = "body-wrap";
   const rg = exRegions(name), fl = {};
@@ -7229,13 +7417,17 @@ function renderProgress() {
           <span class="h-cnt">${dn}/${tot}${prOf(h) ? " " + ICON.trophy + prOf(h) : ""}</span>
         </summary>
       `;
-      h.e.forEach(x => {
+      const hss = Array.isArray(h.ss) ? h.ss : [];
+      h.e.forEach((x, xi) => {
         const p = document.createElement("div");
         p.className = "pl";
         // empty sets that were never filled in say nothing, so they are left out; an exercise with none says so
         const shown = x[1].filter(t => t[2] || t[0] || t[1]);
         if (!shown.length) p.classList.add("pl-skip");
-        p.textContent = x[0] + ": " + (shown.length ? shown.map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1])).join(", ") : "не делал") + (FEEL_W[+x[2]] ? " · " + FEEL_W[+x[2]] : "");
+        const ssA = hss.includes(xi), ssB = hss.includes(xi - 1);
+        if (ssA || ssB) p.classList.add("pl-ss");
+        const tg = t => tagD(t) && tagF(t) ? " (дроп, отказ)" : tagD(t) ? " (дроп)" : tagF(t) ? " (отказ)" : "";
+        p.textContent = (ssA ? "Суперсет: " : "") + x[0] + ": " + (shown.length ? shown.map(t => (t[2] ? "" : "– ") + setStr(x[0], t[0], t[1]) + tg(t)).join(", ") : "не делал") + (FEEL_W[+x[2]] ? " · " + FEEL_W[+x[2]] : "");
         // what changed against the last time this exercise was done
         const dl = shown.length && histDelta(h, x[0]);
         if (dl) { const b = document.createElement("span"); b.className = "pl-d " + dl.c; b.textContent = dl.t; if (dl.c === "same") b.title = b.ariaLabel = "как в прошлый раз"; p.appendChild(b); }
@@ -7494,7 +7686,7 @@ function startTravel() {
 }
 
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, tired: S.tired || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null, rpgIntro: S.rpgIntro ? 1 : 0, sex: S.sex === "f" ? "f" : "m" });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, tired: S.tired || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null, rpgIntro: S.rpgIntro ? 1 : 0, sex: S.sex === "f" ? "f" : "m", note: S.note || {} });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -7510,8 +7702,8 @@ function cleanHistory(h) {
   return (Array.isArray(h) ? h : []).filter(x => x && typeof x === "object" && isFinite(new Date(x.t).getTime()) && Array.isArray(x.e)).map(x => ({
     ...x, n: String(x.n || "Тренировка"),
     e: x.e.filter(y => Array.isArray(y) && typeof y[0] === "string" && Array.isArray(y[1]))
-      .map(y => { const z = [y[0], y[1].filter(t => Array.isArray(t)).map(t => [String(t[0] == null ? "" : t[0]).replace(",", "."), String(t[1] == null ? "" : t[1]), !!t[2]])]; if (y[2]) z.push(y[2]); return z; })
-  })).sort((a, b) => new Date(a.t) - new Date(b.t));
+      .map(y => { const z = [y[0], y[1].filter(t => Array.isArray(t)).map(t => { const a = [String(t[0] == null ? "" : t[0]).replace(",", "."), String(t[1] == null ? "" : t[1]), !!t[2]], g = /^d?f?$/.test(String(t[3] || "")) ? String(t[3] || "") : ""; if (g && a[2]) a.push(g); return a; })]; if (y[2]) z.push(y[2]); return z; })
+  })).map(x => { if (x.ss !== undefined) { const ss = Array.isArray(x.ss) ? x.ss.filter(i => Number.isInteger(i) && i >= 0 && i + 1 < x.e.length) : []; if (ss.length) x.ss = ss; else delete x.ss; } return x; }).sort((a, b) => new Date(a.t) - new Date(b.t));
 }
 const BK_PREV = "trk2-before-restore";
 function applyBackup(o) {
@@ -7541,6 +7733,7 @@ function applyBackup(o) {
     if (o.qCfg && typeof o.qCfg === "object") S.qCfg = o.qCfg;
     if (o.rpgIntro) S.rpgIntro = 1;
     if (o.sex === "f" || o.sex === "m") S.sex = o.sex;
+    if (o.note && typeof o.note === "object") { S.note = {}; Object.keys(o.note).forEach(k => { const v = o.note[k]; if (typeof v === "string" && v.trim()) S.note[String(k).slice(0, 80)] = v.replace(/\s+/g, " ").trim().slice(0, NOTE_MAX); }); }
     canonAll();
     if (!save()) { try { localStorage.removeItem(BK_PREV); } catch (e) {} save(); } // снимок не влез — важнее сохранить восстановленное
     applyLook();
