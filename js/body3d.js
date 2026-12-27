@@ -70,6 +70,137 @@ POSES.closegrip = {
 };
 const BACK = { hand: { p: [0.33, 0.47, -0.09], s: "t" }, pole: { d: [0.4, -1, -0.5], s: "t" } };
 POSES.lunge_bar = { cam: POSES.lunge.cam, bar: "back", a: P(Object.assign({}, POSES.lunge.a, BACK)), b: P(Object.assign({}, POSES.lunge.b, BACK)) };
+// ---- more moves ----
+const BOX = (c, sz, r, legs, m) => ({ c, s: sz, r, legs, m });
+const SEAT = BOX([0, 0.45, 0.02], [0.34, 0.07, 0.36], 0, [-0.1, 0.14]);
+const FLAT = { a: POSES.bench.a, b: POSES.bench.b };
+const LIE = { root: [0.56, 0.15, -90], head: 0, foot: { p: [0.27, 0.07, 0.66] }, kpole: { d: [0.3, 1, 0.4] } };
+const INC = { root: [0.57, 0.0, -50], head: 0, foot: { p: [0.25, 0.07, 0.52] }, kpole: { d: [0.3, 1, 0.5] } };
+const INC_PROPS = [SEAT, BOX([0, 0.74, -0.33], [0.3, 0.07, 0.8], 40, [-0.55])];
+const FLOOR_BACK = { root: [0.11, 0.08, -90], head: 0 };
+const KNEES_UP = { foot: { p: [0.15, 0.07, 0.42] }, kpole: { d: [0.2, 1, 0.4] } };
+const SIT = { root: [0.56, 0.0, -6], hip: [-86, 9], kn: 88 };
+const HINGE_LEGS = { foot: { p: [0.13, 0.07, 0.03] }, kpole: { d: [0.25, 0, 1] } };
+Object.assign(POSES, {
+  incline: { cam: [0, 0, 20], bar: "plates", props: INC_PROPS,
+    a: P(Object.assign({}, INC, { hand: { p: [0.29, 1.46, -0.36] }, pole: { d: [1, -0.3, 0.3] } })),
+    b: P(Object.assign({}, INC, { hand: { p: [0.3, 0.99, -0.2] }, pole: { d: [1, -0.4, 0.3] } })) },
+  decline: { cam: [0, 0, 22], bar: "plates", props: [BOX([0, 0.37, -0.09], [0.3, 0.07, 1.15], -18, [-0.5, 0.3]), BOX([0, 0.38, 0.62], [0.36, 0.08, 0.08], 0, [0.62])],
+    a: P({ root: [0.6, 0.2, -108], head: 0, hand: { p: [0.29, 1.04, -0.26] }, pole: { d: [1, -0.3, 0.3] }, foot: { p: [0.11, 0.3, 0.56] }, kpole: { d: [0, 1, 0.2] } }),
+    b: P({ root: [0.6, 0.2, -108], head: 0, hand: { p: [0.3, 0.68, -0.12] }, pole: { d: [1, -0.4, 0.3] }, foot: { p: [0.11, 0.3, 0.56] }, kpole: { d: [0, 1, 0.2] } }) },
+  fly: { cam: [0, 0, 24], benchFlat: true,
+    a: P(Object.assign({}, LIE, { hand: { p: [0.1, 1.0, -0.33] }, pole: { d: [1, 0, 0] } })),
+    b: P(Object.assign({}, LIE, { hand: { p: [0.62, 0.57, -0.33] }, pole: { d: [0.3, -1, 0] } })) },
+  fly_incline: { cam: [0, 0, 20], props: INC_PROPS,
+    a: P(Object.assign({}, INC, { hand: { p: [0.1, 1.42, -0.37] }, pole: { d: [1, 0, 0] } })),
+    b: P(Object.assign({}, INC, { hand: { p: [0.62, 0.95, -0.43] }, pole: { d: [0.3, -0.8, -0.5] } })) },
+  pullover: { cam: [0, 0, 22], benchFlat: true, load: "db1", db1: "along",
+    a: P(Object.assign({}, LIE, { hand: { p: [0.05, 1.03, -0.36] }, pole: { d: [1, 0, 0.3] } })),
+    b: P(Object.assign({}, LIE, { hand: { p: [0.05, 0.62, -0.94] }, pole: { d: [0.6, 1, 0] } })) },
+  dips: { cam: [0, 0, 12], dipbars: 1.15, load: "none",
+    a: P({ root: [1.2, 0.04, 0], spine: 10, hand: { p: [0.27, 1.17, 0.1] }, pole: { d: [0, 0, -1] }, hip: [-12, 4], kn: 70 }),
+    b: P({ root: [0.95, -0.02, 0], spine: 24, head: -10, hand: { p: [0.27, 1.17, 0.1] }, pole: { d: [0.25, 0.3, -1] }, hip: [-18, 4], kn: 78 }) },
+  shrug: { cam: [0, 0, 10], bar: "plates",
+    a: P({ hand: { p: [0.22, -0.58, 0.13], s: "hang" }, pole: { d: [0.3, 0, -1] } }),
+    b: P({ shrug: 24, hand: { p: [0.22, -0.58, 0.13], s: "hang" }, pole: { d: [0.3, 0, -1] } }) },
+  shrug_db: { cam: [0, 0, 10],
+    a: P({ hand: { p: [0.24, -0.58, -0.01], s: "hang" }, pole: { d: [0.3, 0, -1] } }),
+    b: P({ shrug: 24, hand: { p: [0.24, -0.58, -0.01], s: "hang" }, pole: { d: [0.3, 0, -1] } }) },
+  superman: { cam: [0, 0, 24], load: "none",
+    a: P({ root: [0.14, 0, 90], head: -8, sh: [-160, 14], el: -6, hip: [0, 6], an: 50 }),
+    b: P({ root: [0.14, 0, 90], spine: -14, head: -20, sh: [-176, 14], el: -6, hip: [14, 6], an: 50 }) },
+  hyper: { cam: [0, 0, 14], load: "none",
+    props: [BOX([0, 0.7, -0.02], [0.42, 0.08, 0.4], -45, [], "bench"), BOX([0, 0.2, -0.66], [0.42, 0.05, 0.3], -10, [-0.66]), BOX([0, 0.38, -0.3], [0.06, 0.06, 0.75], 30, [], "iron")],
+    a: P({ root: [0.92, 0, 45], head: -12, hand: { p: [0.03, 0.38, 0.19], s: "t" }, pole: { d: [1, -0.4, 0.3], s: "t" }, foot: { p: [0.12, 0.27, -0.6] }, kpole: { d: [0, 0, 1] } }),
+    b: P({ root: [0.92, 0, 118], head: 4, hand: { p: [0.03, 0.38, 0.19], s: "t" }, pole: { d: [1, -0.4, 0.3], s: "t" }, foot: { p: [0.12, 0.27, -0.6] }, kpole: { d: [0, 0, 1] } }) },
+  front: { cam: [0, 0, 14], bar: "plates",
+    a: P({ spine: 3, hand: { p: [0.17, 0.5, 0.17], s: "t" }, pole: { d: [0.3, 0, 1], s: "t" }, foot: { p: [0.15, 0.07, 0.02] }, kpole: { d: [0.35, 0, 1] } }),
+    b: P({ root: [0.53, -0.14, 0], spine: 22, head: -12, hand: { p: [0.17, 0.5, 0.17], s: "t" }, pole: { d: [0.3, 0, 1], s: "t" }, foot: { p: [0.15, 0.07, 0.02] }, kpole: { d: [0.35, 0, 1] } }) },
+  goblet: { cam: [0, 0, 14], load: "db1",
+    a: P({ spine: 3, hand: { p: [0.05, 0.37, 0.2], s: "t" }, pole: { d: [0.4, -1, 0.3], s: "t" }, foot: { p: [0.17, 0.07, 0.03] }, kpole: { d: [0.4, 0, 1] } }),
+    b: P({ root: [0.53, -0.13, 0], spine: 24, head: -12, hand: { p: [0.05, 0.37, 0.2], s: "t" }, pole: { d: [0.4, -1, 0.3], s: "t" }, foot: { p: [0.17, 0.07, 0.03] }, kpole: { d: [0.4, 0, 1] } }) },
+  sumo: { cam: [0, 0, 12], load: "db1",
+    a: P({ hand: { p: [0.05, -0.56, 0.1], s: "hang" }, pole: { d: [1, 0, -0.5] }, foot: { p: [0.3, 0.07, 0.05] }, kpole: { d: [0.8, 0, 0.6] } }),
+    b: P({ root: [0.64, -0.06, 0], spine: 14, head: -8, hand: { p: [0.05, -0.56, 0.12], s: "hang" }, pole: { d: [1, 0, -0.5] }, foot: { p: [0.3, 0.07, 0.05] }, kpole: { d: [0.8, 0, 0.6] } }) },
+  squat_bw: { cam: [0, 0, 14], load: "none",
+    a: P({ sh: [-88, 10], el: -4, foot: { p: [0.15, 0.07, 0.02] }, kpole: { d: [0.35, 0, 1] } }),
+    b: P({ root: [0.55, -0.18, 0], spine: 36, head: -20, sh: [-100, 10], el: -4, foot: { p: [0.15, 0.07, 0.02] }, kpole: { d: [0.35, 0, 1] } }) },
+  bulgarian: { cam: [0, 0, 12], props: [BOX([0, 0.42, -0.66], [0.32, 0.07, 0.42], 0, [-0.8, -0.5])],
+    a: P({ root: [0.9, 0.0, 0], spine: 6, sh: [0, 9], el: -8, footL: { p: [0.12, 0.07, 0.32] }, footR: { p: [-0.12, 0.5, -0.55] }, kpole: { d: [0, 0, 1] } }),
+    b: P({ root: [0.55, -0.06, 0], spine: 12, sh: [0, 9], el: -8, footL: { p: [0.12, 0.07, 0.32] }, footR: { p: [-0.12, 0.5, -0.55] }, kpole: { d: [0, 0, 1] } }) },
+  thrust: { cam: [0, 0, 18], bar: "plates", props: [BOX([0, 0.42, -0.72], [1.0, 0.07, 0.42], 0, [])],
+    a: P({ root: [0.3, -0.12, -50], head: 22, hand: { p: [0.32, 0.0, 0.21], s: "t" }, pole: { d: [0.3, 0.6, -0.4], s: "t" }, foot: { p: [0.17, 0.07, 0.36] }, kpole: { d: [0.2, 1, 0.5] } }),
+    b: P({ root: [0.6, -0.02, -92], head: 32, hand: { p: [0.32, 0.0, 0.21], s: "t" }, pole: { d: [0.3, 0.6, -0.4], s: "t" }, foot: { p: [0.17, 0.07, 0.36] }, kpole: { d: [0.2, 1, 0.5] } }) },
+  bridge: { cam: [0, 0, 20], load: "none",
+    a: P(Object.assign({}, FLOOR_BACK, KNEES_UP, { sh: [-4, 14], el: -10 })),
+    b: P(Object.assign({}, KNEES_UP, { root: [0.33, 0.05, -115], head: -25, sh: [22, 14], el: -10 })) },
+  calf: { cam: [0, 0, 8], load: "none",
+    a: P({ sh: [0, 8], el: -8 }),
+    b: P({ root: [1.06, 0, 0], sh: [0, 8], el: -8, an: 34 }) },
+  stepup: { cam: [0, 0, 12], props: [BOX([0, 0.21, 0.42], [0.5, 0.42, 0.42], 0, [], "iron")],
+    a: P({ root: [0.74, 0.04, 0], spine: 16, sh: [0, 8], el: -8, footL: { p: [0.12, 0.49, 0.42] }, footR: { p: [-0.12, 0.07, -0.12] }, kpole: { d: [0, 0.2, 1] } }),
+    b: P({ root: [1.36, 0.36, 0], spine: 2, sh: [0, 8], el: -8, footL: { p: [0.12, 0.49, 0.42] }, footR: { p: [-0.13, 0.62, 0.22] }, kpole: { d: [0, 0.2, 1] } }) },
+  press_seated: { cam: [0, 0, 12], props: [SEAT, BOX([0, 0.86, -0.2], [0.3, 0.72, 0.06], -8, [])],
+    a: P(Object.assign({}, SIT, { hand: { p: [0.31, 0.52, 0.03], s: "t" }, pole: { d: [0.5, -1, 0], s: "t" } })),
+    b: P(Object.assign({}, SIT, { head: 4, hand: { p: [0.16, 1.05, 0.02], s: "t" }, pole: { d: [0.6, -0.6, 0], s: "t" } })) },
+  arnold: { cam: [0, 0, 12], props: [SEAT, BOX([0, 0.86, -0.2], [0.3, 0.72, 0.06], -8, [])],
+    a: P(Object.assign({}, SIT, { hand: { p: [0.13, 0.55, 0.19], s: "t" }, pole: { d: [0.2, -1, 0.3], s: "t" } })),
+    b: P(Object.assign({}, SIT, { head: 4, hand: { p: [0.16, 1.05, 0.02], s: "t" }, pole: { d: [0.6, -0.6, 0], s: "t" } })) },
+  lateral: { cam: [0, 0, 10], a: P({ sh: [0, 12], el: -12 }), b: P({ sh: [0, 86], el: -16 }) },
+  lateral_seated: { cam: [0, 0, 12], props: [SEAT], a: P(Object.assign({}, SIT, { sh: [0, 12], el: -12 })), b: P(Object.assign({}, SIT, { sh: [0, 86], el: -16 })) },
+  reardelt: { cam: [0, 0, 14],
+    a: P(Object.assign({ root: [0.9, -0.13, 0], spine: 66, head: -34, sh: [-66, 10], el: -16 }, HINGE_LEGS)),
+    b: P(Object.assign({ root: [0.9, -0.13, 0], spine: 66, head: -34, sh: [-66, 82], el: -18 }, HINGE_LEGS)) },
+  frontraise: { cam: [0, 0, 10], a: P({ sh: [0, 8], el: -8 }), b: P({ sh: [-88, 8], el: -8 }) },
+  uprow: { cam: [0, 0, 10], bar: "plates",
+    a: P({ hand: { p: [0.12, -0.58, 0.13], s: "hang" }, pole: { d: [1, 0, -0.4] } }),
+    b: P({ hand: { p: [0.12, 0.3, 0.17], s: "t" }, pole: { d: [1, 0.8, -0.1], s: "t" } }) },
+  curl_incline: { cam: [0, 0, 16], props: INC_PROPS,
+    a: P(Object.assign({}, INC, { root: [0.57, 0.0, -42], sh: [42, 8], el: -4 })),
+    b: P(Object.assign({}, INC, { root: [0.57, 0.0, -42], sh: [42, 8], el: -134 })) },
+  skull: { cam: [0, 0, 24], bar: "plates", benchFlat: true,
+    a: P(Object.assign({}, LIE, { hand: { p: [0.13, 1.06, -0.42] }, pole: { d: [0, 0.3, 1] } })),
+    b: P(Object.assign({}, LIE, { hand: { p: [0.13, 0.6, -0.74] }, pole: { d: [0, 1, 0.4] } })) },
+  ohext: { cam: [0, 0, 8], load: "db1",
+    a: P({ hand: { p: [0.04, 1.08, 0.02], s: "t" }, pole: { d: [0.25, 1, 0.35], s: "t" } }),
+    b: P({ hand: { p: [0.04, 0.63, -0.17], s: "t" }, pole: { d: [0.25, 1, 0.35], s: "t" } }) },
+  benchdip: { cam: [0, 0, 16], load: "none", props: [BOX([0, 0.42, -0.42], [0.9, 0.07, 0.36], 0, [-0.42])],
+    a: P({ root: [0.6, -0.1, 0], spine: 4, hand: { p: [0.17, 0.49, -0.28] }, pole: { d: [0, 0, -1] }, foot: { p: [0.12, 0.07, 0.56] }, kpole: { d: [0, 1, 0.3] } }),
+    b: P({ root: [0.34, -0.08, 0], spine: 8, hand: { p: [0.17, 0.49, -0.28] }, pole: { d: [0, 0.4, -1] }, foot: { p: [0.12, 0.07, 0.56] }, kpole: { d: [0, 1, 0.3] } }) },
+  crunch: { cam: [0, 0, 22], load: "none",
+    a: P(Object.assign({}, FLOOR_BACK, KNEES_UP, { hand: { p: [0.13, 0.62, 0.03], s: "t" }, pole: { d: [1, 0, 0], s: "t" } })),
+    b: P(Object.assign({}, FLOOR_BACK, KNEES_UP, { spine: 25, head: 14, hand: { p: [0.13, 0.62, 0.03], s: "t" }, pole: { d: [1, 0, 0], s: "t" } })) },
+  crunch_decline: { cam: [0, 0, 20], load: "none", props: [BOX([0, 0.37, -0.09], [0.3, 0.07, 1.15], -18, [-0.5, 0.3]), BOX([0, 0.38, 0.62], [0.36, 0.08, 0.08], 0, [0.62])],
+    a: P({ root: [0.6, 0.2, -108], head: 0, hand: { p: [0.13, 0.62, 0.03], s: "t" }, pole: { d: [1, 0, 0], s: "t" }, foot: { p: [0.11, 0.3, 0.56] }, kpole: { d: [0, 1, 0.2] } }),
+    b: P({ root: [0.6, 0.2, -108], spine: 40, head: 14, hand: { p: [0.13, 0.62, 0.03], s: "t" }, pole: { d: [1, 0, 0], s: "t" }, foot: { p: [0.11, 0.3, 0.56] }, kpole: { d: [0, 1, 0.2] } }) },
+  revcrunch: { cam: [0, 0, 20], load: "none",
+    a: P({ root: [0.11, 0.08, -90], sh: [0, 16], el: -8, hip: [-82, 6], kn: 92, an: 20 }),
+    b: P({ root: [0.17, 0.04, -114], sh: [24, 16], el: -8, hip: [-104, 6], kn: 100, an: 20 }) },
+  legraise: { cam: [0, 0, 6], pullbar: 2.28,
+    a: P({ root: [1.12, 0, 0], hand: { p: [0.33, 2.27, 0.02] }, pole: { d: [1, -0.6, 0.15] }, hip: [0, 4], kn: 6, an: 20 }),
+    b: P({ root: [1.12, -0.04, 10], hand: { p: [0.33, 2.27, 0.02] }, pole: { d: [1, -0.6, 0.15] }, hip: [-96, 4], kn: 10, an: 20 }) },
+  plank: { cam: [0, 0, 18], load: "none",
+    a: P({ root: [0, 0, 85], pivot: [0.13, -0.55, 0.93], head: -10, hand: { p: [0.12, 0.05, 1.16] }, pole: { d: [0.2, -1, -0.2] }, an: 45 }),
+    b: P({ root: [0, 0, 86.5], pivot: [0.13, -0.55, 0.93], head: -12, hand: { p: [0.12, 0.05, 1.16] }, pole: { d: [0.2, -1, -0.2] }, an: 45 }) },
+  sideplank: { cam: [0, 0, 14], load: "none",
+    a: P({ root: [0.25, 0, 0, 77], head: -6, sh: [0, 82], el: -4, hip: [0, -1], kn: 4, handR: { p: [-0.56, 0.05, 0.27] }, poleR: { d: [0, -1, -0.2] }, an: 0 }),
+    b: P({ root: [0.33, 0, 0, 70], head: -10, sh: [0, 90], el: -4, hip: [0, -1], kn: 4, handR: { p: [-0.56, 0.05, 0.27] }, poleR: { d: [0, -1, -0.2] }, an: 0 }) },
+  deadbug: { cam: [0, 0, 22], load: "none", alt: { armR: true, legL: true },
+    a: P(Object.assign({}, FLOOR_BACK, { sh: [-88, 8], el: -4, hip: [-88, 5], kn: 88 })),
+    b: P(Object.assign({}, FLOOR_BACK, { sh: [-168, 8], el: -4, hip: [-18, 5], kn: 6 })) },
+  wheel: { cam: [0, 0, 16], load: "wheel",
+    a: P({ root: [0.5, 0, 0], spine: 70, head: -20, hand: { p: [0.12, 0.13, 0.52] }, pole: { d: [0.5, -0.3, -1] }, hip: [-8, 4], kn: 90, an: 30 }),
+    b: P({ root: [0.3, 0.25, 60], spine: 20, head: -16, hand: { p: [0.12, 0.13, 1.13] }, pole: { d: [0.5, -0.3, -1] }, hip: [0, 4], kn: 30, an: 30 }) },
+  climber: { cam: [0, 0, 18], load: "none", alt: { legL: true },
+    a: P({ root: [0, 0, 74], pivot: [0.15, -0.55, 0.93], head: -18, hand: { p: [0.27, 0.06, 0.88] }, pole: { d: [0.8, 0.2, -1] }, hip: [0, 3], kn: 0, an: 40 }),
+    b: P({ root: [0, 0, 74], pivot: [0.15, -0.55, 0.93], head: -18, hand: { p: [0.27, 0.06, 0.88] }, pole: { d: [0.8, 0.2, -1] }, hip: [-88, 3], kn: 112, an: 40 }) },
+  twist: { cam: [0, 0, 16], load: "none",
+    a: P({ root: [0.12, 0, -42], spineY: -34, head: 6, hand: { p: [0.05, 0.3, 0.33], s: "t" }, pole: { d: [1, -0.5, 0], s: "t" }, foot: { p: [0.13, 0.07, 0.56] }, kpole: { d: [0.2, 1, 0.3] } }),
+    b: P({ root: [0.12, 0, -42], spineY: 34, head: 6, hand: { p: [0.05, 0.3, 0.33], s: "t" }, pole: { d: [1, -0.5, 0], s: "t" }, foot: { p: [0.13, 0.07, 0.56] }, kpole: { d: [0.2, 1, 0.3] } }) },
+  sidebend: { cam: [0, 0, 8], load: "dbL", a: P({ spineZ: -4, sh: [0, 6], el: -5 }), b: P({ spineZ: 22, sh: [0, 6], el: -5 }) }
+});
+POSES.incline_db = Object.assign({}, POSES.incline, { bar: null });
+POSES.skull_db = POSES.skull;
 export const KINDS = Object.keys(POSES);
 
 // ---------- figure ----------
@@ -348,7 +479,7 @@ function makeHmr(R, g, meta, opts) {
   const ease = Object.entries(M).filter(([, x]) => x.ease).map(([n, x]) => [B[n], B[x.ease.of], x.ease.share]).filter(e => e[0] && e[1]);
   // grips and fingers from the release's own poses
   const pose = meta.poses, kind = opts.kind;
-  const gripName = /pushup/.test(kind) ? "flat" : opts.grip === "z" ? "neutral" : kind === "curl" ? "sup" : "pron";
+  const gripName = opts.gripName || (/pushup/.test(kind) ? "flat" : opts.grip === "z" ? "neutral" : kind === "curl" ? "sup" : "pron");
   const handPose = {};
   const fingersFrom = gripName === "flat" ? pose.plank : pose.chin_up_hang;
   Object.entries(fingersFrom.rotations).forEach(([n, q]) => { if (/^(index|middle|ring|little|thumb)_/.test(n)) handPose[n] = quat(q); });
@@ -385,8 +516,8 @@ function makeHmr(R, g, meta, opts) {
     const offW = pelvisOff.clone().applyQuaternion(J.root.getWorldQuaternion(new T.Quaternion()));
     holder.updateMatrixWorld(true);
     B.pelvis.position.copy(B.pelvis.parent.worldToLocal(hipW.add(offW)));
-    const sp = J.spine.rotation.x / 5, hd = J.head.rotation.x / 3;
-    ["spine_01", "spine_02", "spine_03", "spine_04", "spine_05"].forEach(n => B[n] && B[n].quaternion.setFromAxisAngle(new T.Vector3(1, 0, 0), sp));
+    const sr = J.spine.rotation, se = new T.Euler(sr.x * (sr.x > 0 ? 1.35 : 1) / 5, sr.y / 5, sr.z / 5), hd = J.head.rotation.x / 3;
+    ["spine_01", "spine_02", "spine_03", "spine_04", "spine_05"].forEach(n => B[n] && B[n].quaternion.setFromEuler(se));
     ["neck_01", "neck_02", "head"].forEach(n => B[n] && B[n].quaternion.setFromAxisAngle(new T.Vector3(1, 0, 0), hd));
     Object.entries(handPose).forEach(([n, q]) => { if (B[n]) B[n].quaternion.copy(q); });
     // shoulder rhythm: the shoulder blade turns up with the arm past 30°
@@ -400,8 +531,18 @@ function makeHmr(R, g, meta, opts) {
       B["scapula_" + sd].quaternion.setFromAxisAngle(v3(M["scapula_" + sd].dof.upward).normalize(), ang);
     });
     holder.updateMatrixWorld(true);
+    // shrug: the shoulder blades lift and the arms go up with them
+    const shrug = lerp(A.shrug || 0, Bp.shrug || 0, f) * D2R, lift = {};
     [["L", "l"], ["R", "r"]].forEach(([k, sd]) => {
-      const tgt = J["hand" + k].localToWorld(new T.Vector3(0, -L.grip, 0));
+      lift[k] = new T.Vector3();
+      if (!shrug || !B["scapula_" + sd]) return;
+      const u0 = B["upper_arm_" + sd].getWorldPosition(new T.Vector3());
+      B["scapula_" + sd].quaternion.premultiply(new T.Quaternion().setFromAxisAngle(v3(M["scapula_" + sd].dof.elevation).normalize(), shrug));
+      holder.updateMatrixWorld(true);
+      lift[k] = B["upper_arm_" + sd].getWorldPosition(new T.Vector3()).sub(u0);
+    });
+    [["L", "l"], ["R", "r"]].forEach(([k, sd]) => {
+      const tgt = J["hand" + k].localToWorld(new T.Vector3(0, -L.grip, 0)).add(lift[k]);
       const pole = J["el" + k].getWorldPosition(new T.Vector3()).sub(J["sh" + k].getWorldPosition(new T.Vector3()));
       limbIK(limbs["arm_" + sd], tgt, pole);
       const ank = J["an" + k].getWorldPosition(new T.Vector3());
@@ -417,10 +558,11 @@ function makeHmr(R, g, meta, opts) {
   const loadPos = sd => model.worldToLocal(grip[sd].getWorldPosition(new T.Vector3()));
   return {
     retarget,
-    placeLoads(bar, dbs, ikDbs) {
+    placeLoads(bar, dbs, ikDbs, one) {
       const hL = loadPos("l"), hR = loadPos("r");
+      if (one) one(hL, hR, model.worldToLocal(B.forearm_l.getWorldPosition(new T.Vector3())), model.worldToLocal(B.forearm_r.getWorldPosition(new T.Vector3())));
       if (bar) { bar.position.copy(hL).add(hR).multiplyScalar(0.5); const d = hL.clone().sub(hR).normalize(); bar.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), d.lengthSq() ? d : new T.Vector3(1, 0, 0)); }
-      else if (ikDbs && dbs.length) { dbs[0].position.copy(hL); dbs[1].position.copy(hR); }
+      else if (ikDbs && dbs.length > 1) { dbs[0].position.copy(hL); dbs[1].position.copy(hR); }
     },
     tint(map) {
       for (let c = 0; c < P.cells; c++) paint(c, base[c]);
@@ -469,14 +611,32 @@ export function build(opts) {
     const top = new T.Mesh(new T.BoxGeometry(0.3, 0.07, 1.25), mats.bench); top.position.set(0, 0.415, -0.17); model.add(top);
     [-0.65, 0.3].forEach(z => { const l = new T.Mesh(new T.BoxGeometry(0.05, 0.38, 0.05), mats.iron); l.position.set(0, 0.19, z); model.add(l); });
   }
+  (pose.props || []).forEach(pr => {
+    const m = new T.Mesh(new T.BoxGeometry(pr.s[0], pr.s[1], pr.s[2]), pr.m === "iron" ? mats.iron : mats.bench);
+    m.position.set(pr.c[0], pr.c[1], pr.c[2]); if (pr.r) m.rotation.x = pr.r * D2R; model.add(m);
+    (pr.legs || []).forEach(z => { const h = pr.c[1] - 0.03 + Math.sin((pr.r || 0) * D2R) * (z - pr.c[2]) * -1; if (h < 0.06) return; const l = new T.Mesh(new T.BoxGeometry(0.05, h, 0.05), mats.iron); l.position.set(0, h / 2, z); model.add(l); });
+  });
+  if (pose.dipbars) {
+    const y = pose.dipbars;
+    [-0.27, 0.27].forEach(x => {
+      const b = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.9, 10), mats.steel); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.1); model.add(b);
+      [-0.3, 0.5].forEach(z => { const p2 = new T.Mesh(new T.BoxGeometry(0.05, y, 0.05), mats.iron); p2.position.set(x, y / 2, z); model.add(p2); });
+    });
+  }
   if (pose.pullbar) {
     const y = pose.pullbar, pb = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 1.3, 10), mats.steel); pb.rotation.z = Math.PI / 2; pb.position.set(0, y, 0.02); model.add(pb);
     [-0.65, 0.65].forEach(x => { const p = new T.Mesh(new T.BoxGeometry(0.05, y, 0.05), mats.iron); p.position.set(x, y / 2, 0.02); model.add(p); });
   }
-  const load = pose.pullbar || opts.kind === "pushup" || opts.kind === "lunge" && opts.load !== "db" ? "none" : opts.load;
+  const load = pose.load || (pose.pullbar || opts.kind === "pushup" || opts.kind === "lunge" && opts.load !== "db" ? "none" : opts.load);
+  let db1 = null, wheel = null;
   if (load === "bar" && pose.bar !== null) { bar = barbell(mats, pose.bar !== "plain" && opts.plates !== false); model.add(bar); }
+  else if (load === "db1") { db1 = dumbbell(mats); model.add(db1); }
+  else if (load === "wheel") {
+    wheel = new T.Group(); const w = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.06, 24), mats.iron); w.rotation.z = Math.PI / 2; wheel.add(w);
+    const ax = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.42, 8), mats.steel); ax.rotation.z = Math.PI / 2; wheel.add(ax); model.add(wheel);
+  } else if (load === "dbL") { const d = dumbbell(mats); dbs.push(d); J.handL.add(d); d.position.y = -0.04; }
   else if (load === "db" || (load === "bar" && pose.bar === null)) {
-    ["L", "R"].forEach(k => { const d = dumbbell(mats); dbs.push(d); if (pose.a.hand) model.add(d); else { J["hand" + k].add(d); d.position.y = -0.04; if (opts.grip === "z") d.rotation.y = Math.PI / 2; } });
+    ["L", "R"].forEach(k => { const d = dumbbell(mats); dbs.push(d); if (pose.a.hand) { model.add(d); if (opts.grip === "z") d.rotation.y = Math.PI / 2; } else { J["hand" + k].add(d); d.position.y = -0.04; if (opts.grip === "z") d.rotation.y = Math.PI / 2; } });
   }
 
   // muscle colours
@@ -509,15 +669,27 @@ export function build(opts) {
     return out.applyQuaternion(q).normalize();
   };
   const A = pose.a, Bp = pose.b;
+  // one dumbbell held in both hands (goblet, overhead), or the ab wheel, between the hands
+  function placeOne(hL, hR, eL, eR) {
+    const mid = V().addVectors(hL, hR).multiplyScalar(0.5);
+    if (db1) {
+      const fore = V().addVectors(hL, hR).sub(eL).sub(eR).normalize();
+      const ax = pose.db1 === "along" ? fore : new T.Vector3(0, 1, 0);
+      db1.position.copy(mid).add(pose.db1 === "along" ? fore.clone().multiplyScalar(0.1) : new T.Vector3(0, -0.1, 0));
+      db1.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), ax);
+    }
+    if (wheel) wheel.position.set(mid.x, 0.09, mid.z + 0.02);
+  }
   function apply(f) {
     const r = lerpA(A.root, Bp.root, f);
-    J.root.rotation.set(r[2] * D2R, 0, 0);
+    J.root.rotation.set(r[2] * D2R, (r[4] || 0) * D2R, (r[3] || 0) * D2R);
     if (A.pivot) { const pv = A.pivot, a = r[2] * D2R; J.root.position.set(0, pv[0] + pv[2] * Math.cos(a), pv[1] + pv[2] * Math.sin(a)); }
     else J.root.position.set(0, r[0], r[1]);
-    J.spine.rotation.set(lerp(A.spine, Bp.spine, f) * D2R, 0, 0);
+    J.spine.rotation.set(lerp(A.spine, Bp.spine, f) * D2R, lerp(A.spineY || 0, Bp.spineY || 0, f) * D2R, lerp(A.spineZ || 0, Bp.spineZ || 0, f) * D2R);
     J.head.rotation.set(lerp(A.head, Bp.head, f) * D2R, 0, 0);
-    const sh = lerpA(A.sh, Bp.sh, f), el = lerp(A.el, Bp.el, f), hp = lerpA(A.hip, Bp.hip, f), kn = lerp(A.kn, Bp.kn, f), an = lerp(A.an, Bp.an, f);
+    const alt = pose.alt || {}, fa = k => alt["arm" + k] ? 1 - f : f, fl = k => alt["leg" + k] ? 1 - f : f;
     [["L", 1], ["R", -1]].forEach(([k, s]) => {
+      const ga = fa(k), gl = fl(k), sh = lerpA(A.sh, Bp.sh, ga), el = lerp(A.el, Bp.el, ga), hp = lerpA(A.hip, Bp.hip, gl), kn = lerp(A.kn, Bp.kn, gl), an = lerp(A.an, Bp.an, gl);
       J["sh" + k].rotation.set(sh[0] * D2R, 0, s * sh[1] * D2R);
       J["el" + k].rotation.set(el * D2R, 0, 0);
       J["hip" + k].rotation.set(hp[0] * D2R, 0, s * hp[1] * D2R);
@@ -527,11 +699,11 @@ export function build(opts) {
     model.updateMatrixWorld(true);
     // legs by IK where feet are planted
     [["L", 1], ["R", -1]].forEach(([k, s]) => {
-      const fa = A["foot" + k] || A.foot, fb = Bp["foot" + k] || Bp.foot;
+      const fa = A["foot" + k] || A.foot, fb = Bp["foot" + k] || Bp.foot, g = (pose.alt || {})["leg" + k] ? 1 - f : f;
       if (!fa) return;
       const ss = A["foot" + k] ? 1 : s;
-      target(fa, ss, tA); target(fb, ss, tB); tA.lerp(tB, f);
-      dir(A.kpole, s, pA); dir(Bp.kpole, s, pB); pA.lerp(pB, f).normalize();
+      target(fa, ss, tA); target(fb, ss, tB); tA.lerp(tB, g);
+      dir(A.kpole, s, pA); dir(Bp.kpole, s, pB); pA.lerp(pB, g).normalize();
       ik(J["hip" + k], J["kn" + k], L.thigh, L.shin, tA, pA);
       // keep the sole level with the floor (a raised back foot stands on its toes)
       const want = model.getWorldQuaternion(Q());
@@ -539,10 +711,13 @@ export function build(opts) {
       J["an" + k].quaternion.copy(J["kn" + k].getWorldQuaternion(Q()).invert().multiply(want));
       J["an" + k].updateMatrixWorld(true);
     });
-    if (A.hand) {
+    if (A.hand || A.handL || A.handR) {
       [["L", 1], ["R", -1]].forEach(([k, s]) => {
-        target(A.hand, s, tA); target(Bp.hand, s, tB); tA.lerp(tB, f);
-        dir(A.pole, s, pA); dir(Bp.pole, s, pB); pA.lerp(pB, f).normalize();
+        const ha = A["hand" + k] || A.hand, hb = Bp["hand" + k] || Bp.hand, ss = A["hand" + k] ? 1 : s, g = (pose.alt || {})["arm" + k] ? 1 - f : f;
+        if (!ha) return;
+        const qa = A["pole" + k] || A.pole, qb = Bp["pole" + k] || Bp.pole;
+        target(ha, ss, tA); target(hb, ss, tB); tA.lerp(tB, g);
+        dir(qa, ss, pA); dir(qb, ss, pB); pA.lerp(pB, g).normalize();
         ik(J["sh" + k], J["el" + k], L.up, L.fore + L.grip, tA, pA);
       });
     }
@@ -553,14 +728,17 @@ export function build(opts) {
       bar.position.copy(hL).add(hR).multiplyScalar(0.5);
       const d = V().subVectors(hL, hR).normalize();
       bar.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), d.lengthSq() ? d : new T.Vector3(1, 0, 0));
-    } else if (dbs.length && A.hand) {
+    } else if (dbs.length > 1 && A.hand) {
       dbs[0].position.copy(hL); dbs[1].position.copy(hR);
     }
-    if (hmr) { hmr.retarget(A, Bp, f); hmr.placeLoads(bar, dbs, !!A.hand); }
+    const eL = model.worldToLocal(J.elL.getWorldPosition(V())), eR = model.worldToLocal(J.elR.getWorldPosition(V()));
+    placeOne(hL, hR, eL, eR);
+    if (hmr) { hmr.retarget(A, Bp, f); hmr.placeLoads(bar, dbs, !!A.hand, placeOne); }
     // soft shadow under the body
     const c = J.root.getWorldPosition(V()); model.worldToLocal(c);
-    shadow.position.set(c.x, 0.002, c.z + (A.root[2] ? 0 : 0.03));
-    shadow.scale.set(A.root[2] ? 0.38 : 0.32, A.root[2] ? 0.7 : 0.3, 1);
+    const lying = A.root[2] || A.root[3];
+    shadow.position.set(c.x, 0.002, c.z + (lying ? 0 : 0.03));
+    shadow.scale.set(A.root[3] ? 0.7 : lying ? 0.38 : 0.32, A.root[3] ? 0.3 : lying ? 0.7 : 0.3, 1);
   }
 
   return { pose, scene, turn, model, J, muscles, mats, apply, setTint, work, shadow, dbs, attach(h) { hmr = h; } };

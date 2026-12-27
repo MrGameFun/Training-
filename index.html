@@ -6536,7 +6536,26 @@ function startTA(svg) {
   requestAnimationFrame(frame);
 }
 // 3D technique figure (js/body3d.js, loaded on demand). Covers free-weight moves; machines and cables keep the 2D drawing.
+// exercises with their own 3D move: [kind, load, palm grip]
+const B3_MORE = {
+  "Жим штанги на наклонной скамье": ["incline", "bar"], "Жим гантелей на наклонной скамье": ["incline_db", "db"], "Жим штанги на скамье с отрицательным наклоном": ["decline", "bar"],
+  "Разводка гантелей лёжа": ["fly", "db", "neutral"], "Разводка гантелей на наклонной скамье": ["fly_incline", "db", "neutral"], "Жим гантелей нейтральным хватом": ["bench_db", "db", "neutral"],
+  "Пуловер с гантелью": ["pullover", "none", "neutral"], "Отжимания на брусьях": ["dips", "none", "neutral"], "Тяга двух гантелей в наклоне": ["row", "db", "neutral"],
+  "Шраги с гантелями": ["shrug_db", "db", "neutral"], "Шраги со штангой": ["shrug", "bar"], "Супермен": ["superman", "none", "flat"], "Гиперэкстензия": ["hyper", "none"],
+  "Становая на прямых ногах": ["hinge", "bar"], "Фронтальный присед": ["front", "bar"], "Гоблет-присед с гантелью": ["goblet", "none", "neutral"], "Сумо-присед с гантелью": ["sumo", "none", "neutral"],
+  "Приседания без веса": ["squat_bw", "none", "flat"], "Болгарские сплит-приседы": ["bulgarian", "db", "neutral"], "Ягодичный мостик со штангой": ["thrust", "bar"], "Ягодичный мостик на полу": ["bridge", "none", "flat"],
+  "Подъёмы на носки стоя": ["calf", "none", "flat"], "Шаги на платформу с гантелями": ["stepup", "db", "neutral"], "Жим гантелей сидя": ["press_seated", "db"], "Жим Арнольда сидя": ["arnold", "db", "sup"],
+  "Махи гантелей в стороны": ["lateral", "db", "neutral"], "Махи гантелями сидя": ["lateral_seated", "db", "neutral"], "Разведения в наклоне с гантелями": ["reardelt", "db", "neutral"],
+  "Подъём гантелей перед собой": ["frontraise", "db"], "Тяга штанги к подбородку": ["uprow", "bar"], "Сгибания с EZ-грифом": ["curl", "bar", "sup"], "Сгибания на наклонной скамье": ["curl_incline", "db", "sup"],
+  "Сгибания Зоттмана с гантелями": ["curl", "db", "sup"], "Обратные сгибания со штангой": ["curl", "bar", "pron"], "Французский жим": ["skull", "bar"], "Французский жим с EZ-грифом": ["skull", "bar"],
+  "Разгибания гантели из-за головы": ["ohext", "none", "neutral"], "Обратные отжимания от скамьи": ["benchdip", "none", "flat"], "Скручивания на полу": ["crunch", "none", "neutral"],
+  "Скручивания на наклонной скамье": ["crunch_decline", "none", "neutral"], "Обратные скручивания": ["revcrunch", "none", "flat"], "Подъём ног в висе": ["legraise", "none"], "Планка": ["plank", "none"],
+  "Боковая планка": ["sideplank", "none", "flat"], "Мёртвый жук (пресс)": ["deadbug", "none", "neutral"], "Ролик для пресса": ["wheel", "none"], "Альпинист": ["climber", "none", "flat"],
+  "Русские скручивания": ["twist", "none", "neutral"], "Наклоны в сторону с гантелью": ["sidebend", "db", "neutral"]
+};
 function b3Spec(n) {
+  const mo = B3_MORE[n];
+  if (mo) return { kind: mo[0], load: mo[1], grip: mo[2] === "neutral" ? "z" : "x", gripName: mo[2] || "" };
   const k = techKind(n), ok = ["curl", "squat", "deadlift", "hinge", "bench", "bench_db", "closegrip", "press", "pull", "row", "pushup", "lunge"];
   if (!k || ok.indexOf(k) < 0 || /блок|тренаж|Смит|канат/i.test(n)) return null;
   const load = /без веса|^Подтягивания|^Отжимания/i.test(n) ? "none" : /гантел|Молотки/i.test(n) ? "db" : "bar";
@@ -6566,7 +6585,7 @@ function b3Card(name, tc, rg, onFail) {
   const stage = card.querySelector(".b3-stage"), ctl = card.querySelector(".b3-ctl");
   card.b3 = b3Load().then(m => {
     if (!card.isConnected) return null;
-    const v = m.mount(stage, { kind: sp.kind, load: sp.load, grip: sp.grip, primary: rg.p, secondary: rg.s, reduced: !MOTION_OK() });
+    const v = m.mount(stage, { kind: sp.kind, load: sp.load, grip: sp.grip, gripName: sp.gripName || undefined, primary: rg.p, secondary: rg.s, reduced: !MOTION_OK() });
     stage.querySelector(".b3-load").remove();
     ctl.hidden = false;
     const bt = a => ctl.querySelector('[data-a="' + a + '"]');
