@@ -1869,6 +1869,49 @@ body.resting .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 92px)}
 .bk-prev{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .bk-prev .btn-sm{width:100%}
 /* ===================== Прокачка ===================== */
+/* ранги мышц */
+.rf-mode{display:flex;gap:4px}
+.rf-mode button{font-size:12px;padding:4px 9px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--mute)}
+.rf-mode button.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+:root[data-style^="board"] .rf-mode button{border-radius:3px;font-family:var(--st)}
+.rp-str{padding:12px 16px}
+.sr-bd{--sc:#94A3B8;width:30px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;line-height:1;text-align:center;font-size:12px;font-weight:800;color:var(--sc);background:color-mix(in srgb,var(--sc) 16%,transparent);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-variant-numeric:tabular-nums}
+.sr-bd.big{width:52px;height:60px;font-size:18px}
+.sr-bd.none{color:var(--mute);background:var(--line)}
+.sr-bd.t5{color:#fff;background:var(--sc)}
+.sr-all{display:flex;align-items:center;gap:14px;padding:4px 0 12px;border-bottom:1px dashed var(--line);margin-bottom:2px}
+.sr-all div>span{display:block;font-size:12px;color:var(--mute)}
+.sr-all b{display:block;font-size:20px;line-height:1.2}
+.sr-all em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.sr-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border-bottom:1px dashed var(--line);text-align:left;color:inherit;background:none;min-height:52px}
+.sr-row.open{border-bottom:0}
+.sr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.sr-t b{font-size:15px;font-weight:600}
+.sr-t b i{font-style:normal}
+.sr-t>span{font-size:12px;color:var(--mute)}
+.sr-bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.sr-bar i{display:block;height:100%;border-radius:inherit}
+.sr-det{padding:0 0 8px 42px;border-bottom:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+.sr-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;font-size:13px}
+.sr-l>span{min-width:0;overflow-wrap:anywhere}
+.sr-l b{font-weight:600;text-align:right;white-space:nowrap}
+.sr-l b.mute{color:var(--mute);font-weight:500}
+.sr-l em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute)}
+.sr-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--mute)}
+.sr-sx{font-size:12px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute);background:none}
+.sr-sx.on{border-color:var(--acc-fg);color:var(--acc-fg);font-weight:600}
+.sr-how{margin:8px 0 0;font-size:12px;color:var(--mute)}
+.sr-ask{padding:4px 0 12px;border-bottom:1px dashed var(--line);margin-bottom:4px}
+.sr-ask p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.sr-in{display:flex;gap:8px;margin-top:8px}
+.sr-in input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:inherit;font-size:16px}
+.rd-str{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px}
+.rd-str .sr-bd{width:22px;height:25px;font-size:10px}
+.rx-rank{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}
+.rx-rank .sr-bd{width:24px;height:27px;font-size:10px}
+:root[data-style^="board"] .sr-t b,:root[data-style^="board"] .sr-all b{font-family:var(--st);text-transform:uppercase;letter-spacing:.03em}
+:root[data-style^="board"] .sr-all div>span,:root[data-style^="board"] .sr-t>span,:root[data-style^="board"] .sr-how{font-family:var(--hw);font-size:16px}
+:root[data-style^="board"] .sr-bar,:root[data-style^="board"] .sr-sx{border-radius:2px}
 .rpg-q{padding:14px 16px}
 .rq-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
 .rq-sub{color:var(--mute);font-size:13px}
@@ -5257,12 +5300,14 @@ function renderRpgDone(entry) {
   if (x.mult > 1) rows.push(["Серия циклов · ×" + String(Math.round(x.mult * 10) / 10).replace(".", ","), x.xp - x.base - x.setXp - x.pr]);
   if (x.kill) rows.push(["Босс недели побеждён", RPG.boss]);
   const gs = MG.filter(([g]) => x.gg[g]).map(([g]) => '<span class="rx-g">' + g + ' +' + x.gg[g] + '</span>').join("");
+  const sA = strCalc(Date.now() + 1000), sB = strCalc(Date.now() + 1000, entry);
+  const sUp = MG.filter(([g]) => sA.grp[g] && sA.grp[g].s > (sB.grp[g] ? sB.grp[g].s : -1)).map(([g]) => '<div class="rx-rank">' + strBadge(sA.grp[g].s) + '<span>' + g + ': новый ранг силы <b>' + strName(sA.grp[g].s) + '</b></span></div>').join("");
   const w = R_.week, hp = bossHp(w);
   el.innerHTML = '<div class="rx-top"><b id="rx-n">+' + gained + ' XP</b>' + (up ? '<span class="rx-up">Новый уровень: ' + L1.l + '!</span>' : '<span>уровень ' + L1.l + ' · ' + L1.cur + ' / ' + L1.need + '</span>') + '</div>' +
     xpBar(L1.cur, L1.need) +
     '<div class="rx-rows">' + rows.filter(r => r[1] > 0).map(r => '<div><span>' + r[0] + '</span><b>+' + r[1] + '</b></div>').join("") + '</div>' +
     (x.boss || x.kill ? '<div class="rx-boss">' + bossName(w.wk) + ': ' + (x.kill ? "побеждён" : "−" + x.boss + " HP, осталось " + hp + " из " + BOSS_HP(w)) + '</div>' : "") +
-    (gs ? '<div class="rx-gs">' + gs + '</div>' : "");
+    (gs ? '<div class="rx-gs">' + gs + '</div>' : "") + sUp;
   // XP набегает счётчиком, полоска уровня дозаполняется с прежнего места
   const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bar = el.querySelector(".rpg-bar i"), n = $("rx-n");
@@ -5289,13 +5334,162 @@ function rpgBest(g) {
   }));
   return b;
 }
-function rpgFigure(lv, lag, sel) {
+// ===================== Ранги мышц и уровень силы =====================
+// Уровень силы — лучший расчётный максимум (1ПМ) в базовом упражнении за 180 дней, делённый на вес тела в день
+// тренировки. Пороги — примерно уровни StrengthLevel (beginner, novice, intermediate, advanced, elite) для мужчины
+// около 80 кг, пересчитанные в доли веса тела и округлённые. Ниже первого порога — «Новичок», от elite — «Легенда».
+// Это мужские пороги; для женских верх тела ×0.6, низ ×0.7 (подтягивания — своя строка).
+// m: w — вес×повторы (1ПМ / вес тела), db — вес одной гантели, bw — свой вес + довесок (подтягивания),
+// reps — повторы, time — секунды. Повторы для 1ПМ считаются не больше 12, чтобы 30 лёгких повторов не давали «Мастера».
+const STR_TIERS = ["Новичок", "Начинающий", "Любитель", "Средний", "Продвинутый", "Легенда"];
+const STR_COL = ["#94A3B8", "#4ADE80", "#38BDF8", "#A78BFA", "#F59E0B", "#EF4444"];
+const STR_EX = {
+  "Жим штанги лёжа": { g: "Грудь", t: [0.6, 0.85, 1.2, 1.6, 2.0] },
+  "Жим гантелей лёжа": { g: "Грудь", t: [0.2, 0.35, 0.5, 0.72, 0.95], db: 1 },
+  "Жим штанги на наклонной скамье": { g: "Грудь", t: [0.5, 0.72, 1.0, 1.35, 1.7] },
+  "Жим лёжа в Смите": { g: "Грудь", t: [0.55, 0.8, 1.15, 1.5, 1.9] },
+  "Становая тяга": { g: "Спина", t: [0.95, 1.4, 1.9, 2.5, 3.1], low: 1 },
+  "Тяга штанги в наклоне": { g: "Спина", t: [0.5, 0.75, 1.05, 1.45, 1.85] },
+  "Тяга гантели одной рукой": { g: "Спина", t: [0.2, 0.35, 0.55, 0.78, 1.05], db: 1 },
+  "Подтягивания": { g: "Спина", t: [1.03, 1.17, 1.4, 1.6, 1.85], m: "bw", tf: [1.03, 1.1, 1.25, 1.4, 1.6] },
+  "Присед со штангой": { g: "Ноги", t: [0.75, 1.1, 1.55, 2.1, 2.7], low: 1 },
+  "Фронтальный присед": { g: "Ноги", t: [0.6, 0.9, 1.25, 1.7, 2.15], low: 1 },
+  "Жим ногами": { g: "Ноги", t: [1.1, 1.9, 2.9, 4.1, 5.5], low: 1 },
+  "Румынская тяга": { g: "Ноги", t: [0.75, 1.1, 1.5, 2.0, 2.5], low: 1 },
+  "Жим штанги стоя": { g: "Плечи", t: [0.4, 0.6, 0.8, 1.1, 1.4] },
+  "Жим гантелей сидя": { g: "Плечи", t: [0.15, 0.25, 0.38, 0.55, 0.72], db: 1 },
+  "Сгибания со штангой": { g: "Руки", t: [0.25, 0.45, 0.65, 0.9, 1.2] },
+  "Сгибания с EZ-грифом": { g: "Руки", t: [0.25, 0.42, 0.62, 0.88, 1.15] },
+  "Молотки с гантелями": { g: "Руки", t: [0.12, 0.2, 0.3, 0.42, 0.55], db: 1 },
+  "Жим штанги узким хватом": { g: "Руки", t: [0.55, 0.82, 1.15, 1.5, 1.9] },
+  "Французский жим": { g: "Руки", t: [0.22, 0.37, 0.57, 0.82, 1.1] },
+  "Подъём ног в висе": { g: "Пресс", t: [3, 7, 13, 20, 30], m: "reps" },
+  "Планка": { g: "Пресс", t: [20, 45, 90, 150, 240], m: "time" }
+};
+const STR_DAYS = 180;
+const strFemale = () => S.sex === "f";
+function strT(nm) {
+  const x = STR_EX[nm]; if (!x) return null;
+  if (!strFemale() || x.m === "reps" || x.m === "time") return x.t;
+  if (x.tf) return x.tf;
+  const k = x.low ? 0.7 : 0.6;
+  return x.t.map(v => Math.round(v * k * 1000) / 1000);
+}
+const strBodyNow = () => (S.wt && S.wt.length ? +S.wt[S.wt.length - 1].kg : 0);
+// позиция на шкале 0…5: 0–1 — новичок, 1–2 — начинающий … 5 — легенда
+function strPos(v, t) {
+  if (!(v > 0)) return 0;
+  if (v < t[0]) return v / t[0];
+  for (let i = 0; i < 4; i++) if (v < t[i + 1]) return 1 + i + (v - t[i]) / (t[i + 1] - t[i]);
+  return 5;
+}
+function strVal(p, t) {
+  if (p <= 1) return p * t[0];
+  if (p >= 5) return t[4];
+  const i = Math.floor(p) - 1; return t[i] + (p - 1 - i) * (t[i + 1] - t[i]);
+}
+// ступень 0…15: по три внутри каждого уровня, «Легенда» одна
+const strStep = p => (p >= 5 ? 15 : Math.max(0, Math.min(14, Math.floor(p * 3 + 1e-9))));
+const strName = s => STR_TIERS[Math.floor(s / 3)] + (s < 15 ? " " + ["I", "II", "III"][s % 3] : "");
+const strTier = s => Math.floor(s / 3);
+// значение одного подхода в мерке упражнения (доля веса тела, повторы или секунды)
+function strSetVal(nm, w, r, bk) {
+  const x = STR_EX[nm]; if (!x || !(r > 0)) return 0;
+  const m = x.m || "w", rr = Math.min(12, r);
+  if (m === "reps" || m === "time") return r;
+  if (!(bk > 0)) return 0;
+  if (m === "bw") return (bk + (w > 0 ? w : 0)) * (1 + rr / 30) / bk;
+  return w > 0 ? w * (1 + rr / 30) / bk : 0;
+}
+// лучшие результаты по базовым упражнениям; skip — тренировка, которую не считать (для «было до»)
+function strCalc(now = Date.now(), skip = null) {
+  const from = now - STR_DAYS * 864e5, ex = {};
+  const bNow = strBodyNow();
+  S.h.forEach(h => {
+    if (h === skip) return;
+    const t = new Date(h.t).getTime(); if (!isFinite(t) || t < from || t > now) return;
+    const bk = bodyKgAt(t) || bNow;
+    h.e.forEach(x => {
+      const nm = x[0]; if (!STR_EX[nm]) return;
+      x[1].forEach(z => {
+        if (!z[2]) return;
+        const w = +String(z[0] || "").replace(",", ".") || 0, r = +z[1] || 0, v = strSetVal(nm, w, r, bk);
+        if (v > 0 && (!ex[nm] || v > ex[nm].v)) ex[nm] = { v, w, r, bk, t };
+      });
+    });
+  });
+  const grp = {};
+  Object.keys(ex).forEach(nm => {
+    const t = strT(nm), p = strPos(ex[nm].v, t), g = STR_EX[nm].g;
+    ex[nm].p = p; ex[nm].s = strStep(p);
+    if (!grp[g] || p > grp[g].p) grp[g] = { p, s: ex[nm].s, nm };
+  });
+  const gs = MG.map(([g]) => grp[g]).filter(Boolean);
+  const avg = gs.length ? gs.reduce((a, x) => a + x.p, 0) / MG.length : 0;
+  return { ex, grp, all: gs.length ? { p: avg, s: strStep(avg), n: gs.length } : null };
+}
+// сколько не хватает до следующей ступени, человеческими словами
+function strNext(nm, e) {
+  if (!e || e.s >= 15) return "";
+  const x = STR_EX[nm], t = strT(nm), m = x.m || "w", need = strVal((e.s + 1) / 3, t) - e.v;
+  if (m === "reps") return "ещё " + Math.max(1, Math.ceil(need)) + " " + plural(Math.max(1, Math.ceil(need)), "повтор", "повтора", "повторов");
+  if (m === "time") return "ещё " + Math.max(1, Math.ceil(need)) + " сек";
+  const bk = strBodyNow() || e.bk, kg = Math.max(0.5, Math.ceil(need * bk * 2) / 2);
+  return "ещё +" + fmtKg(kg) + " кг к 1ПМ" + (x.db ? " гантели" : "");
+}
+const strRatioTxt = (nm, e) => { const m = STR_EX[nm].m || "w"; return m === "reps" ? e.r + " " + plural(e.r, "повтор", "повтора", "повторов") : m === "time" ? e.r + " сек" : m === "bw" ? (e.w > 0 ? "+" + fmtKg(e.w) + " кг × " + e.r : e.r + " " + plural(e.r, "раз", "раза", "раз")) : STR_EX[nm].db ? "гантели " + fmtKg(e.w) + " × " + e.r : "1ПМ ≈ " + fmtKg(Math.round(e.v * e.bk * 2) / 2) + " кг, " + String(Math.round(e.v * 100) / 100).replace(".", ",") + " веса тела"; };
+const strBadge = (s, big) => '<span class="sr-bd t' + strTier(s) + (big ? " big" : "") + '" style="--sc:' + STR_COL[strTier(s)] + '">' + (s >= 15 ? "★" : ["I", "II", "III"][s % 3]) + '</span>';
+// строка «Уровень силы» для экрана упражнения; null, если упражнение не базовое
+function strLine(nm) {
+  if (!STR_EX[nm]) return null;
+  const m = STR_EX[nm].m || "w";
+  if ((m === "w" || m === "bw") && !strBodyNow()) return "Уровень силы: запиши вес тела в «Прогрессе», и здесь появится, насколько ты силён в этом упражнении.";
+  const e = strCalc().ex[nm];
+  if (!e) return "Уровень силы: пока нет подходов за последние полгода.";
+  const nx = strNext(nm, e);
+  return "Уровень силы: " + strName(e.s).replace(/^\S+/, w => w.toLowerCase()) + " (" + strRatioTxt(nm, e) + ")" + (nx ? ". До следующей ступени " + nx : ". Выше только рекорды") + ".";
+}
+// раскраска схемы тела по рангу: цвет уровня, насыщенность растёт с уровнем; годится для любой схемы с data-g
+const STR_SHORT = ["Нов", "Нач", "Люб", "Сред", "Прод", "Лег"];
+function strPaint(R) {
+  const o = {};
+  MG.forEach(([g]) => { const r = R.grp[g]; o[g] = r ? { c: STR_COL[strTier(r.s)], op: 0.45 + 0.11 * strTier(r.s), t: STR_SHORT[strTier(r.s)] + (r.s < 15 ? " " + ["I", "II", "III"][r.s % 3] : "") } : { c: "var(--mute)", op: 0.12, t: "–" }; });
+  return o;
+}
+let STR_OPEN = null, RPG_FIGMODE = "lv";
+
+// карточка самостоятельная: рисует себя в box; onChange — что перерисовать после смены веса или нормативов
+function renderStrRanks(box, onChange) {
+  const R = strCalc(), bk = strBodyNow();
+  const rows = MG.map(([g]) => {
+    const r = R.grp[g], open = STR_OPEN === g;
+    const lifts = Object.keys(STR_EX).filter(nm => STR_EX[nm].g === g);
+    let det = "";
+    if (open) det = '<div class="sr-det">' + lifts.map(nm => { const e = R.ex[nm]; return '<div class="sr-l"><span>' + homeEsc(nm) + '</span>' + (e ? '<b>' + strName(e.s) + '</b><em>' + strRatioTxt(nm, e) + (strNext(nm, e) ? " · " + strNext(nm, e) : "") + '</em>' : '<b class="mute">нет подходов</b><em>за полгода</em>') + '</div>'; }).join("") + '</div>';
+    if (!r) return '<button type="button" class="sr-row none' + (open ? " open" : "") + '" data-g="' + g + '"><span class="sr-bd none">–</span><span class="sr-t"><b>' + g + '</b><span>' + (!bk && g !== "Пресс" ? "появится, когда запишешь вес тела" : "нет базовых за полгода: " + lifts.slice(0, 2).map(n => n.replace(/^\S/, c => c.toLowerCase())).join(", ") + "…") + '</span></span></button>' + det;
+    const e = R.ex[r.nm], frac = r.s >= 15 ? 1 : (r.p * 3 - r.s);
+    return '<button type="button" class="sr-row' + (open ? " open" : "") + '" data-g="' + g + '" aria-expanded="' + open + '">' + strBadge(r.s) + '<span class="sr-t"><b>' + g + ' · <i style="color:' + STR_COL[strTier(r.s)] + '">' + strName(r.s) + '</i></b>' +
+      '<span class="sr-bar"><i style="width:' + (frac * 100).toFixed(1) + '%;background:' + STR_COL[strTier(r.s)] + '"></i></span>' +
+      '<span>' + homeEsc(r.nm.replace(/^\S/, c => c.toLowerCase())) + ' · ' + strRatioTxt(r.nm, e) + (strNext(r.nm, e) ? ' · ' + strNext(r.nm, e) : '') + '</span></span></button>' + det;
+  }).join("");
+  const all = R.all;
+  box.innerHTML = (bk ? "" : '<div class="sr-ask"><b>Какой у тебя вес?</b><p>Ранг считается от веса тела: жим 80 кг при весе 60 и при весе 100 — разная сила.</p><div class="sr-in"><input id="sr-kg" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="кг" aria-label="Вес тела, кг"><button type="button" class="btn-sm" id="sr-kg-ok">Сохранить</button></div><p class="hint" id="sr-kg-msg"></p></div>') +
+    (all && bk ? '<div class="sr-all">' + strBadge(all.s, true) + '<div><span>общий ранг силы</span><b style="color:' + STR_COL[strTier(all.s)] + '">' + strName(all.s) + '</b><em>' + (all.n < MG.length ? "посчитано по " + all.n + " из " + MG.length + " групп, остальные пока «новички»" : "среднее по всем группам") + '</em></div></div>' : "") +
+    '<div class="sr-list">' + rows + '</div>' +
+    '<div class="sr-foot"><span>' + (bk ? "Вес тела " + fmtKg(bk) + " кг · " : "") + 'нормативы: </span><button type="button" class="sr-sx' + (strFemale() ? "" : " on") + '" data-sx="m">мужские</button><button type="button" class="sr-sx' + (strFemale() ? " on" : "") + '" data-sx="f">женские</button></div>' +
+    '<p class="sr-how">Ранг группы — по лучшему базовому упражнению за полгода: расчётный максимум (1ПМ) делим на вес тела в день тренировки. Пороги — примерно уровни StrengthLevel для веса около 80 кг: «Средний» — как у тех, кто тренируется пару лет. Возраст не учитывается. У каждого уровня три ступени, выше всех — Легенда.</p>';
+  box.querySelectorAll(".sr-row").forEach(b => b.onclick = () => { STR_OPEN = STR_OPEN === b.dataset.g ? null : b.dataset.g; renderStrRanks(box, onChange); });
+  box.querySelectorAll(".sr-sx").forEach(b => b.onclick = () => { S.sex = b.dataset.sx === "f" ? "f" : "m"; save(); if (onChange) onChange(); else renderStrRanks(box); });
+  const ok = $("sr-kg-ok");
+  if (ok) ok.onclick = () => { if (addWeight($("sr-kg").value, null, $("sr-kg-msg"))) { if (onChange) onChange(); else renderStrRanks(box); if (typeof renderWeight === "function") try { renderWeight(); } catch (e) {} } };
+}
+function rpgFigure(lv, lag, sel, paint) {
   const fig = (side, ox) => {
     let s = '<g transform="translate(' + ox + ',0)">';
     BODY.base[side].forEach(pp => { s += '<polygon points="' + pp + '" class="rf-base"/>'; });
     Object.keys(BODY[side]).forEach(k => {
       const g = RPG_PART[side][k]; if (!g) return;
-      BODY[side][k].forEach(pp => { s += '<polygon points="' + pp + '" data-g="' + g + '" class="rf-m' + (g === sel ? " sel" : "") + (lag[g] ? " lag" : "") + '" style="fill-opacity:' + rpgOp(lv[g]) + '"/>'; });
+      BODY[side][k].forEach(pp => { s += '<polygon points="' + pp + '" data-g="' + g + '" class="rf-m' + (g === sel ? " sel" : "") + (!paint && lag[g] ? " lag" : "") + '" style="' + (paint ? "fill:" + paint[g].c + ";fill-opacity:" + paint[g].op : "fill-opacity:" + rpgOp(lv[g])) + '"/>'; });
     });
     return s + "</g>";
   };
@@ -5435,14 +5629,16 @@ function renderRpgProfile() {
     '<li><b>Бей босса недели:</b> сделай подходы своего плана на эту неделю до воскресенья. HP босса считается от твоего плана и дней зала по графику.</li>' +
     '<li><b>Собирай значки</b> за рекорды, серии циклов и закрытые дни.</li></ol>' +
     '<p>Штрафов нет: пропуск только не даёт бонуса.</p><button type="button" class="rp-ok" id="rp-intro-ok">Понятно</button></div>';
+  const SR_ = strCalc(), PAINT_ = RPG_FIGMODE === "rank" ? strPaint(SR_) : null;
   box.innerHTML = intro +
     '<div class="card rp-hero"><div class="rh-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + RR + '" class="rh-trk"/><circle cx="50" cy="50" r="' + RR + '" class="rh-val" style="stroke-dasharray:' + CIRC.toFixed(1) + ';stroke-dashoffset:' + CIRC.toFixed(1) + '" data-off="' + (CIRC * (1 - frac)).toFixed(1) + '"/></svg><div class="rh-in"><span>уровень</span><b>' + L_.l + '</b></div></div>' +
     '<div class="rh-t"><b>' + titleOf(L_.l) + '</b><span class="rh-next">до ' + (L_.l + 1) + '-го ещё ' + (L_.need - L_.cur) + ' XP</span>' +
     '<span class="rh-ch' + (ch ? "" : " off") + '">' + (ch ? ch + " " + plural(ch, "цикл", "цикла", "циклов") + " подряд · +" + chPct + "%" : sched() ? "серия с первого полного цикла" : "задай график для серии") + '</span>' +
     '<span class="rh-xp">' + L_.cur + ' / ' + L_.need + ' XP · всего ' + R_.total + '</span></div></div>' +
-    '<div class="sec-head"><h2 class="sec-title">Персонаж</h2><span class="sec-right">нажми на мышцу</span></div>' +
-    '<div class="card rp-fig"><div class="rf-wrap">' + rpgFigure(lv, lag, RPG_SEL) + '</div><div class="rf-det" id="rf-det"></div>' +
-    '<div class="rf-chips">' + MG.map(([g]) => '<button type="button" class="rf-chip' + (g === RPG_SEL ? " on" : "") + (lag[g] ? " lag" : "") + '" data-g="' + g + '" aria-pressed="' + (g === RPG_SEL) + '"><i style="opacity:' + rpgOp(lv[g]) + '"></i>' + g + ' <b>' + lv[g] + '</b></button>').join("") + '</div></div>' +
+    '<div class="sec-head"><h2 class="sec-title">Персонаж</h2><span class="sec-right rf-mode"><button type="button" data-m="lv" class="' + (RPG_FIGMODE === "lv" ? "on" : "") + '">уровень</button><button type="button" data-m="rank" class="' + (RPG_FIGMODE === "rank" ? "on" : "") + '">ранг силы</button></span></div>' +
+    '<div class="card rp-fig"><div class="rf-wrap">' + rpgFigure(lv, lag, RPG_SEL, PAINT_) + '</div><div class="rf-det" id="rf-det"></div>' +
+    '<div class="rf-chips">' + MG.map(([g]) => '<button type="button" class="rf-chip' + (g === RPG_SEL ? " on" : "") + (!PAINT_ && lag[g] ? " lag" : "") + '" data-g="' + g + '" aria-pressed="' + (g === RPG_SEL) + '">' + (PAINT_ ? '<i style="background:' + PAINT_[g].c + ';opacity:' + PAINT_[g].op + '"></i>' + g + ' <b>' + PAINT_[g].t + '</b>' : '<i style="opacity:' + rpgOp(lv[g]) + '"></i>' + g + ' <b>' + lv[g] + '</b>') + '</button>').join("") + '</div></div>' +
+    '<div class="sec-head"><h2 class="sec-title">Ранги мышц</h2><span class="sec-right">сила от веса тела</span></div><div class="card rp-str" id="rp-str"></div>' +
     '<div class="sec-head"><h2 class="sec-title">Босс недели</h2><span class="sec-right">пн–вс</span></div>' +
     '<div class="card rp-boss2' + (w.kill ? " won" : "") + (dark ? " dk" : "") + '"><div class="rb-fig">' + bossSVG(w.wk) + (w.kill ? '<b class="rb-stamp">Побеждён</b>' : "") + (hit ? '<b class="rb-pop">−' + Math.round(hit) + '</b>' : "") + '</div><div class="rb-info"><div class="hc-title">' + bossName(w.wk) + '</div>' +
     '<b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : Math.ceil(hp) + " / " + max + " HP") + '</b>' +
@@ -5460,7 +5656,7 @@ function renderRpgProfile() {
     '<div class="sec-head"><h2 class="sec-title">Мои задания</h2><span class="sec-right">с сегодняшнего дня</span></div><div class="card rp-qc" id="rp-qc"></div>';
   const det = () => {
     const g = RPG_SEL, xp = R_.grp[g] || 0, c = xp % RPG.grp, b = rpgBest(g);
-    $("rf-det").innerHTML = '<div class="rd-top"><b>' + g + '</b>' + xpBar(c, RPG.grp) + '<em>ур. ' + lv[g] + '</em></div><div class="rd-sub' + (lag[g] ? " lag" : "") + '">' + c + ' / ' + RPG.grp + ' XP · ' + (w.sets[g] || 0) + ' из ' + WEEK_T[g][0] + '–' + WEEK_T[g][1] + ' подходов' + (b ? ' · рекорд: ' + b.nm.toLowerCase() + ' ' + fmtKg(b.w) + ' × ' + b.r : "") + (lag[g] ? ' · отстаёт от ориентира' : "") + '</div>';
+    $("rf-det").innerHTML = '<div class="rd-top"><b>' + g + '</b>' + xpBar(c, RPG.grp) + '<em>ур. ' + lv[g] + '</em></div><div class="rd-sub' + (lag[g] ? " lag" : "") + '">' + c + ' / ' + RPG.grp + ' XP · ' + (w.sets[g] || 0) + ' из ' + WEEK_T[g][0] + '–' + WEEK_T[g][1] + ' подходов' + (b ? ' · рекорд: ' + b.nm.toLowerCase() + ' ' + fmtKg(b.w) + ' × ' + b.r : "") + (lag[g] ? ' · отстаёт от ориентира' : "") + '</div>' + (SR_.grp[g] ? '<div class="rd-str">' + strBadge(SR_.grp[g].s) + 'Ранг силы: <b>' + strName(SR_.grp[g].s) + '</b></div>' : "");
   };
   const pick = g => {
     if (!g || !lv[g]) return;
@@ -5473,6 +5669,8 @@ function renderRpgProfile() {
   box.querySelector(".rf-svg").onclick = e => { const p = e.target.closest && e.target.closest("[data-g]"); if (p) pick(p.dataset.g); };
   box.querySelectorAll(".rf-chip").forEach(b => b.onclick = () => pick(b.dataset.g));
   box.querySelectorAll(".rb-b").forEach(b => b.onclick = () => { const x = bd[+b.dataset.i]; sxToast((x[6] ? "Получен: " : "") + x[0] + " " + x[1].toLowerCase() + (x[6] ? "" : ". " + x[5] + " Сейчас " + fmtQ(x[2]) + " из " + fmtQ(x[3]) + ".")); });
+  renderStrRanks($("rp-str"), () => { const y = window.scrollY, ap = document.querySelector(".app"), ay = ap ? ap.scrollTop : 0; renderRpgProfile(); window.scrollTo(0, y); if (ap) ap.scrollTop = ay; });
+  box.querySelectorAll(".rf-mode button").forEach(b => b.onclick = () => { if (RPG_FIGMODE === b.dataset.m) return; RPG_FIGMODE = b.dataset.m; const y = window.scrollY, ap = document.querySelector(".app"), ay = ap ? ap.scrollTop : 0; renderRpgProfile(); window.scrollTo(0, y); if (ap) ap.scrollTop = ay; });
   renderQCfg();
   const io = $("rp-intro-ok"); if (io) io.onclick = () => { S.rpgIntro = 1; save(); const c = box.querySelector(".rp-intro"); if (c) c.remove(); };
   // кольцо заливается после показа; босс вздрагивает, если с прошлого взгляда получил урон
@@ -5660,7 +5858,7 @@ function renderStrength() {
   const pts = m[sgSel];
   if (pts.length < 2) {
     chart.innerHTML = "";
-    note.textContent = "Расчётный максимум сейчас " + Math.round(pts[0].e) + " кг. Для графика нужны минимум две тренировки с этим упражнением.";
+    note.textContent = "Расчётный максимум сейчас " + Math.round(pts[0].e) + " кг. Для графика нужны минимум две тренировки с этим упражнением." + (strLine(sgSel) ? " " + strLine(sgSel) : "");
     return;
   }
   const W = 320, H = 170, L = 38, Rr = 12, T = 14, B = 26;
@@ -5677,7 +5875,7 @@ function renderStrength() {
   chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Расчётный максимум по упражнению">${grid}<polyline points="${line}" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--acc-fg)"></polyline>${dots}<text x="${L}" y="${H - 6}" font-size="14" style="fill:var(--mute)">${fmt(first.d)}</text><text x="${W - Rr}" y="${H - 6}" text-anchor="end" font-size="14" style="fill:var(--mute)">${fmt(last.d)}</text></svg>`;
   const dv = Math.round((last.e - prev.e) * 2) / 2, dt = Math.round((last.e - first.e) * 2) / 2;
   const sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtKg(Math.abs(v));
-  note.textContent = "Расчётный максимум (1ПМ): " + fmtKg(Math.round(last.e * 2) / 2) + " кг. К прошлой тренировке " + sg(dv) + " кг, с первой записи " + sg(dt) + " кг.";
+  note.textContent = "Расчётный максимум (1ПМ): " + fmtKg(Math.round(last.e * 2) / 2) + " кг. К прошлой тренировке " + sg(dv) + " кг, с первой записи " + sg(dt) + " кг." + (strLine(sgSel) ? " " + strLine(sgSel) : "");
 }
 
 // Weight trend and goal
@@ -6771,7 +6969,7 @@ function openExDetail(name) {
   }
   const ser = strengthSeries()[name];
   const lastP = ser && ser.length ? ser[ser.length - 1] : null;
-  sec("Твои результаты", lastP ? "Расчётный максимум (1ПМ): " + Math.round(lastP.e) + " кг, последний раз " + shortDate(lastP.d).replace(/\.$/, "") + "." : "Пока нет записей с весом по этому упражнению.");
+  sec("Твои результаты", (lastP ? "Расчётный максимум (1ПМ): " + Math.round(lastP.e) + " кг, последний раз " + shortDate(lastP.d).replace(/\.$/, "") + "." : "Пока нет записей с весом по этому упражнению.") + (strLine(name) ? " " + strLine(name) : ""));
   const add = sec("Добавить в тренировку", "");
   const sel = document.createElement("select");
   sel.className = "pf-sel";
@@ -7161,7 +7359,7 @@ function startTravel() {
 }
 
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null, rpgIntro: S.rpgIntro ? 1 : 0 });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null, rpgIntro: S.rpgIntro ? 1 : 0, sex: S.sex === "f" ? "f" : "m" });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -7206,6 +7404,7 @@ function applyBackup(o) {
     if (o.qOff !== undefined) S.qOff = !!o.qOff;
     if (o.qCfg && typeof o.qCfg === "object") S.qCfg = o.qCfg;
     if (o.rpgIntro) S.rpgIntro = 1;
+    if (o.sex === "f" || o.sex === "m") S.sex = o.sex;
     canonAll();
     if (!save()) { try { localStorage.removeItem(BK_PREV); } catch (e) {} save(); } // снимок не влез — важнее сохранить восстановленное
     applyLook();
