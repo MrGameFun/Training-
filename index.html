@@ -1567,6 +1567,38 @@ body.tg .fr-back:not(.lv-back){display:none}
 .sx-m:last-child{border-bottom:0}
 .sx-m span{color:var(--mute);font-size:13px;text-align:right}
 .sx-m.me b{color:var(--acc-fg)}
+.sx-rest{color:#D97706}
+.sx-tot{display:flex;gap:8px;margin:8px 0 4px}
+.sx-tot>div{flex:1 1 0;min-width:0;background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:12px;padding:8px 10px}
+.sx-tot b{display:block;font-size:18px}.sx-tot span{display:block;font-size:12px;line-height:1.25;color:var(--mute)}
+.sx-rec{font-size:12px;color:var(--mute);margin-top:2px;font-weight:400}
+/* duels */
+.du-c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.du-c.du-in{border-color:color-mix(in srgb,var(--acc-fg) 55%,transparent)}
+.du-c.du-done.win{border-color:#F59E0B}
+.du-h{font-weight:600;font-size:15px}
+.du-h b{display:inline;font-size:inherit;font-weight:700}
+.du-w{font-size:13px;color:var(--mute);margin-top:3px}
+.du-l{float:right;font-style:normal;font-size:12px;font-weight:700;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--mute)}
+.du-l.me{background:color-mix(in srgb,var(--acc-fg) 18%,transparent);color:var(--acc-fg)}.du-l.them{background:color-mix(in srgb,#DC2626 14%,transparent);color:#DC2626}
+.du-vs{display:flex;gap:12px;margin-top:10px}
+.du-p{flex:1 1 0;min-width:0}.du-p span{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.du-p b{font-size:16px}
+.du-p:not(.me) .fr-bar i{background:color-mix(in srgb,var(--ink) 45%,transparent)}
+.du-acts{display:flex;gap:8px;margin-top:10px}.du-acts .btn{flex:1}
+.du-new{width:100%;margin-bottom:12px}
+.du-lab{font-size:12px;color:var(--mute);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.du-form .fr-chips{flex-wrap:wrap;overflow:visible;margin:0}
+.du-why{margin:8px 0 0}
+/* team boss */
+.fr-boss{margin-bottom:12px}
+.fr-boss .rb-l{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.fr-boss .rpg-bar{margin:6px 0 8px}
+.fb-by{display:flex;flex-direction:column;gap:4px}
+.fb-r{display:flex;align-items:center;gap:8px;font-size:13px}
+.fb-r span{width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.fb-t{flex:1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.fb-t>div{height:100%;background:var(--acc-fg);border-radius:3px}
+.fb-r b{min-width:22px;text-align:right;font-size:13px}
+.fr-boss p{font-size:12px;color:var(--mute);margin:8px 0 0}
 .sx-acts{display:flex;gap:8px;margin-top:16px}
 .sx-acts .btn{font-size:14px;padding:12px 8px}
 .sx-toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-140%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:700;font-size:14px;z-index:400;transition:transform .25s;max-width:90vw;text-align:center}
@@ -1625,7 +1657,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .stat3,:root[data-style^="board"] .today2,:root[data-style^="board"] .td-start,:root[data-style^="board"] .td-chip,:root[data-style^="board"] .w-card,
 :root[data-style^="board"] .set-row,:root[data-style^="board"] .set-row input,:root[data-style^="board"] .set-row .chk,:root[data-style^="board"] .set-row .stp button,
 :root[data-style^="board"] .seg,:root[data-style^="board"] .seg button,:root[data-style^="board"] .chip,:root[data-style^="board"] .pf-row,:root[data-style^="board"] .feel,
-:root[data-style^="board"] .feel button,:root[data-style^="board"] .fr-week,:root[data-style^="board"] .fr-goal,:root[data-style^="board"] .sx-card,
+:root[data-style^="board"] .feel button,:root[data-style^="board"] .fr-week,:root[data-style^="board"] .fr-goal,:root[data-style^="board"] .du-c,:root[data-style^="board"] .sx-card,
 :root[data-style^="board"] input:not([type=checkbox]):not([type=range]),:root[data-style^="board"] select,:root[data-style^="board"] textarea,:root[data-style^="board"] .lib-entry{border-radius:3px}
 :root[data-style^="board"] .card,:root[data-style^="board"] .stat3,:root[data-style^="board"] .w-card{border:0;box-shadow:var(--paper-sh);background-image:var(--grain);background-size:160px}
 :root[data-style^="board"] .icon-btn{border:1.5px solid var(--line);background:transparent}
@@ -1699,7 +1731,8 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .fr-live{background:transparent;border:1.5px solid #2F8F55;color:#2F8F55;border-radius:2px;font-family:var(--st);text-transform:uppercase;letter-spacing:.06em}
 :root[data-style^="board"] .lv-dot{border-radius:2px}
 :root[data-style^="board"] .fw-dots i{border-radius:1px}
-:root[data-style^="board"] .fr-week,:root[data-style^="board"] .fr-goal{border:1.5px dashed var(--line);background:transparent}
+:root[data-style^="board"] .fr-week,:root[data-style^="board"] .fr-goal,:root[data-style^="board"] .du-c{border:1.5px dashed var(--line);background:transparent}
+:root[data-style^="board"] .du-c.du-in{border-color:var(--acc-fg)}:root[data-style^="board"] .du-c.du-done.win{border-color:#F59E0B}
 :root[data-style^="board"] .fr-week.ok{border:2px solid var(--oxide)}
 :root[data-style^="board"] .fr-week.ok .fw-dots i.on{background:var(--oxide)}
 :root[data-style^="board"] .feel{background:transparent;border:1.5px dashed var(--line)}
@@ -3188,6 +3221,8 @@ function stopT(end) {
   $("rest-bar").hidden = true;
   $("timer-wrap").hidden = true;
   document.body.classList.remove("resting");
+  // rest skipped: partners in a joint workout should stop seeing the countdown
+  if (!end && BOOTED) setTimeout(() => { try { sxLater(); } catch (e) {} }, 0);
   if (end) {
     buzz("rest");
     try {
@@ -5301,8 +5336,9 @@ const BOSS_PARTS = [
    ['<polygon points="40,6 60,4 66,20 58,30 42,30 34,18"/><path class="hl" d="M40 12l8 4M62 13l-6 4"/><circle class="eye" cx="50" cy="18" r="4.2"/>', 16, 88, 120]]
 ];
 const bossIdx = wk => Math.abs(Math.round(+wk / (7 * 864e5))) % BOSS_NAMES.length;
-function bossSVG(wk) {
-  return '<svg class="rb-sil" viewBox="0 0 100 124" aria-hidden="true">' + BOSS_PARTS[bossIdx(wk)].map(([g, dx, dy, r]) => '<g class="pc" style="--dx:' + dx + 'px;--dy:' + dy + 'px;--r:' + r + 'deg">' + g + '</g>').join("") + '</svg>';
+function bossSVG(wk) { return bossSVGk(bossIdx(wk)); }
+function bossSVGk(k) {
+  return '<svg class="rb-sil" viewBox="0 0 100 124" aria-hidden="true">' + (BOSS_PARTS[k] || BOSS_PARTS[0]).map(([g, dx, dy, r]) => '<g class="pc" style="--dx:' + dx + 'px;--dy:' + dy + 'px;--r:' + r + 'deg">' + g + '</g>').join("") + '</svg>';
 }
 function rpgBadges(R_) {
   let sets = 0, prs = 0, chain = R_.chainNow;
@@ -7636,18 +7672,31 @@ function frSetGroups(gs, pick) {
 const SX = { s: null, timer: 0, pushT: 0, seen: {}, sheet: false };
 function sxSnapshot() {
   const w = wk(); let sd = 0, st = 0, vol = 0, last = "";
+  const recs = [];
   w.e.forEach((x, i) => {
-    const p = P(x[1]);
+    const p = P(x[1]), nm = S.alt[w.id + ":" + i] || x[0], cur = [];
     for (let j = 0; j < p.n; j++) {
       st++; const t = S.s[w.id + ":" + i + ":" + j] || {};
-      if (t.d) { sd++; const kgv = +t.w, r = +t.r; vol += setVol(S.alt[w.id + ":" + i] || x[0], kgv, r); if (t.r) last = (S.alt[w.id + ":" + i] || x[0]) + " " + (t.w ? fmtKg(+t.w) + "×" : "") + t.r; }
+      if (t.d) { sd++; const kgv = +t.w, r = +t.r; vol += setVol(nm, kgv, r); if (t.r) last = nm + " " + (t.w ? fmtKg(+t.w) + "×" : "") + t.r; cur.push([t.w, t.r, 1]); }
     }
+    const r = sxRecord(nm, cur); if (r) recs.push(r);
   });
-  const e = w.e[curEx];
-  return { n: w.n, ex: e ? (S.alt[w.id + ":" + curEx] || e[0]) : "", last, sd, st, vol: Math.round(vol) };
+  const e = w.e[curEx], ce = e ? P(e[1]).n : 0;
+  let cd = 0; for (let j = 0; j < ce; j++) if ((S.s[w.id + ":" + curEx + ":" + j] || {}).d) cd++;
+  // seconds of rest left right now: partners count it down from the moment of the push
+  const rs = document.body.classList.contains("resting") ? Math.max(0, Math.ceil((te - Date.now()) / 1000)) : 0;
+  return { n: w.n, ex: e ? (S.alt[w.id + ":" + curEx] || e[0]) : "", last, sd, st, vol: Math.round(vol), rs, sn: ce ? Math.min(cd + 1, ce) + "/" + ce : "", recs: recs.slice(0, 5) };
+}
+// a record in this workout: the best set beats every earlier workout with this exercise ("Жим лёжа 85×5")
+function sxRecord(nm, sets) {
+  const cur = sets.length && histBest(nm, sets); if (!cur) return null;
+  let prev = null;
+  S.h.forEach(h => h.e.forEach(x => { if (x[0] !== nm) return; const b = histBest(nm, x[1]); if (b && (!prev || b.v > prev.v)) prev = b; }));
+  return prev && cur.v > prev.v + 0.01 ? nm + " " + setStr(nm, cur.w || "", cur.r) : null;
 }
 function sxSet(v) {
   const prev = SX.s; SX.s = v && !v.none ? v : null;
+  if (SX.s) SX.s.members.forEach(m => { m._re = m.st && m.st.rs && m.ago != null ? Date.now() - m.ago + m.st.rs * 1000 : 0; });
   if (SX.s) {
     SX.s.members.forEach(m => {
       if (m.me) return;
@@ -7683,8 +7732,11 @@ function sxLater() {
 }
 function sxFinal(entry) {
   if (!SX.s) return;
-  const st = cardStats(entry);
-  frCall("/session/push", { state: { n: entry.n, ex: "", last: "", sd: st.dn, st: st.tot, vol: Math.round(st.vol) }, done: true }).then(v => { sxSet(v); renderSxDone(); }).catch(() => {});
+  const st = cardStats(entry), recs = [];
+  // records of the finished workout against the history before it
+  const prevH = S.h.filter(h => h !== entry && h.t < entry.t);
+  entry.e.forEach(x => { const c = histBest(x[0], x[1]); if (!c) return; let p = null; prevH.forEach(h => h.e.forEach(y => { if (y[0] !== x[0]) return; const b = histBest(x[0], y[1]); if (b && (!p || b.v > p.v)) p = b; })); if (p && c.v > p.v + 0.01) recs.push(x[0] + " " + setStr(x[0], c.w || "", c.r)); });
+  frCall("/session/push", { state: { n: entry.n, ex: "", last: "", sd: st.dn, st: st.tot, vol: Math.round(st.vol), recs: recs.slice(0, 5) }, done: true }).then(v => { sxSet(v); renderSxDone(); }).catch(() => {});
 }
 async function sxStart() {
   try { sxSet(await frCall("/session", {})); frCall("/session/push", { state: sxSnapshot() }).then(sxSet).catch(() => {}); sxPoll(); sxOpen(); }
@@ -7697,19 +7749,28 @@ function sxToast(t) {
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 3500);
 }
 const sxPartners = () => SX.s ? SX.s.members.filter(m => !m.me) : [];
+const sxClock = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 function sxLine(m) {
   const st = m.st;
   if (m.done) return "закончил · " + (st ? st.sd + "/" + st.st + " · " + fmtT(st.vol) : "");
   if (!st || !st.st) return "ещё не начал";
-  return (st.ex ? st.ex + " · " : "") + st.sd + "/" + st.st + " · " + fmtT(st.vol);
+  const left = Math.ceil(((m._re || 0) - Date.now()) / 1000);
+  if (left > 0) return "отдыхает " + sxClock(left) + (st.ex ? " · " + st.ex + (st.sn ? " " + st.sn : "") : "");
+  return (st.ex ? st.ex + (st.sn ? " " + st.sn : "") + " · " : "") + st.sd + "/" + st.st + " · " + fmtT(st.vol);
 }
+// a partner's line; while they rest it carries the end time and the ticker below counts it down every second
+const sxSpan = m => !m.done && m._re > Date.now() ? '<span class="sx-rest" data-re="' + Math.round(m._re) + '">' + homeEsc(sxLine(m)) + '</span>' : homeEsc(sxLine(m));
+setInterval(() => {
+  const els = document.querySelectorAll(".sx-rest[data-re]"); if (!els.length || document.hidden) return;
+  els.forEach(el => { const left = Math.ceil((+el.dataset.re - Date.now()) / 1000); if (left > 0) el.textContent = el.textContent.replace(/^отдыхает \d+:\d\d/, "отдыхает " + sxClock(left)); else { el.textContent = el.textContent.replace(/^отдыхает \d+:\d\d/, "отдых закончился"); el.removeAttribute("data-re"); } });
+}, 1000);
 function sxRender() {
   const bar = $("sx-bar"); if (!bar) return;
   const tb = $("btn-together"); if (tb) tb.hidden = !frOn();
   if (!SX.s) { bar.hidden = true; if (SX.sheet) sxClose(); return; }
   const ps = sxPartners();
   bar.hidden = false;
-  bar.innerHTML = '<span class="sx-ic">👥</span><div class="sx-lines">' + (ps.length ? ps.map(m => '<div><b>' + homeEsc(m.name) + '</b> ' + homeEsc(sxLine(m)) + '</div>').join("") : '<div>Совместная тренировка · позови друзей</div>') + '</div><span class="sx-more">›</span>';
+  bar.innerHTML = '<span class="sx-ic">👥</span><div class="sx-lines">' + (ps.length ? ps.map(m => '<div><b>' + homeEsc(m.name) + '</b> ' + sxSpan(m) + '</div>').join("") : '<div>Совместная тренировка · позови друзей</div>') + '</div><span class="sx-more">›</span>';
   bar.onclick = sxOpen;
   if (SX.sheet) sxSheetHTML();
 }
@@ -7719,7 +7780,7 @@ function sxSheetHTML() {
   const box = $("sx-body"), s = SX.s; if (!s) return;
   const me = s.members.find(m => m.me);
   box.innerHTML = '<div class="sx-h">Совместная тренировка</div><p class="hint">Все видят подходы друг друга, пока тренируются. Код: <span style="font-weight:800;color:var(--ink)">' + s.code + '</span></p>' +
-    '<div class="sx-list">' + s.members.map(m => '<div class="sx-m"><b>' + homeEsc(m.name) + (m.me ? " (ты)" : "") + '</b><span>' + homeEsc(m.me ? sxLine({ st: sxSnapshot() }) : sxLine(m)) + '</span></div>').join("") + '</div>' +
+    '<div class="sx-list">' + s.members.map(m => '<div class="sx-m"><b>' + homeEsc(m.name) + (m.me ? " (ты)" : "") + '</b><span>' + (m.me ? homeEsc(sxLine({ st: sxSnapshot() })) : sxSpan(m)) + '</span></div>').join("") + '</div>' +
     (s.friends.length ? '<div class="sx-sub">Позвать из команды</div><div class="sx-list">' + s.friends.map(f => '<div class="sx-m sx-f"><b>' + homeEsc(f.name) + '</b><button class="btn-sm" data-inv="' + f.uid + '" type="button">Позвать</button></div>').join("") + '</div>' : "") +
     '<div class="sx-acts"><button class="btn" id="sx-link" type="button">Ссылкой</button><button class="btn" id="sx-leave" type="button">Выйти</button><button class="btn pri" id="sx-ok" type="button">Готово</button></div>';
   box.querySelectorAll("[data-inv]").forEach(b => b.onclick = () => {
@@ -7740,8 +7801,13 @@ function renderSxDone() {
   const rows = SX.s.members.map(m => ({ name: m.name + (m.me ? " (ты)" : ""), st: m.st, done: m.done, me: m.me })).filter(r => r.st && r.st.st);
   if (rows.length < 2) { el.hidden = true; return; }
   rows.sort((a, b) => b.st.vol - a.st.vol);
+  const vol = rows.reduce((a, r) => a + (r.st.vol || 0), 0), sets = rows.reduce((a, r) => a + (r.st.sd || 0), 0), left = rows.filter(r => !r.done).length;
+  const recs = rows.filter(r => r.st.recs && r.st.recs.length);
   el.hidden = false;
-  el.innerHTML = '<div class="hc-sub">Совместная тренировка</div>' + rows.map((r, i) => '<div class="sx-m' + (r.me ? " me" : "") + '"><b>' + (i === 0 ? "🥇 " : "") + homeEsc(r.name) + '</b><span>' + fmtT(r.st.vol) + ' · ' + r.st.sd + '/' + r.st.st + (r.done ? "" : " · ещё в зале") + '</span></div>').join("");
+  el.innerHTML = '<div class="hc-sub">Итог совместной тренировки</div>' +
+    '<div class="sx-tot"><div><b>' + fmtT(vol) + '</b><span>тоннаж на всех</span></div><div><b>' + sets + '</b><span>' + plural(sets, "подход", "подхода", "подходов") + '</span></div><div><b>' + recs.reduce((a, r) => a + r.st.recs.length, 0) + '</b><span>' + plural(recs.reduce((a, r) => a + r.st.recs.length, 0), "рекорд", "рекорда", "рекордов") + '</span></div></div>' +
+    rows.map((r, i) => '<div class="sx-m' + (r.me ? " me" : "") + '"><div><b>' + (i === 0 ? "🥇 " : "") + homeEsc(r.name) + '</b>' + (r.st.recs && r.st.recs.length ? '<div class="sx-rec">🏆 ' + r.st.recs.map(homeEsc).join(", ") + '</div>' : "") + '</div><span>' + fmtT(r.st.vol) + ' · ' + r.st.sd + '/' + r.st.st + (r.done ? "" : " · ещё в зале") + '</span></div>').join("") +
+    (left ? '<p class="hint" style="margin:8px 0 0">Когда все закончат, бот пришлёт итог каждому в Telegram.</p>' : "");
 }
 
 // ---------- motion helpers ----------
@@ -7949,7 +8015,7 @@ function soloCard() {
 }
 function frPayload() {
   const now = new Date(), from = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
-  const workouts = [], records = [], run = {}, scores = teamScores();
+  const workouts = [], records = [], tops = [], run = {}, scores = teamScores();
   S.h.forEach(h => {
     const t = new Date(h.t).getTime();
     let sets = 0, vol = 0, prs = 0;
@@ -7957,6 +8023,7 @@ function frPayload() {
       let best = null;
       x[1].forEach(s => { const w = +s[0], r = +s[1]; if (s[2]) { sets++; if (w > 0 && r > 0) { vol += setVol(x[0], w, r, h.t); if (exKind(x[0]) === "assist") return; const e = w * (1 + r / 30); if (!best || e > best.e) best = { e, w, r }; } } });
       if (!best) return;
+      if (t >= from) tops.push({ t, ex: x[0], w: best.w, r: best.r, e: Math.round(best.e * 10) / 10 });
       const prev = run[x[0]];
       if (prev && best.e > prev + 0.01) { prs++; if (t >= from) records.push({ t, ex: x[0], w: best.w, r: best.r, e: Math.round(best.e * 10) / 10, d: Math.round((best.e - prev) * 10) / 10 }); }
       run[x[0]] = Math.max(prev || 0, best.e);
@@ -7967,7 +8034,9 @@ function frPayload() {
   // what this device sent before and no longer has (deleted or moved to another date) — only that may be removed on the server
   const ws = workouts.slice(-300), have = new Set(ws.map(w => w.t)), del = (S.frSent || []).filter(t => t >= from && !have.has(t));
   let rpg = null; try { const R_ = rpgCalc(); rpg = { l: R_.lvl.l, xp: R_.total }; } catch (e) {}
-  return { sv: 2, from, del, workouts: ws, records: records.slice(-500), sched: sched(), next, rpg, tz: -new Date().getTimezoneOffset(), away: (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 864e5))).slice(0, 20) };
+  // team boss: this week's planned sets, the same number as the personal boss HP
+  let boss = null; try { const bt = bossT(weekOf(new Date())); boss = { n: MG.reduce((a, [g]) => a + (bt[g] || 0), 0) }; } catch (e) {}
+  return { sv: 2, from, del, workouts: ws, records: records.slice(-500), tops: tops.slice(-1500), boss, sched: sched(), next, rpg, tz: -new Date().getTimezoneOffset(), away: (S.away || []).filter(a => a.t >= ymd(new Date(Date.now() - 864e5))).slice(0, 20) };
 }
 let _frSyncing = null;
 async function frSync(force) {
@@ -7986,9 +8055,9 @@ function frRange(mo) {
 async function frLoad(kind, mo) {
   const key = kind + ":" + FR.gid + ":" + (mo || 0);
   // the current month's board carries «в зале» and the team week: refresh it after a minute
-  if (FR.data[key] && !(kind === "board" && !mo && Date.now() - (FR.data[key]._at || 0) > 60000)) return FR.data[key];
+  if (FR.data[key] && !((kind === "board" && !mo || kind === "duels") && Date.now() - (FR.data[key]._at || 0) > (kind === "duels" ? 30000 : 60000))) return FR.data[key];
   const r = frRange(mo || 0);
-  const j = kind === "feed" ? await frCall("/feed?group=" + FR.gid) : kind === "season" ? await frCall("/season?group=" + FR.gid) : await frCall("/board?group=" + FR.gid + "&from=" + r.from + "&to=" + r.to);
+  const j = kind === "feed" ? await frCall("/feed?group=" + FR.gid) : kind === "duels" ? await frCall("/duels?group=" + FR.gid) : kind === "season" ? await frCall("/season?group=" + FR.gid) : await frCall("/board?group=" + FR.gid + "&from=" + r.from + "&to=" + r.to);
   j._at = Date.now();
   FR.data[key] = j;
   return j;
@@ -8051,13 +8120,13 @@ function renderFriends() {
   const r = frRange(FR.mo);
   body.innerHTML =
     (FR.groups.length > 1 ? '<div class="fr-chips">' + FR.groups.map(x => '<button class="fr-chip' + (x.id === FR.gid ? " on" : "") + '" data-g="' + x.id + '">' + homeEsc(x.name) + '</button>').join("") + '<button class="fr-chip" data-g="new">+ Команда</button></div>' : "") +
-    '<div class="fr-seg"><button data-t="board" class="' + (FR.tab === "board" ? "on" : "") + '">Месяц</button><button data-t="season" class="' + (FR.tab === "season" ? "on" : "") + '">Сезон</button><button data-t="feed" class="' + (FR.tab === "feed" ? "on" : "") + '">Рекорды</button></div>' +
+    '<div class="fr-seg"><button data-t="board" class="' + (FR.tab === "board" ? "on" : "") + '">Месяц</button><button data-t="season" class="' + (FR.tab === "season" ? "on" : "") + '">Сезон</button><button data-t="feed" class="' + (FR.tab === "feed" ? "on" : "") + '">Рекорды</button><button data-t="duels" class="' + (FR.tab === "duels" ? "on" : "") + '">Дуэли</button></div>' +
     (FR.tab === "board" ? '<div class="fr-month"><button id="fr-prev" aria-label="Прошлый месяц">‹</button><b>' + MONTHS[r.m] + (r.y !== new Date().getFullYear() ? " " + r.y : "") + '</b><button id="fr-next" aria-label="Следующий месяц"' + (FR.mo >= 0 ? " disabled" : "") + '>›</button></div>' : "") +
     '<div id="fr-champ"></div><div class="card" id="fr-list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>' +
     '<div class="fr-acts"><button class="btn pri" id="fr-inv">Позвать в команду</button><button class="btn" id="fr-more" style="flex:none;width:52px" aria-label="Ещё">⋯</button></div>' +
     '<p class="hint" style="margin-top:12px">Код команды: <b>' + g.code + '</b></p><details class="fr-rules"><summary>Как считаются очки</summary><p class="hint">Тренировка — до 10 очков (по доле сделанного плана), закрыл цикл — +5 и до +5 за серию циклов, упражнение лучше прошлого раза — +1 (до 5 за тренировку), рекорд — +3. Тоннаж — для статистики.</p></details><p class="hint fr-msg" id="fr-msg"></p>';
   body.querySelectorAll(".fr-chip").forEach(b => b.onclick = () => { if (b.dataset.g === "new") { FR.gid = null; frRenderJoin(body, true); return; } FR.gid = +b.dataset.g; frLocalSet({ gid: FR.gid }); renderFriends(); });
-  body.querySelectorAll(".fr-seg button").forEach(b => b.onclick = () => { FR.tab = b.dataset.t; renderFriends(); });
+  body.querySelectorAll(".fr-seg button").forEach(b => b.onclick = () => { FR.tab = b.dataset.t; DU.form = null; renderFriends(); });
   if ($("fr-prev")) { $("fr-prev").onclick = () => { if (FR.mo > -12) { FR.mo--; renderFriends(); } }; $("fr-next").onclick = () => { if (FR.mo < 0) { FR.mo++; renderFriends(); } }; }
   $("fr-inv").onclick = () => frInvite(g);
   if (!$("fr-lv-tg")) body.insertAdjacentHTML("beforeend", '<label class="fr-lvt" id="fr-lv-tg"><input type="checkbox" id="fr-lv-cb"' + (S.liveHide ? "" : " checked") + '><span><b>Показывать команде, что я в зале</b>Пока идёт тренировка, друзья видят «в зале» рядом с твоим именем</span></label>');
@@ -8088,10 +8157,11 @@ function renderFriends() {
     draw();
   };
   const want = FR.tab + ":" + FR.gid + ":" + FR.mo;
-  (FR.tab === "feed" ? frLoad("feed") : FR.tab === "season" ? frLoad("season") : frLoad("board", FR.mo)).then(d => {
+  (FR.tab === "feed" ? frLoad("feed") : FR.tab === "season" ? frLoad("season") : FR.tab === "duels" ? frLoad("duels") : frLoad("board", FR.mo)).then(d => {
     if (currentView !== "friends" || want !== FR.tab + ":" + FR.gid + ":" + FR.mo) return;
     if (FR.tab === "season") { $("fr-list").outerHTML = frSeasonHTML(d); return; }
-    $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frGoalHTML(d.goal, FR.mo) + (FR.mo === 0 ? frWeekHTML(d.week) : "") + frBoardHTML(d.rows);
+    if (FR.tab === "duels") { $("fr-list").outerHTML = frDuelsHTML(d); frDuelsBind(d); return; }
+    $("fr-list").innerHTML = FR.tab === "feed" ? frFeedHTML(d.items) : frGoalHTML(d.goal, FR.mo) + (FR.mo === 0 ? frWeekHTML(d.week) + frBossHTML(d.boss) : "") + frBoardHTML(d.rows);
     if (FR.tab === "board" && $("fr-goal-edit")) $("fr-goal-edit").onclick = () => frGoalEdit(d.goal);
     staggerOnce($("fr-list"));
     if (FR.tab === "feed") frBindRx($("fr-list"), d.items);
@@ -8182,6 +8252,84 @@ function frBindRx(list, items) {
       list.innerHTML = frFeedHTML(items); frBindRx(list, items);
     }).catch(() => {});
   });
+}
+
+// ---------- Duel of the week: challenge a teammate, the bot names the winner on Sunday ----------
+const DU = { form: null, ex: null };
+const DU_KIND = { workouts: "Тренировки", volume: "Тоннаж", ex: "Упражнение" };
+const DU_ERR = { too_many_duels: "Можно вести не больше 3 дуэлей сразу", duel_exists: "С этим другом дуэль уже идёт или ждёт ответа", not_member: "Этот человек уже не в команде" };
+const duEnd = t => { const d = new Date(t); return ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][d.getDay()] + " " + d.getDate() + " " + MONTHS_G[d.getMonth()] + ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+function frDuelRow(d) {
+  const who = homeEsc(d.opp), what = homeEsc(d.what);
+  if (d.status === "wait" && d.incoming) return '<div class="du-c du-in"><div class="du-h">⚔️ <b>' + who + '</b> вызывает тебя</div><div class="du-w">' + what + '. Считается с момента «Принять» до воскресенья 21:00.</div>' +
+    '<div class="du-acts"><button class="btn pri" data-du-y="' + d.id + '" type="button">Принять</button><button class="btn" data-du-n="' + d.id + '" type="button">Не сейчас</button></div></div>';
+  if (d.status === "wait") return '<div class="du-c"><div class="du-h">Ждём ответа: <b>' + who + '</b></div><div class="du-w">' + what + '. Вызов сгорит через 3 дня без ответа.</div><div class="du-acts"><button class="btn-sm" data-du-c="' + d.id + '" type="button">Отменить вызов</button></div></div>';
+  const top = Math.max(+d.me || 0, +d.them || 0, d.kind === "ex" ? 1 : 0.0001), w = v => Math.max(0, Math.round(Math.max(0, +v || 0) / top * 100));
+  const bars = '<div class="du-vs"><div class="du-p me"><span>Ты</span><b>' + homeEsc(d.meTxt) + '</b><div class="fr-bar"><i style="width:' + w(d.me) + '%"></i></div></div>' +
+    '<div class="du-p"><span>' + who + '</span><b>' + homeEsc(d.themTxt) + '</b><div class="fr-bar"><i style="width:' + w(d.them) + '%"></i></div></div></div>';
+  if (d.status === "on") {
+    const left = Math.max(0, Math.ceil((d.t1 - Date.now()) / 864e5));
+    return '<div class="du-c du-on"><div class="du-h"><em class="du-l ' + d.lead + '">' + (d.lead === "me" ? "ты впереди" : d.lead === "them" ? "отстаёшь" : "поровну") + '</em>⚔️ Ты и <b>' + who + '</b></div><div class="du-w">' + what + ' · итог ' + duEnd(d.t1) + (left ? " (ещё " + left + " " + plural(left, "день", "дня", "дней") + ")" : "") + '</div>' + bars +
+      (d.kind === "ex" ? '<p class="hint" style="margin:8px 0 0">Счёт — на сколько процентов лучший подход недели сильнее твоего лучшего до дуэли. Так честно, даже если веса разные.</p>' : "") + '</div>';
+  }
+  const res = d.result === "win" ? "🏆 Победа" : d.result === "lose" ? "Поражение" : "🤝 Ничья";
+  return '<div class="du-c du-done ' + d.result + '"><div class="du-h">' + res + ' · <b>' + who + '</b></div><div class="du-w">' + what + ' · закончилась ' + duEnd(d.t1) + '</div>' + bars +
+    '<div class="du-acts"><button class="btn-sm" data-du-re="' + d.id + '" type="button">Реванш</button></div></div>';
+}
+function frDuelsHTML(j) {
+  const list = j.duels || [], f = DU.form;
+  let h = list.map(frDuelRow).join("");
+  if (!f) h += '<button class="btn pri du-new" id="du-new" type="button"' + (j.mates.length ? "" : " disabled") + '>Вызвать друга на дуэль</button>';
+  else {
+    h += '<div class="du-c du-form"><div class="du-h">Новый вызов</div><div class="du-lab">Кого</div><div class="fr-chips">' + j.mates.map(m => '<button type="button" class="fr-chip' + (f.uid === m.uid ? " on" : "") + '" data-du-u="' + m.uid + '">' + homeEsc(m.name) + '</button>').join("") + '</div>' +
+      '<div class="du-lab">На что</div><div class="fr-chips">' + Object.keys(DU_KIND).map(k => '<button type="button" class="fr-chip' + (f.kind === k ? " on" : "") + '" data-du-k="' + k + '">' + DU_KIND[k] + '</button>').join("") + '</div>' +
+      '<p class="hint du-why">' + (f.kind === "workouts" ? "Кто сделает больше тренировок до воскресенья. При равенстве решает тоннаж." : f.kind === "volume" ? "Кто поднимет больше килограммов за все тренировки до воскресенья." : "Кто больше прибавит в одном упражнении к своему лучшему результату. Веса могут быть разные — считаются проценты.") + '</p>' +
+      (f.kind === "ex" ? '<div class="du-lab">Упражнение</div><div class="fr-chips" id="du-exs">' + (!f.uid ? '<span class="hint">Сначала выбери друга</span>' : DU.ex === null ? '<span class="hint">Загружаю…</span>' : DU.ex.length ? DU.ex.map(x => '<button type="button" class="fr-chip' + (f.ex === x ? " on" : "") + '" data-du-x="' + homeEsc(x) + '">' + homeEsc(x) + '</button>').join("") : '<span class="hint">Общих упражнений за 2 месяца нет. Они появятся, когда вы оба потренируетесь в обновлённом приложении.</span>') + '</div>' : "") +
+      '<div class="du-acts"><button class="btn pri" id="du-send" type="button"' + (f.uid && f.kind && (f.kind !== "ex" || f.ex) ? "" : " disabled") + '>Вызвать</button><button class="btn" id="du-x" type="button">Отмена</button></div><p class="hint fr-msg" id="du-msg"></p></div>';
+  }
+  if (!list.length && !f) h = '<div class="du-c"><div class="du-h">Дуэль недели</div><p class="hint" style="margin:4px 0 0">Вызови друга из команды: кто больше тренировок, кто больше тоннаж или кто больше прибавит в упражнении. В воскресенье в 21:00 бот объявит победителя.</p></div>' + h;
+  return '<div id="fr-list">' + h + '</div>';
+}
+function frDuelsBind(j) {
+  const box = $("fr-list"); if (!box) return;
+  const redraw = () => { const el = $("fr-list"); if (!el) return; el.outerHTML = frDuelsHTML(j); frDuelsBind(j); };
+  const reload = () => { delete FR.data["duels:" + FR.gid + ":0"]; renderFriends(); };
+  const act = (b, path, body) => { b.disabled = true; frCall(path, body).then(reload).catch(e => { b.disabled = false; uiSay(DU_ERR[e && e.message] || frErr(e)); }); };
+  box.querySelectorAll("[data-du-y]").forEach(b => b.onclick = () => act(b, "/duel/answer", { id: +b.dataset.duY, yes: true }));
+  box.querySelectorAll("[data-du-n]").forEach(b => b.onclick = () => act(b, "/duel/answer", { id: +b.dataset.duN, yes: false }));
+  box.querySelectorAll("[data-du-c]").forEach(b => b.onclick = () => act(b, "/duel/cancel", { id: +b.dataset.duC }));
+  const loadEx = () => { DU.ex = null; const uid = DU.form.uid; frCall("/duel/ex?group=" + FR.gid + "&uid=" + uid).then(r => { if (DU.form && DU.form.uid === uid) { DU.ex = r.ex; redraw(); } }).catch(() => { DU.ex = []; redraw(); }); };
+  box.querySelectorAll("[data-du-re]").forEach(b => b.onclick = () => {
+    const d = j.duels.find(x => x.id === +b.dataset.duRe), m = d && j.mates.find(x => x.name === d.opp);
+    DU.form = { uid: m ? m.uid : null, kind: d.kind, ex: d.kind === "ex" ? d.ex : null }; if (d.kind === "ex" && m) loadEx(); redraw();
+  });
+  if ($("du-new")) $("du-new").onclick = () => { DU.form = { uid: j.mates.length === 1 ? j.mates[0].uid : null, kind: "workouts", ex: null }; redraw(); };
+  if (!DU.form) return;
+  box.querySelectorAll("[data-du-u]").forEach(b => b.onclick = () => { DU.form.uid = +b.dataset.duU; DU.form.ex = null; if (DU.form.kind === "ex") loadEx(); redraw(); });
+  box.querySelectorAll("[data-du-k]").forEach(b => b.onclick = () => { DU.form.kind = b.dataset.duK; if (DU.form.kind === "ex" && DU.form.uid && DU.ex === null) loadEx(); redraw(); });
+  box.querySelectorAll("[data-du-x]").forEach(b => b.onclick = () => { DU.form.ex = b.dataset.duX; redraw(); });
+  $("du-x").onclick = () => { DU.form = null; DU.ex = null; redraw(); };
+  $("du-send").onclick = () => {
+    const f = DU.form, b = $("du-send"); b.disabled = true;
+    frCall("/duel", { group: FR.gid, uid: f.uid, kind: f.kind, ex: f.ex }).then(r => {
+      DU.form = null; DU.ex = null; buzz("set");
+      sxToast(r.sent ? "Вызов отправлен, бот написал другу" : "Вызов создан. Бот не смог написать другу — пусть откроет Hashmark");
+      reload();
+    }).catch(e => { b.disabled = false; $("du-msg").textContent = DU_ERR[e && e.message] || frErr(e); });
+  };
+}
+
+// ---------- Team boss: one boss for the whole team, every set of anyone hits it ----------
+function frBossHTML(b) {
+  if (!b) return "";
+  const dark = (() => { const m = (getComputedStyle(document.body).backgroundColor || "").match(/\d+(\.\d+)?/g); return m ? (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 110 : false; })();
+  const days = Math.max(0, Math.ceil((b.ends - Date.now()) / 864e5)), top = Math.max(1, ...b.by.map(r => r.dmg));
+  return '<div class="card rp-boss2 fr-boss' + (b.kill ? " won" : "") + (dark ? " dk" : "") + '"><div class="rb-fig">' + bossSVGk(b.k) + (b.kill ? '<b class="rb-stamp">Побеждён</b>' : "") + '</div><div class="rb-info">' +
+    '<div class="rb-l">Босс команды</div><div class="hc-title">' + homeEsc(b.name) + '</div>' +
+    '<b class="rb-hp' + (b.kill ? " ok" : "") + '">' + (b.kill ? "Побеждён ✓" : b.left + " / " + b.hp + " HP") + '</b>' +
+    '<div class="rpg-bar boss' + (b.kill ? " won" : "") + '"><i style="width:' + (b.kill ? 100 : Math.round(b.left / Math.max(1, b.hp) * 100)) + '%"></i></div>' +
+    '<div class="fb-by">' + b.by.map(r => '<div class="fb-r"><span>' + homeEsc(r.name) + '</span><div class="fb-t"><div style="width:' + Math.round(r.dmg / top * 100) + '%"></div></div><b>' + r.dmg + '</b></div>').join("") + '</div>' +
+    '<p>' + (b.kill ? "Команда справилась. Новый босс в понедельник." : "Каждый подход любого из вас снимает 1 HP. Здоровье — сумма подходов ваших планов на неделю" + (days ? ", осталось " + days + " " + plural(days, "день", "дня", "дней") : "") + ".") + '</p></div></div>';
 }
 
 function frRenderJoin(body, cancel) {

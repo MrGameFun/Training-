@@ -66,7 +66,8 @@ m = take(); ok(!m.some(x => x.chat_id === X.id) && m.some(x => x.chat_id === B.i
 
 // cron: напоминание в 10:00 по UTC+5 (A тренировался сегодня? — сделаем завтра)
 const d = new Date(now + 300 * 60000); const tomorrow10 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 10) - 300 * 60000;
-await fetch(BASE + "/__cron?now=" + tomorrow10); await sleep(300); m = take().filter(x => x.chat_id === A.id);
+// по воскресеньям «завтра» — понедельник, и в 10:00 приходит ещё недельная сводка: смотрим только напоминание
+await fetch(BASE + "/__cron?now=" + tomorrow10); await sleep(300); m = take().filter(x => x.chat_id === A.id && !/Твоя неделя/.test(x.text || ""));
 ok(m.length === 1 && /день зала/.test(m[0].text) && /Фулбади 3/.test(m[0].text), "gym-day reminder", m);
 await fetch(BASE + "/__cron?now=" + (tomorrow10 + 60e3)); await sleep(300); ok(!take().some(x => x.chat_id === A.id), "reminder once per day");
 await fetch(BASE + "/__cron?now=" + (tomorrow10 + 3600e3)); await sleep(300); ok(!take().some(x => /день зала/.test(x.text || "")), "no reminder at 11:00");

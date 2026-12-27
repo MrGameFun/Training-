@@ -500,6 +500,19 @@ const ROUTES = {
       if (t < from) continue;
       st.push(wIns.bind(user.id, t, clean(w.n, 40) || "Тренировка", Math.round(num(w.sets, 0, 200)), Math.round(num(w.vol, 0, 200000)), w.dur ? Math.round(num(w.dur, 0, 600)) : null, Math.round(num(w.prs, 0, 50)), w.pv >= 2 && w.pts != null ? Math.round(num(w.pts, 0, PTS_MAX)) : null));
     }
+    // лучший подход каждого упражнения (для дуэли на упражнение): заменяем у пришедших и удалённых тренировок
+    if (Array.isArray(body.tops)) {
+      const dT = db.prepare("DELETE FROM tops WHERE user_id = ? AND t = ?"), tIns = db.prepare("INSERT OR REPLACE INTO tops (user_id, t, ex, w, r, e) VALUES (?, ?, ?, ?, ?, ?)");
+      for (const t of del) st.push(dT.bind(user.id, t));
+      for (const w of ws) { const t = Math.round(num(w.t, 0, now + 864e5)); if (t >= from) st.push(dT.bind(user.id, t)); }
+      for (const x of body.tops.slice(0, 1500)) {
+        const t = Math.round(num(x && x.t, 0, now + 864e5)), ex = clean(x && x.ex, 60);
+        if (t < from || !ex || del.includes(t)) continue;
+        st.push(tIns.bind(user.id, t, ex, num(x.w, 0, 1000), Math.round(num(x.r, 0, 1000)), num(x.e, 0, 3000)));
+      }
+    }
+    // командный босс: подходы по плану на эту неделю
+    if (body.boss && typeof body.boss === "object" && body.boss.n != null) st.push(db.prepare("UPDATE users SET boss_n = ?, boss_wk = ? WHERE id = ?").bind(Math.round(num(body.boss.n, 0, 300)) || null, weekStart(now, DEF_TZ), user.id));
     const rIns = db.prepare("INSERT OR REPLACE INTO records (user_id, t, ex, w, r, e, d) VALUES (?, ?, ?, ?, ?, ?, ?)");
     const fresh = [];
     for (const r of rs) {
@@ -515,6 +528,7 @@ const ROUTES = {
     // новый уровень прокачки — команде. Только рост на 1–3 уровня от уже известного: первая синхронизация,
     // восстановление копии или пересчёт формул (скачок) никого не будят.
     if (had.lvl != null && newLvl != null && newLvl > had.lvl && newLvl - had.lvl <= 3) ctx.waitUntil(notifyLevel(env, user, had.lvl, newLvl).catch(e => console.error(e)));
+    if (had.n > 0 && ws.some(w => now - w.t < 24 * 3600e3)) ctx.waitUntil(checkTeamBoss(env, user).catch(e => console.error(e)));
     if (had.n > 0 && ws.some(w => now - w.t < 24 * 3600e3)) ctx.waitUntil(checkGoals(env, user, body.tz == null ? null : Math.round(num(body.tz, -720, 840))).catch(e => console.error(e)));
     return { ok: true };
   },
@@ -528,7 +542,8 @@ const ROUTES = {
     const goal = await teamGoal(db, g.id, { ...mr, from, to });
     goal.owner = g.owner === user.id;
     const week = await teamWeek(db, g.id, Date.now());
-    return { group: g, from, to, pts: PTS, rows, goal, week };
+    const boss = await teamBoss(db, g.id);
+    return { group: g, from, to, pts: PTS, rows, goal, week, boss };
   },
 
   // владелец команды меняет цель месяца (0 — вернуть цель по умолчанию)
@@ -628,12 +643,15 @@ const ROUTES = {
     const sid = await activeSession(db, user.id);
     return sid ? sessionView(db, sid, user.id) : { none: true };
   },
-  "POST /session/push": async ({ db, user, body }) => {
+  "POST /session/push": async ({ env, ctx, db, user, body }) => {
     const sid = await activeSession(db, user.id, true);
     if (!sid) bad("no_session");
     const st = body.state && typeof body.state === "object" ? body.state : {};
-    const state = JSON.stringify({ n: clean(st.n, 60), ex: clean(st.ex, 60), last: clean(st.last, 30), sd: Math.round(num(st.sd, 0, 300)), st: Math.round(num(st.st, 0, 300)), vol: Math.round(num(st.vol, 0, 200000)), rec: Math.round(num(st.rec, 0, 50)) });
+    const recs = cleanRecs(st.recs);
+    // rs — сколько секунд отдыха осталось в момент отправки, sn — «подход 2/4» в текущем упражнении, recs — рекорды этой тренировки
+    const state = JSON.stringify({ n: clean(st.n, 60), ex: clean(st.ex, 60), last: clean(st.last, 30), sd: Math.round(num(st.sd, 0, 300)), st: Math.round(num(st.st, 0, 300)), vol: Math.round(num(st.vol, 0, 200000)), rec: recs.length || Math.round(num(st.rec, 0, 50)), rs: Math.round(num(st.rs, 0, 600)), sn: clean(st.sn, 12), recs });
     await db.prepare("UPDATE session_members SET state = ?, updated = ?, done = ? WHERE sid = ? AND user_id = ?").bind(state, Date.now(), body.done ? 1 : 0, sid, user.id).run();
+    if (body.done) ctx.waitUntil(sessionSummary(env, sid).catch(e => console.error(e)));
     return sessionView(db, sid, user.id);
   },
   "POST /session/invite": async ({ env, db, user, body }) => {
@@ -668,6 +686,190 @@ const ROUTES = {
   },
 };
 
+// ---------- дуэль на неделю ----------
+// Вызов другу из своей команды: на число тренировок, тоннаж или прирост в одном упражнении.
+// Дуэль идёт с момента «принять» до воскресенья 21:00 (если до него меньше 3 дней — до следующего воскресенья).
+const DUEL_KINDS = ["workouts", "volume", "ex"];
+const DUEL_OPEN = 3, DUEL_WAIT = 3 * 864e5;
+const duelEnd = (now, tz = DEF_TZ) => { let t = weekStart(now, tz) + 6 * 864e5 + 21 * 3600e3; if (t - now < 3 * 864e5) t += 7 * 864e5; return t; };
+const duelWhat = d => d.kind === "workouts" ? "кто больше тренировок" : d.kind === "volume" ? "кто больше тоннаж" : "кто больше прибавит: " + d.ex;
+// счёт одного участника: тренировки — штуки, тоннаж — кг, упражнение — % к своему лучшему до дуэли
+async function duelScore(db, d, uid, upTo) {
+  const to = Math.min(upTo, d.t1);
+  if (d.kind === "workouts" || d.kind === "volume") {
+    const r = await db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(vol), 0) AS v FROM workouts WHERE user_id = ? AND t >= ? AND t < ?").bind(uid, d.t0, to).first();
+    return d.kind === "workouts" ? { v: r.n, tie: r.v } : { v: Math.round(r.v), tie: r.n };
+  }
+  const base = await db.prepare("SELECT MAX(e) AS e FROM tops WHERE user_id = ? AND ex = ? AND t < ? AND t >= ?").bind(uid, d.ex, d.t0, d.t0 - 120 * 864e5).first();
+  const best = await db.prepare("SELECT w, r, e FROM tops WHERE user_id = ? AND ex = ? AND t >= ? AND t < ? ORDER BY e DESC LIMIT 1").bind(uid, d.ex, d.t0, to).first();
+  const b = base && base.e || 0;
+  const g = best && b > 0 ? Math.round((best.e / b - 1) * 1000) / 10 : 0;
+  return { v: g, tie: 0, w: best ? best.w : null, r: best ? best.r : null, base: b ? Math.round(b * 10) / 10 : null };
+}
+const duelTxt = (d, s) => d.kind === "workouts" ? s.v + " " + plural(s.v, "тренировка", "тренировки", "тренировок") : d.kind === "volume" ? tons(s.v) : (s.v > 0 ? "+" : s.v < 0 ? "−" : "") + kg(Math.abs(s.v)) + "%" + (s.w != null ? " (" + (s.w > 0 ? kg(s.w) + "×" : "") + s.r + ")" : "");
+// победитель: больше счёт; при равенстве в тренировках решает тоннаж, иначе ничья (0)
+const duelWin = (d, sa, sb) => sa.v !== sb.v ? (sa.v > sb.v ? d.a : d.b) : d.kind === "workouts" && sa.tie !== sb.tie ? (sa.tie > sb.tie ? d.a : d.b) : 0;
+async function duelView(db, d, meId, now = Date.now()) {
+  const names = await db.prepare("SELECT id, name FROM users WHERE id IN (?, ?)").bind(d.a, d.b).all();
+  const nm = new Map(names.results.map(x => [x.id, x.name]));
+  const mine = d.a === meId ? "a" : "b", opp = mine === "a" ? d.b : d.a;
+  const v = { id: d.id, kind: d.kind, ex: d.ex || "", status: d.status, what: duelWhat(d), opp: nm.get(opp) || "", incoming: d.status === "wait" && d.b === meId, t0: d.t0, t1: d.t1, created: d.created };
+  if (d.status === "on" || d.status === "done") {
+    let sa, sb;
+    if (d.status === "done" && d.sa != null) { sa = { v: d.sa, tie: 0 }; sb = { v: d.sb, tie: 0 }; if (d.kind === "ex") { sa = await duelScore(db, d, d.a, d.t1); sb = await duelScore(db, d, d.b, d.t1); } }
+    else { sa = await duelScore(db, d, d.a, now); sb = await duelScore(db, d, d.b, now); }
+    const me = mine === "a" ? sa : sb, th = mine === "a" ? sb : sa;
+    Object.assign(v, { me: me.v, them: th.v, meTxt: duelTxt(d, me), themTxt: duelTxt(d, th), lead: me.v > th.v ? "me" : me.v < th.v ? "them" : "tie" });
+    if (d.status === "done") v.result = d.winner === 0 ? "draw" : d.winner === meId ? "win" : "lose";
+  }
+  return v;
+}
+async function duelMsg(env, d, text, toBoth = true) {
+  for (const id of toBoth ? [d.a, d.b] : [d.b]) await send(env, id, text, false);
+}
+async function finishDuels(env, now) {
+  const db = env.DB;
+  const { results: ds } = await db.prepare("SELECT * FROM duels WHERE status = 'on' AND t1 <= ?").bind(now).all();
+  for (const d of ds) {
+    const sa = await duelScore(db, d, d.a, d.t1), sb = await duelScore(db, d, d.b, d.t1), win = duelWin(d, sa, sb);
+    const r = await db.prepare("UPDATE duels SET status = 'done', winner = ?, sa = ?, sb = ? WHERE id = ? AND status = 'on'").bind(win, sa.v, sb.v, d.id).run();
+    if (!r.meta.changes) continue;
+    const u = new Map((await db.prepare("SELECT id, name FROM users WHERE id IN (?, ?)").bind(d.a, d.b).all()).results.map(x => [x.id, x.name]));
+    const A = esc(u.get(d.a) || ""), B = esc(u.get(d.b) || "");
+    const line = A + " — " + duelTxt(d, sa) + "\n" + B + " — " + duelTxt(d, sb);
+    const head = win === 0 ? "🤝 Дуэль недели: ничья" : "⚔️ Дуэль недели: победил <b>" + esc(u.get(win) || "") + "</b>";
+    const text = head + " (" + esc(duelWhat(d)) + ")\n\n" + line;
+    await duelMsg(env, d, text + "\n\nРеванш — во вкладке «Дуэли» у друзей.");
+    const { results: cs } = await db.prepare("SELECT chat_id FROM team_chats WHERE group_id = ?").bind(d.group_id).all();
+    for (const c of cs) await send(env, c.chat_id, text);
+  }
+  // вызов без ответа 3 дня сгорает
+  const { results: old } = await db.prepare("SELECT * FROM duels WHERE status = 'wait' AND created < ?").bind(now - DUEL_WAIT).all();
+  for (const d of old) {
+    const r = await db.prepare("UPDATE duels SET status = 'no' WHERE id = ? AND status = 'wait'").bind(d.id).run();
+    if (!r.meta.changes) continue;
+    const b = await db.prepare("SELECT name FROM users WHERE id = ?").bind(d.b).first();
+    await send(env, d.a, "Вызов для <b>" + esc(b ? b.name : "") + "</b> остался без ответа и сгорел. Можно вызвать снова.", false);
+  }
+}
+async function answerDuel(env, user, id, yes) {
+  const db = env.DB, now = Date.now();
+  const d = await db.prepare("SELECT * FROM duels WHERE id = ?").bind(id).first();
+  if (!d || d.b !== user.id) return { error: "no_duel" };
+  if (d.status !== "wait") return { error: "answered", d };
+  if (!yes) {
+    await db.prepare("UPDATE duels SET status = 'no' WHERE id = ? AND status = 'wait'").bind(id).run();
+    await send(env, d.a, "<b>" + esc(user.name) + "</b> пока не готов к дуэли (" + esc(duelWhat(d)) + ").", false);
+    return { d: { ...d, status: "no" } };
+  }
+  const t1 = duelEnd(now);
+  await db.prepare("UPDATE duels SET status = 'on', t0 = ?, t1 = ? WHERE id = ? AND status = 'wait'").bind(now, t1, id).run();
+  const end = new Date(t1 + DEF_TZ * 60000);
+  await send(env, d.a, "⚔️ <b>" + esc(user.name) + "</b> принял вызов: " + esc(duelWhat(d)) + ". Итог — в воскресенье " + end.getUTCDate() + " " + MONTHS_G[end.getUTCMonth()] + " в 21:00.", true);
+  return { d: { ...d, status: "on", t0: now, t1 } };
+}
+const duelKb = id => ({ inline_keyboard: [[{ text: "Принять", callback_data: "d:y:" + id }, { text: "Не сейчас", callback_data: "d:n:" + id }], [{ text: "Открыть Hashmark", url: APP_LINK }]] });
+
+// ---------- командный босс ----------
+// Один босс на всю команду на неделю. Здоровье — сумма подходов по плану у тех, кто тренировался за последние 4 недели
+// (план считает приложение, как личного босса; у старой версии приложения — 30). Каждый сделанный подход любого участника — урон.
+const TEAM_BOSS_DEF = 30;
+// те же имена и тот же порядок, что в приложении; команде достаётся другой облик, чем личный босс недели
+const BOSS_NAMES = ["Голем объёма", "Железный страж", "Титан подходов", "Хозяин грифа", "Каменный великан"];
+const teamBossIdx = w0 => (Math.abs(Math.round(w0 / (7 * 864e5))) + 2) % BOSS_NAMES.length;
+async function teamBoss(db, gid, now = Date.now(), tz = DEF_TZ) {
+  const w0 = weekStart(now, tz), w1 = w0 + 7 * 864e5;
+  const { results } = await db.prepare(`SELECT u.id, u.name, u.boss_n, u.boss_wk,
+      (SELECT COALESCE(SUM(sets), 0) FROM workouts w WHERE w.user_id = u.id AND w.t >= ?2 AND w.t < ?3) AS dmg,
+      (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id AND w.t < ?3) AS last
+    FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?1`).bind(gid, w0, w1).all();
+  const act = results.filter(r => r.last && r.last >= w0 - 28 * 864e5);
+  if (act.length < 2) return null;
+  const planOf = r => r.boss_n && r.boss_wk === w0 ? r.boss_n : r.boss_n && r.boss_wk && w0 - r.boss_wk <= 14 * 864e5 ? r.boss_n : TEAM_BOSS_DEF;
+  const hp = act.reduce((a, r) => a + planOf(r), 0), dmg = act.reduce((a, r) => a + r.dmg, 0);
+  const k = teamBossIdx(w0);
+  return { k, name: BOSS_NAMES[k], hp, dmg: Math.min(dmg, hp), left: Math.max(0, hp - dmg), kill: dmg >= hp, ends: w1,
+    by: act.map(r => ({ name: r.name, dmg: r.dmg, plan: planOf(r) })).sort((a, b) => b.dmg - a.dmg) };
+}
+// после синхронизации: если команда добила босса — один раз сообщить всем
+async function checkTeamBoss(env, user) {
+  const db = env.DB;
+  const { results: gs } = await db.prepare("SELECT g.id, g.name FROM members m JOIN groups g ON g.id = m.group_id WHERE m.user_id = ?").bind(user.id).all();
+  for (const g of gs) {
+    const b = await teamBoss(db, g.id);
+    if (!b) continue;
+    const w0 = b.ends - 7 * 864e5;
+    if (b.kill && await once(db, "tboss:" + g.id + ":" + w0)) {
+      const top = b.by[0];
+      await notifyTeam(env, g.id, 0, "🐉 <b>" + esc(g.name) + "</b> победили босса недели «" + b.name + "»: " + b.hp + " HP за " + (Math.ceil((Date.now() - w0) / 864e5)) + " " + plural(Math.ceil((Date.now() - w0) / 864e5), "день", "дня", "дней") + ".\nПоследний удар — <b>" + esc(user.name) + "</b>" + (top && top.dmg ? ", больше всех урона — <b>" + esc(top.name) + "</b> (" + top.dmg + ")" : "") + ".");
+    } else if (!b.kill && b.dmg * 2 >= b.hp && b.hp >= 40 && await once(db, "tboss50:" + g.id + ":" + w0)) {
+      await notifyTeam(env, g.id, 0, "🐉 Босс команды «" + b.name + "» потерял половину здоровья: осталось " + b.left + " из " + b.hp + " HP. Каждый подход любого из вас — удар.");
+    }
+  }
+}
+
+// ---------- итог совместной тренировки ----------
+// когда все в сессии закончили — каждому сводка: общий тоннаж, кто сколько, чьи рекорды
+async function sessionSummary(env, sid) {
+  const db = env.DB;
+  const { results } = await db.prepare("SELECT u.id, u.name, u.bot, m.state, m.done FROM session_members m JOIN users u ON u.id = m.user_id WHERE m.sid = ?").bind(sid).all();
+  const ms = results.map(r => { let st = null; try { st = r.state ? JSON.parse(r.state) : null; } catch (e) {} return { ...r, st }; }).filter(r => r.st && r.st.sd);
+  if (ms.length < 2 || ms.some(m => !m.done) || !await once(db, "sxsum:" + sid)) return;
+  const vol = ms.reduce((a, m) => a + (m.st.vol || 0), 0), sets = ms.reduce((a, m) => a + (m.st.sd || 0), 0);
+  ms.sort((a, b) => (b.st.vol || 0) - (a.st.vol || 0));
+  const recs = ms.filter(m => Array.isArray(m.st.recs) && m.st.recs.length);
+  const text = "🤝 <b>Итог совместной тренировки</b>\nНа всех: <b>" + tons(vol) + "</b> · " + sets + " " + plural(sets, "подход", "подхода", "подходов") + "\n\n" +
+    ms.map((m, i) => (i === 0 ? "🥇 " : "• ") + esc(m.name) + " — " + tons(m.st.vol || 0) + ", " + m.st.sd + " " + plural(m.st.sd, "подход", "подхода", "подходов")).join("\n") +
+    (recs.length ? "\n\n🏆 Рекорды:\n" + recs.map(m => esc(m.name) + ": " + m.st.recs.map(esc).join(", ")).join("\n") : "");
+  for (const m of ms) if (m.bot) await send(env, m.id, text, false);
+}
+const cleanRecs = a => Array.isArray(a) ? a.slice(0, 5).map(x => clean(x, 60)).filter(Boolean) : [];
+
+Object.assign(ROUTES, {
+  "GET /duels": async ({ db, user, url }) => {
+    const g = await memberOf(db, user.id, +url.searchParams.get("group"));
+    const { results } = await db.prepare("SELECT * FROM duels WHERE group_id = ?1 AND (a = ?2 OR b = ?2) AND (status IN ('wait', 'on') OR (status = 'done' AND t1 > ?3)) ORDER BY CASE status WHEN 'wait' THEN 0 WHEN 'on' THEN 1 ELSE 2 END, created DESC LIMIT 20").bind(g.id, user.id, Date.now() - 14 * 864e5).all();
+    const duels = []; for (const d of results) duels.push(await duelView(db, d, user.id));
+    const { results: mates } = await db.prepare("SELECT u.id AS uid, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? AND m.user_id != ? ORDER BY u.name").bind(g.id, user.id).all();
+    return { duels, mates, ends: duelEnd(Date.now()) };
+  },
+  // упражнения, которые оба делали за 2 месяца: из них выбирают дуэль на упражнение
+  "GET /duel/ex": async ({ db, user, url }) => {
+    const g = await memberOf(db, user.id, +url.searchParams.get("group")), uid = +url.searchParams.get("uid");
+    await memberOf(db, uid, g.id);
+    const since = Date.now() - 60 * 864e5;
+    const { results } = await db.prepare("SELECT a.ex, COUNT(*) AS n FROM tops a WHERE a.user_id = ?1 AND a.t >= ?3 AND EXISTS (SELECT 1 FROM tops b WHERE b.user_id = ?2 AND b.ex = a.ex AND b.t >= ?3) GROUP BY a.ex ORDER BY n DESC LIMIT 30").bind(user.id, uid, since).all();
+    return { ex: results.map(r => r.ex) };
+  },
+  "POST /duel": async ({ env, ctx, db, user, body }) => {
+    await touch(db, user);
+    const g = await memberOf(db, user.id, +body.group), uid = Math.round(+body.uid);
+    if (!uid || uid === user.id) bad("self");
+    await memberOf(db, uid, g.id).catch(() => bad("not_member"));
+    const kind = DUEL_KINDS.includes(body.kind) ? body.kind : bad("bad_kind");
+    const ex = kind === "ex" ? clean(body.ex, 60) || bad("bad_ex") : null;
+    const open = await db.prepare("SELECT COUNT(*) AS n FROM duels WHERE status IN ('wait', 'on') AND (a = ?1 OR b = ?1)").bind(user.id).first();
+    if (open.n >= DUEL_OPEN) bad("too_many_duels");
+    const pair = await db.prepare("SELECT 1 FROM duels WHERE status IN ('wait', 'on') AND ((a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1))").bind(user.id, uid).first();
+    if (pair) bad("duel_exists");
+    const r = await db.prepare("INSERT INTO duels (group_id, a, b, kind, ex, status, created) VALUES (?, ?, ?, ?, ?, 'wait', ?) RETURNING id").bind(g.id, user.id, uid, kind, ex, Date.now()).first();
+    const d = { id: r.id, kind, ex };
+    const okSent = await send(env, uid, "⚔️ <b>" + esc(user.name) + "</b> вызывает тебя на дуэль недели: " + esc(duelWhat(d)) + ".\nКто впереди к воскресенью 21:00 — тот и победил.", duelKb(r.id));
+    return { id: r.id, sent: okSent };
+  },
+  "POST /duel/answer": async ({ env, db, user, body }) => {
+    await touch(db, user);
+    const r = await answerDuel(env, user, Math.round(+body.id), !!body.yes);
+    if (r.error && r.error !== "answered") bad(r.error);
+    return { ok: true, status: r.d.status };
+  },
+  "POST /duel/cancel": async ({ db, user, body }) => {
+    const r = await db.prepare("UPDATE duels SET status = 'no' WHERE id = ? AND a = ? AND status = 'wait'").bind(Math.round(+body.id), user.id).run();
+    if (!r.meta.changes) bad("no_duel");
+    return { ok: true };
+  },
+});
+
 // активная сессия пользователя (последняя за 5 часов); withDone — включая ту, где он уже закончил
 async function activeSession(db, uid, withDone = true) {
   const r = await db.prepare("SELECT s.id FROM sessions s JOIN session_members m ON m.sid = s.id WHERE m.user_id = ? AND s.created > ? ORDER BY s.created DESC LIMIT 1").bind(uid, Date.now() - SESSION_TTL).first();
@@ -676,7 +878,7 @@ async function activeSession(db, uid, withDone = true) {
 async function sessionView(db, sid, meId) {
   const ses = await db.prepare("SELECT id, code, host, created FROM sessions WHERE id = ?").bind(sid).first();
   const { results } = await db.prepare("SELECT u.id, u.name, m.state, m.updated, m.done, m.joined FROM session_members m JOIN users u ON u.id = m.user_id WHERE m.sid = ? ORDER BY m.joined").bind(sid).all();
-  const members = results.map(r => { let st = null; try { st = r.state ? JSON.parse(r.state) : null; } catch (e) {} return { uid: r.id, name: r.name, me: r.id === meId, host: r.id === ses.host, st, updated: r.updated, done: !!r.done }; });
+  const members = results.map(r => { let st = null; try { st = r.state ? JSON.parse(r.state) : null; } catch (e) {} return { uid: r.id, name: r.name, me: r.id === meId, host: r.id === ses.host, st, updated: r.updated, ago: r.updated ? Math.max(0, Date.now() - r.updated) : null, done: !!r.done }; });
   const inIds = new Set(members.map(m => m.uid));
   const { results: fr } = await db.prepare("SELECT DISTINCT u.id, u.name FROM members a JOIN members b ON a.group_id = b.group_id JOIN users u ON u.id = b.user_id WHERE a.user_id = ? AND b.user_id != ?").bind(meId, meId).all();
   return { id: ses.id, code: ses.code, created: ses.created, link: APP_LINK + "?startapp=s_" + ses.code, members, friends: fr.filter(f => !inIds.has(f.id)).map(f => ({ uid: f.id, name: f.name })) };
@@ -836,6 +1038,16 @@ async function onUpdate(env, upd, origin) {
       if (text && cm[1] === "p") { const r = await chPost(env, text); if (r.ok) { await kvDel(db, key); note = "Опубликовано в канале ✅"; } else note = r.why === "no_channel" ? "Канал не подключён: добавь меня админом в канал" : "Не получилось: " + r.why; }
       await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: note });
       if (cq.message && (!text || note !== "Черновик не найден")) await tg(env, "editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } });
+      return;
+    }
+    const dm = /^d:([yn]):(\d+)$/.exec(cq.data || "");
+    if (dm) {
+      const who = { id: cq.from.id, name: tgName(cq.from), username: cq.from.username || null };
+      await touch(db, who);
+      const r = await answerDuel(env, who, +dm[2], dm[1] === "y");
+      const note = r.error === "no_duel" ? "Этот вызов не тебе" : r.error === "answered" ? "Уже отвечено" : dm[1] === "y" ? "Дуэль началась ⚔️" : "Отказался";
+      await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: note });
+      if (cq.message && r.error !== "no_duel") await tg(env, "editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: OPEN_BTN });
       return;
     }
     const m = /^r:(\d):(\d+):(\d+)$/.exec(cq.data || "");
@@ -1140,6 +1352,8 @@ async function personalReports(env, now) {
 
 export async function runCron(env, now) {
   const db = env.DB;
+  // дуэли: подвести итоги закончившихся, сжечь вызовы без ответа
+  await finishDuels(env, now).catch(e => console.error("duels", e));
   // 1) напоминания в день зала, в REMIND_HOUR по местному времени
   // 0) кто пропал: 5+ дней без тренировки — одно мягкое сообщение на перерыв; кто не записал ни одной — не трогаем
   const { results: lp } = await db.prepare("SELECT u.id, u.next, u.tz, u.away, u.created, u.reminded, u.lapse_at, u.sched, (SELECT MAX(t) FROM workouts w WHERE w.user_id = u.id) AS last FROM users u WHERE u.remind = 1 AND u.bot = 1").all();
