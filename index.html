@@ -1441,7 +1441,8 @@ body.tg .fr-back:not(.lv-back){display:none}
 .pf-bk{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);margin-left:-8px}
 .pf-bk svg{width:24px;height:24px}
 .pg-tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 14px}
-.pg-mseg{display:grid;grid-template-columns:1fr 1fr;margin:0 0 12px}
+.pg-mseg{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 12px}
+.pg-mseg button{font-size:13px;padding-left:2px;padding-right:2px;min-width:0}
 .pg-p[hidden]{display:none}
 .pg-sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:0 4px 12px}
 .pg-sum b{color:var(--ink);font-size:16px}
@@ -2016,6 +2017,14 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
 .rh-ch{align-self:flex-start;font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;background:var(--acc-soft);color:var(--acc-fg)}
 .rh-ch.off{background:var(--line);color:var(--mute);font-weight:600}
 .rh-xp{font-size:11px;color:var(--mute)}
+.rh-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.rh-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px 3px 6px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--ink)}
+.rh-pill .sr-bd{width:18px;height:20px;font-size:9px}
+.rh-pill.boss{padding-left:10px;color:#DC2626;border-color:color-mix(in srgb,#DC2626 35%,var(--line))}
+.rh-pill.ok{padding-left:10px;color:var(--acc-fg)}
+:root[data-style^="board"] .rh-pill{border-radius:3px;font-family:var(--st);font-weight:500}
+#rpg-hero .rp-hero{margin-bottom:12px;flex-wrap:wrap;row-gap:10px}
+#rpg-hero .rh-pills{flex-basis:100%;margin-top:0}
 .rp-fig{padding:12px}
 .rf-wrap{display:flex;justify-content:center}
 .rf-svg{width:100%;max-width:300px;height:auto;max-height:300px;touch-action:manipulation}
@@ -2380,14 +2389,15 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
     <div class="header">
       <div>
         <h1>Прогресс</h1>
-        <div class="sub" id="pg-sub">Твоя статистика</div>
+        <div class="sub" id="pg-sub">Уровень, сила и тело</div>
       </div>
       <div class="seg" id="pg-per" role="group" aria-label="Период"></div>
     </div>
 
     <div class="card pg-empty" id="pg-empty" hidden><b>Здесь будет твой прогресс</b><p class="hint" style="margin:6px 0 0">После первой тренировки появятся веса, рекорды, нагрузка по мышцам и история. А вес тела можно записывать уже сейчас.</p></div>
+    <div id="rpg-hero"></div>
     <div class="seg pg-tabs" id="pg-tabs" role="tablist" aria-label="Раздел">
-      <button type="button" role="tab" data-pt="sila">Сила</button><button type="button" role="tab" data-pt="telo">Тело</button><button type="button" role="tab" data-pt="mysh">Мышцы</button><button type="button" role="tab" data-pt="ist">История</button>
+      <button type="button" role="tab" data-pt="telo">Тело</button><button type="button" role="tab" data-pt="sila">Сила</button><button type="button" role="tab" data-pt="ned">Неделя</button><button type="button" role="tab" data-pt="ist">История</button>
     </div>
 
     <div class="pg-p" data-p="sila">
@@ -2403,6 +2413,18 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
     </div>
 
     <div class="pg-p" data-p="telo">
+    <div id="rpg-intro"></div>
+    <div class="sec-head"><h2 class="sec-title">Персонаж</h2><span class="sec-right">нажми на мышцу</span></div>
+    <div class="seg pg-mseg" id="pg-mseg" role="group" aria-label="Что показать на схеме"><button type="button" data-m="lv">Уровень</button><button type="button" data-m="rank">Ранг</button><button type="button" data-m="rec">Готовность</button><button type="button" data-m="load">Нагрузка</button></div>
+    <div class="card rp-fig" id="rpg-fig"></div>
+    <div class="card" id="rec-map" hidden></div>
+    <div class="card" id="mf-card">
+      <div class="pf-chips gone" id="mf-chips"></div>
+      <div id="mf"></div>
+    </div>
+    <div class="sec-head"><h2 class="sec-title">Ранги мышц</h2><span class="sec-right">сила от веса тела</span></div>
+    <div class="card rp-str" id="rp-str"></div>
+    <div class="sec-head"><h2 class="sec-title">Вес и фото</h2></div>
     <div class="card" id="wt-card">
       <div class="hc-title" id="wt-head"></div>
       <div class="hc-sub" id="wt-sub"></div>
@@ -2444,13 +2466,8 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
     </div>
     </div>
 
-    <div class="pg-p" data-p="mysh">
-    <div class="seg pg-mseg" id="pg-mseg"><button type="button" data-m="rec">Готовность</button><button type="button" data-m="load">Нагрузка за период</button></div>
-    <div class="card" id="rec-map" hidden></div>
-    <div class="card" id="mf-card">
-      <div class="pf-chips gone" id="mf-chips"></div>
-      <div id="mf"></div>
-    </div>
+    <div class="pg-p" data-p="ned">
+    <div id="rpg-week"></div>
     </div>
 
     <div class="pg-p" data-p="ist">
@@ -2481,7 +2498,7 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
     <div class="header">
       <div>
         <h1>Профиль</h1>
-        <div class="sub">Прокачка, график и настройки</div>
+        <div class="sub">График, копия и настройки</div>
       </div>
     </div>
     <div class="pf-head card">
@@ -2491,17 +2508,12 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
       <div class="pf-stats" id="pf-stats"></div>
     </div>
     <div class="pf-menu card">
-      <button class="pf-row" type="button" data-pf="rpg"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><span class="pf-rt">Прокачка</span><span class="pf-rh" id="pfh-rpg"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="sched"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="pf-rt">Мой график</span><span class="pf-rh" id="pfh-sched"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="rm"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h7"/></svg></span><span class="pf-rt">Калькулятор 1ПМ</span><span class="pf-rh" id="pfh-rm"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="bk"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 01-.5-9 6 6 0 0111.5 1.5A3.5 3.5 0 0117.5 18H7z"/></svg></span><span class="pf-rt">Резервная копия</span><span class="pf-rh" id="pfh-bk"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="look"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 010 17" fill="currentColor"/></svg></span><span class="pf-rt">Оформление</span><span class="pf-rh" id="pfh-look"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="pf-row" type="button" data-pf="fb"><span class="pf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5h15a1 1 0 011 1v9a1 1 0 01-1 1H10l-4.5 3.5V16.5h-1a1 1 0 01-1-1v-9a1 1 0 011-1z"/><path d="M8 10h8M8 13h5"/></svg></span><span class="pf-rt">Идея или проблема</span><span class="pf-rh" id="pfh-fb"></span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
-    </div>
-    <div class="pf-sub" id="pf-rpg" hidden>
-      <div class="pf-subh"><button class="pf-bk" type="button" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Прокачка</h2></div>
-      <div id="rpg-body"></div>
     </div>
     <div class="pf-sub" id="pf-sched" hidden>
       <div class="pf-subh"><button class="pf-bk" type="button" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Мой график</h2></div>
@@ -3641,7 +3653,8 @@ function planStart() {
   return st0 && isFinite(+st0) ? st0 : dayOnly(new Date(Math.min(isFinite(firstT) ? firstT : Date.now(), Date.now())));
 }
 // ---------- trips & pauses: days off the plan that don't count as missed ----------
-const ymd = d => { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+// объявлена функцией, а не const: ею пользуется починка истории при запуске (bodyKgAt), которая идёт выше по коду
+function ymd(d) { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); }
 function awayOf(date) { const k = ymd(date); return (S.away || []).find(a => k >= a.f && k <= a.t) || null; }
 const ruDate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }); };
 function dayInfo(date) {
@@ -5277,14 +5290,14 @@ function renderRpgHome() {
     '<button type="button" class="rq-lvl" id="rq-lvl"><b>Ур. ' + L_.l + '</b>' + xpBar(L_.cur, L_.need) + '<span>' + L_.cur + ' / ' + L_.need + ' XP</span></button>' +
     (q.closed ? '<div class="rq-foot ok">День закрыт: +' + RPG.day + ' XP</div>' : '<div class="rq-foot">Закрой день: +' + RPG.day + ' XP · неделя ' + R_.qWeek + ' из ' + RPG.weekNeed + ' дней</div>');
   card.querySelectorAll(".rq-row:not(.auto)").forEach(b => b.onclick = () => qToggle(b.dataset.q));
-  $("rq-lvl").onclick = () => { showView("profile"); pfOpen("rpg"); };
+  $("rq-lvl").onclick = () => pgOpen("telo");
   const w = R_.week, hp = bossHp(w), max = BOSS_HP(w);
   bs.innerHTML = '<div class="rb-top"><div><div class="rb-l">Босс недели</div><div class="hc-title">' + bossName(w.wk) + '</div></div><b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : "осталось " + Math.ceil(hp) + " из " + max + " HP") + '</b></div>' +
     '<div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : hp / max * 100).toFixed(1) + '%"></i></div>' +
     (w.kill ? "" : (() => { const { go, wait } = bossLeft(w), lf = go.slice(0, 3);
       if (lf.length) return '<div class="rb-left">Добей: ' + lf.map(x => x[0].toLowerCase() + " — " + x[1] + " " + plural(x[1], "подход", "подхода", "подходов")).join(", ") + (wait.length ? ". Отдыхают: " + restTxt(wait) : "") + '</div>';
       return wait.length ? '<div class="rb-left">Сейчас добивать нечего: ' + restTxt(wait) + ' до восстановления. Босс подождёт.</div>' : ""; })());
-  bs.onclick = () => { showView("profile"); pfOpen("rpg"); };
+  bs.onclick = () => pgOpen("ned");
   bs.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bs.onclick(); } };
 }
 function renderRpgDone(entry) {
@@ -5456,7 +5469,7 @@ function strPaint(R) {
   MG.forEach(([g]) => { const r = R.grp[g]; o[g] = r ? { c: STR_COL[strTier(r.s)], op: 0.45 + 0.11 * strTier(r.s), t: STR_SHORT[strTier(r.s)] + (r.s < 15 ? " " + ["I", "II", "III"][r.s % 3] : "") } : { c: "var(--mute)", op: 0.12, t: "–" }; });
   return o;
 }
-let STR_OPEN = null, RPG_FIGMODE = "lv";
+let STR_OPEN = null;
 
 // карточка самостоятельная: рисует себя в box; onChange — что перерисовать после смены веса или нормативов
 function renderStrRanks(box, onChange) {
@@ -5597,8 +5610,11 @@ function renderQCfg() {
   box.querySelectorAll(".qc-st").forEach(b => b.onclick = () => { const c2 = qCfgGet(), id = b.dataset.id, [mn, mx, st] = Q_DEF[id][4]; c2.tg[id] = Math.max(mn, Math.min(mx, Math.round((qTg(id) + st * +b.dataset.d) * 10) / 10)); qCfgSave(c2); });
   $("rp-qon").onchange = e => { S.qOff = !e.target.checked; save(); renderRpgHome(); };
 }
-function renderRpgProfile() {
-  const box = $("rpg-body"); if (!box) return;
+// Прокачка живёт во вкладке «Прогресс»: шапка уровня сверху, персонаж и ранги на «Теле», босс, задания и значки на «Неделе».
+// tab — открытая подвкладка: анимации босса (урон, осыпание) тратятся, только когда «Неделя» на экране.
+let RPG_RING = false;
+function renderRpgProfile(tab) {
+  const hero = $("rpg-hero"), fbox = $("rpg-fig"), wbox = $("rpg-week"); if (!hero || !fbox || !wbox) return;
   const R_ = rpgCalc(), L_ = R_.lvl, w = R_.week, hp = bossHp(w), max = BOSS_HP(w), now = Date.now();
   const cnt = setsByGroup(now - 14 * 864e5, now);
   const old = S.h.length && new Date(S.h[0].t).getTime() < now - 14 * 864e5;
@@ -5623,23 +5639,46 @@ function renderRpgProfile() {
   const bd = rpgBadges(R_), got = bd.filter(b => b[6]).length;
   const dark = (() => { const m = (getComputedStyle(document.body).backgroundColor || "").match(/\d+(\.\d+)?/g); return m ? (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 110 : false; })();
   const seen = S.rpgBoss && +S.rpgBoss.wk === +w.wk ? S.rpgBoss.hp : null, hit = seen !== null && hp < seen ? seen - hp : 0;
-  const intro = S.rpgIntro ? "" : '<div class="card rp-intro"><div class="hc-title">Как устроена прокачка</div><ol>' +
+  const introHtml = S.rpgIntro ? "" : '<div class="card rp-intro"><div class="hc-title">Как устроена прокачка</div><ol>' +
     '<li><b>Тренируйся.</b> За выход в зал, подходы и рекорды приходит XP, растёт уровень и мышцы персонажа.</li>' +
-    '<li><b>Закрывай задания дня</b> на главной: сон, белок, шаги и другие. Их можно настроить внизу этой вкладки.</li>' +
+    '<li><b>Закрывай задания дня</b> на главной: сон, белок, шаги и другие. Их можно настроить на «Неделе».</li>' +
     '<li><b>Бей босса недели:</b> сделай подходы своего плана на эту неделю до воскресенья. HP босса считается от твоего плана и дней зала по графику.</li>' +
     '<li><b>Собирай значки</b> за рекорды, серии циклов и закрытые дни.</li></ol>' +
     '<p>Штрафов нет: пропуск только не даёт бонуса.</p><button type="button" class="rp-ok" id="rp-intro-ok">Понятно</button></div>';
-  const SR_ = strCalc(), PAINT_ = RPG_FIGMODE === "rank" ? strPaint(SR_) : null;
-  box.innerHTML = intro +
-    '<div class="card rp-hero"><div class="rh-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + RR + '" class="rh-trk"/><circle cx="50" cy="50" r="' + RR + '" class="rh-val" style="stroke-dasharray:' + CIRC.toFixed(1) + ';stroke-dashoffset:' + CIRC.toFixed(1) + '" data-off="' + (CIRC * (1 - frac)).toFixed(1) + '"/></svg><div class="rh-in"><span>уровень</span><b>' + L_.l + '</b></div></div>' +
+  const SR_ = strCalc(), mode = ["lv", "rank", "rec", "load"].includes(S.pgFig) ? S.pgFig : "lv", PAINT_ = mode === "rank" ? strPaint(SR_) : null;
+  hero.innerHTML = '<div class="card rp-hero"><div class="rh-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + RR + '" class="rh-trk"/><circle cx="50" cy="50" r="' + RR + '" class="rh-val" style="stroke-dasharray:' + CIRC.toFixed(1) + ';stroke-dashoffset:' + (RPG_RING ? CIRC * (1 - frac) : CIRC).toFixed(1) + '" data-off="' + (CIRC * (1 - frac)).toFixed(1) + '"/></svg><div class="rh-in"><span>уровень</span><b>' + L_.l + '</b></div></div>' +
     '<div class="rh-t"><b>' + titleOf(L_.l) + '</b><span class="rh-next">до ' + (L_.l + 1) + '-го ещё ' + (L_.need - L_.cur) + ' XP</span>' +
     '<span class="rh-ch' + (ch ? "" : " off") + '">' + (ch ? ch + " " + plural(ch, "цикл", "цикла", "циклов") + " подряд · +" + chPct + "%" : sched() ? "серия с первого полного цикла" : "задай график для серии") + '</span>' +
-    '<span class="rh-xp">' + L_.cur + ' / ' + L_.need + ' XP · всего ' + R_.total + '</span></div></div>' +
-    '<div class="sec-head"><h2 class="sec-title">Персонаж</h2><span class="sec-right rf-mode"><button type="button" data-m="lv" class="' + (RPG_FIGMODE === "lv" ? "on" : "") + '">уровень</button><button type="button" data-m="rank" class="' + (RPG_FIGMODE === "rank" ? "on" : "") + '">ранг силы</button></span></div>' +
-    '<div class="card rp-fig"><div class="rf-wrap">' + rpgFigure(lv, lag, RPG_SEL, PAINT_) + '</div><div class="rf-det" id="rf-det"></div>' +
-    '<div class="rf-chips">' + MG.map(([g]) => '<button type="button" class="rf-chip' + (g === RPG_SEL ? " on" : "") + (!PAINT_ && lag[g] ? " lag" : "") + '" data-g="' + g + '" aria-pressed="' + (g === RPG_SEL) + '">' + (PAINT_ ? '<i style="background:' + PAINT_[g].c + ';opacity:' + PAINT_[g].op + '"></i>' + g + ' <b>' + PAINT_[g].t + '</b>' : '<i style="opacity:' + rpgOp(lv[g]) + '"></i>' + g + ' <b>' + lv[g] + '</b>') + '</button>').join("") + '</div></div>' +
-    '<div class="sec-head"><h2 class="sec-title">Ранги мышц</h2><span class="sec-right">сила от веса тела</span></div><div class="card rp-str" id="rp-str"></div>' +
-    '<div class="sec-head"><h2 class="sec-title">Босс недели</h2><span class="sec-right">пн–вс</span></div>' +
+    '<span class="rh-xp">' + L_.cur + ' / ' + L_.need + ' XP · всего ' + R_.total + '</span></div>' +
+    '<div class="rh-pills">' + (SR_.all && strBodyNow() ? '<button type="button" class="rh-pill" data-go="rank">' + strBadge(SR_.all.s) + 'Сила: ' + strName(SR_.all.s) + '</button>' : "") +
+    '<button type="button" class="rh-pill' + (w.kill ? " ok" : " boss") + '" data-go="ned">' + (w.kill ? "Босс побеждён ✓" : "Босс " + Math.ceil(hp) + " / " + max + " HP") + '</button></div></div>';
+  hero.querySelectorAll(".rh-pill").forEach(b => b.onclick = () => b.dataset.go === "ned" ? pgOpen("ned") : pgOpen("telo", "rank"));
+  $("rpg-intro").innerHTML = introHtml;
+  const io = $("rp-intro-ok"); if (io) io.onclick = () => { S.rpgIntro = 1; save(); $("rpg-intro").innerHTML = ""; };
+  // «Тело»: одна схема с четырьмя режимами; уровень и ранг рисует персонаж, готовность и нагрузка — свои карточки
+  document.querySelectorAll("#pg-mseg button").forEach(b => { const on = b.dataset.m === mode; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); b.onclick = () => { if (S.pgFig === b.dataset.m) return; S.pgFig = b.dataset.m; save(); const y = window.scrollY, ap = document.querySelector(".app"), ay = ap ? ap.scrollTop : 0; renderProgress(); window.scrollTo(0, y); if (ap) ap.scrollTop = ay; }; });
+  fbox.hidden = mode === "rec" || mode === "load";
+  if (!fbox.hidden) {
+    fbox.innerHTML = '<div class="rf-wrap">' + rpgFigure(lv, lag, RPG_SEL, PAINT_) + '</div><div class="rf-det" id="rf-det"></div>' +
+      '<div class="rf-chips">' + MG.map(([g]) => '<button type="button" class="rf-chip' + (g === RPG_SEL ? " on" : "") + (!PAINT_ && lag[g] ? " lag" : "") + '" data-g="' + g + '" aria-pressed="' + (g === RPG_SEL) + '">' + (PAINT_ ? '<i style="background:' + PAINT_[g].c + ';opacity:' + PAINT_[g].op + '"></i>' + g + ' <b>' + PAINT_[g].t + '</b>' : '<i style="opacity:' + rpgOp(lv[g]) + '"></i>' + g + ' <b>' + lv[g] + '</b>') + '</button>').join("") + '</div>';
+    const det = () => {
+      const g = RPG_SEL, xp = R_.grp[g] || 0, c = xp % RPG.grp, b = rpgBest(g);
+      $("rf-det").innerHTML = '<div class="rd-top"><b>' + g + '</b>' + xpBar(c, RPG.grp) + '<em>ур. ' + lv[g] + '</em></div><div class="rd-sub' + (lag[g] ? " lag" : "") + '">' + c + ' / ' + RPG.grp + ' XP · ' + (w.sets[g] || 0) + ' из ' + WEEK_T[g][0] + '–' + WEEK_T[g][1] + ' подходов' + (b ? ' · рекорд: ' + b.nm.toLowerCase() + ' ' + fmtKg(b.w) + ' × ' + b.r : "") + (lag[g] ? ' · отстаёт от ориентира' : "") + '</div>' + (SR_.grp[g] ? '<div class="rd-str">' + strBadge(SR_.grp[g].s) + 'Ранг силы: <b>' + strName(SR_.grp[g].s) + '</b></div>' : "");
+    };
+    const pick = g => {
+      if (!g || !lv[g]) return;
+      RPG_SEL = g; buzz && buzz("tap");
+      fbox.querySelectorAll(".rf-m").forEach(p => p.classList.toggle("sel", p.dataset.g === g));
+      fbox.querySelectorAll(".rf-chip").forEach(p => { p.classList.toggle("on", p.dataset.g === g); p.setAttribute("aria-pressed", p.dataset.g === g); });
+      det();
+    };
+    det();
+    fbox.querySelector(".rf-svg").onclick = e => { const p = e.target.closest && e.target.closest("[data-g]"); if (p) pick(p.dataset.g); };
+    fbox.querySelectorAll(".rf-chip").forEach(b => b.onclick = () => pick(b.dataset.g));
+  }
+  renderStrRanks($("rp-str"), () => { const y = window.scrollY, ap = document.querySelector(".app"), ay = ap ? ap.scrollTop : 0; renderProgress(); window.scrollTo(0, y); if (ap) ap.scrollTop = ay; });
+  // «Неделя»: босс, задания, значки, настройки заданий
+  wbox.innerHTML = '<div class="sec-head"><h2 class="sec-title">Босс недели</h2><span class="sec-right">пн–вс</span></div>' +
     '<div class="card rp-boss2' + (w.kill ? " won" : "") + (dark ? " dk" : "") + '"><div class="rb-fig">' + bossSVG(w.wk) + (w.kill ? '<b class="rb-stamp">Побеждён</b>' : "") + (hit ? '<b class="rb-pop">−' + Math.round(hit) + '</b>' : "") + '</div><div class="rb-info"><div class="hc-title">' + bossName(w.wk) + '</div>' +
     '<b class="rb-hp' + (w.kill ? " ok" : "") + '">' + (w.kill ? "Побеждён ✓" : Math.ceil(hp) + " / " + max + " HP") + '</b>' +
     '<div class="rp-hp">' + MG.filter(([g]) => bossTo(w)[g] > 0).map(([g]) => { const lo = bossTo(w)[g], d = Math.min(lo, w.dmg[g] || 0); return '<div style="flex:' + lo + '"><div class="rpg-bar boss' + (w.kill ? " won" : "") + '"><i style="width:' + (w.kill ? 100 : (lo - d) / lo * 100).toFixed(1) + '%"></i></div><span>' + g.toLowerCase() + '</span></div>'; }).join("") + '</div>' +
@@ -5654,33 +5693,16 @@ function renderRpgProfile() {
     '<li>Серия циклов: +10% за каждый закрытый цикл подряд, максимум +30%.</li>' +
     '<li>Задания дня: сон и белок +20, шаги, растяжка, медитация и без сладкого +15, вода и чтение +10, закрытый день +' + RPG.day + ', ' + RPG.weekNeed + ' закрытых дней за неделю +' + RPG.week + '. Штрафов нет.</li></ul></div>' +
     '<div class="sec-head"><h2 class="sec-title">Мои задания</h2><span class="sec-right">с сегодняшнего дня</span></div><div class="card rp-qc" id="rp-qc"></div>';
-  const det = () => {
-    const g = RPG_SEL, xp = R_.grp[g] || 0, c = xp % RPG.grp, b = rpgBest(g);
-    $("rf-det").innerHTML = '<div class="rd-top"><b>' + g + '</b>' + xpBar(c, RPG.grp) + '<em>ур. ' + lv[g] + '</em></div><div class="rd-sub' + (lag[g] ? " lag" : "") + '">' + c + ' / ' + RPG.grp + ' XP · ' + (w.sets[g] || 0) + ' из ' + WEEK_T[g][0] + '–' + WEEK_T[g][1] + ' подходов' + (b ? ' · рекорд: ' + b.nm.toLowerCase() + ' ' + fmtKg(b.w) + ' × ' + b.r : "") + (lag[g] ? ' · отстаёт от ориентира' : "") + '</div>' + (SR_.grp[g] ? '<div class="rd-str">' + strBadge(SR_.grp[g].s) + 'Ранг силы: <b>' + strName(SR_.grp[g].s) + '</b></div>' : "");
-  };
-  const pick = g => {
-    if (!g || !lv[g]) return;
-    RPG_SEL = g; buzz && buzz("tap");
-    box.querySelectorAll(".rf-m").forEach(p => p.classList.toggle("sel", p.dataset.g === g));
-    box.querySelectorAll(".rf-chip").forEach(p => { p.classList.toggle("on", p.dataset.g === g); p.setAttribute("aria-pressed", p.dataset.g === g); });
-    det();
-  };
-  det();
-  box.querySelector(".rf-svg").onclick = e => { const p = e.target.closest && e.target.closest("[data-g]"); if (p) pick(p.dataset.g); };
-  box.querySelectorAll(".rf-chip").forEach(b => b.onclick = () => pick(b.dataset.g));
-  box.querySelectorAll(".rb-b").forEach(b => b.onclick = () => { const x = bd[+b.dataset.i]; sxToast((x[6] ? "Получен: " : "") + x[0] + " " + x[1].toLowerCase() + (x[6] ? "" : ". " + x[5] + " Сейчас " + fmtQ(x[2]) + " из " + fmtQ(x[3]) + ".")); });
-  renderStrRanks($("rp-str"), () => { const y = window.scrollY, ap = document.querySelector(".app"), ay = ap ? ap.scrollTop : 0; renderRpgProfile(); window.scrollTo(0, y); if (ap) ap.scrollTop = ay; });
-  box.querySelectorAll(".rf-mode button").forEach(b => b.onclick = () => { if (RPG_FIGMODE === b.dataset.m) return; RPG_FIGMODE = b.dataset.m; const y = window.scrollY, ap = document.querySelector(".app"), ay = ap ? ap.scrollTop : 0; renderRpgProfile(); window.scrollTo(0, y); if (ap) ap.scrollTop = ay; });
+  wbox.querySelectorAll(".rb-b").forEach(b => b.onclick = () => { const x = bd[+b.dataset.i]; sxToast((x[6] ? "Получен: " : "") + x[0] + " " + x[1].toLowerCase() + (x[6] ? "" : ". " + x[5] + " Сейчас " + fmtQ(x[2]) + " из " + fmtQ(x[3]) + ".")); });
   renderQCfg();
-  const io = $("rp-intro-ok"); if (io) io.onclick = () => { S.rpgIntro = 1; save(); const c = box.querySelector(".rp-intro"); if (c) c.remove(); };
-  // кольцо заливается после показа; босс вздрагивает, если с прошлого взгляда получил урон
-  const ring = box.querySelector(".rh-val");
-  requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.strokeDashoffset = ring.dataset.off; }));
-  if (hit) { const f = box.querySelector(".rb-fig"); f.classList.add("hit"); }
-  // побеждённый босс осыпается один раз за неделю, дальше лежит грудой со штампом
-  if (w.kill && S.bossFell !== +w.wk) { const c = box.querySelector(".rp-boss2"); if (c) c.classList.add("fall"); S.bossFell = +w.wk; }
+  // кольцо заливается один раз за запуск, дальше стоит на месте
+  const ring = hero.querySelector(".rh-val");
+  if (!RPG_RING) { RPG_RING = true; requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.strokeDashoffset = ring.dataset.off; })); }
+  if (tab !== "ned") return;
+  // босс вздрагивает, если с прошлого взгляда получил урон; побеждённый осыпается один раз за неделю, дальше лежит грудой со штампом
+  if (hit) { const f = wbox.querySelector(".rb-fig"); f.classList.add("hit"); }
+  if (w.kill && S.bossFell !== +w.wk) { const c = wbox.querySelector(".rp-boss2"); if (c) c.classList.add("fall"); S.bossFell = +w.wk; }
   S.rpgBoss = { wk: +w.wk, hp }; save();
-  const h = $("pfh-rpg"); if (h) h.textContent = "ур. " + L_.l;
 }
 
 // Muscle focus and strength chart
@@ -7003,6 +7025,12 @@ $("ed-close").onclick = () => { $("ex-detail").hidden = true; };
 
 // Progress
 let pgDays = 30;
+// открыть «Прогресс» на нужной подвкладке (с главной: уровень → «Тело», босс → «Неделя»)
+function pgOpen(t, m) {
+  S.pgTab = t; if (m) S.pgFig = m; save();
+  if (currentView !== "progress") showView("progress"); else renderProgress();
+  const ap = document.querySelector(".app"); if (ap && TG && TG.on) ap.scrollTop = 0; else window.scrollTo(0, 0);
+}
 function renderProgress() {
   const per = $("pg-per");
   per.innerHTML = "";
@@ -7047,22 +7075,29 @@ function renderProgress() {
   $("st-prs").textContent = prP;
   $("st-prs-l").textContent = plural(prP, "рекорд", "рекорда", "рекордов");
   $("st-note").textContent = (pgDays ? "За " + (pgDays === 30 ? "последние 30 дней" : "последние 90 дней") + ". " : "") + "Всего: " + S.h.length + " " + plural(S.h.length, "тренировка", "тренировки", "тренировок") + ", " + prAll + " " + plural(prAll, "рекорд", "рекорда", "рекордов") + ".";
-  const tab = ["sila", "telo", "mysh", "ist"].includes(S.pgTab) ? S.pgTab : "sila";
-  document.querySelectorAll("#pg-tabs button").forEach(b => { b.className = b.dataset.pt === tab ? "on" : ""; b.setAttribute("aria-selected", b.dataset.pt === tab); b.onclick = () => { S.pgTab = b.dataset.pt; save(); renderProgress(); const ap = document.querySelector(".app"); if (ap && TG && TG.on) ap.scrollTop = 0; else window.scrollTo(0, 0); }; });
+  // «Мышцы» переехали на «Тело» (схема с режимами), прокачка — на «Тело» и «Неделю»
+  if (S.pgTab === "mysh") { S.pgTab = "telo"; S.pgFig = S.pgMus === "load" ? "load" : "rec"; }
+  const tab = ["telo", "sila", "ned", "ist"].includes(S.pgTab) ? S.pgTab : "telo";
+  document.querySelectorAll("#pg-tabs button").forEach(b => { b.className = b.dataset.pt === tab ? "on" : ""; b.setAttribute("aria-selected", b.dataset.pt === tab); b.onclick = () => pgOpen(b.dataset.pt); });
   document.querySelectorAll("#view-progress .pg-p").forEach(p => p.hidden = p.dataset.p !== tab);
   const pgEmpty = !S.h.length;
-  $("pg-empty").hidden = !pgEmpty; $("pg-tabs").hidden = pgEmpty; per.hidden = pgEmpty;
+  $("pg-empty").hidden = !pgEmpty; $("pg-tabs").hidden = pgEmpty; per.hidden = pgEmpty; $("rpg-hero").hidden = pgEmpty;
   if (pgEmpty) document.querySelectorAll("#view-progress .pg-p").forEach(p => p.hidden = p.dataset.p !== "telo");
-  const mm = S.pgMus === "load" ? "load" : "rec";
-  // «Готовность» — про сейчас, период на неё не влияет: прячем переключатель, чтобы не путал
-  per.style.visibility = !pgEmpty && tab === "mysh" && mm === "rec" ? "hidden" : "";
-  document.querySelectorAll("#pg-mseg button").forEach(b => { b.className = b.dataset.m === mm ? "on" : ""; b.onclick = () => { S.pgMus = b.dataset.m; save(); renderProgress(); }; });
+  const mm = ["lv", "rank", "rec", "load"].includes(S.pgFig) ? S.pgFig : "lv";
+  // период влияет на силу, историю, вес и нагрузку; на «Неделе» он ни при чём — прячем, чтобы не путал
+  per.style.visibility = !pgEmpty && tab === "ned" ? "hidden" : "";
   $("mf-card").hidden = mm !== "load";
   $("pg-sum").innerHTML = '<span><b>' + inP.length + '</b> ' + plural(inP.length, "тренировка", "тренировки", "тренировок") + '</span><span><b>' + (vol ? fmtT(vol) : "0") + '</b> тоннаж</span><span><b>' + prP + '</b> ' + plural(prP, "рекорд", "рекорда", "рекордов") + '</span>';
   renderStrengthList(pFrom);
   renderPhotos();
   renderRecovery();
   if (mm !== "rec") $("rec-map").hidden = true;
+  if (!pgEmpty) renderRpgProfile(tab);
+  else ["rpg-fig", "rp-str", "rpg-intro"].forEach(id => { const e = $(id); if (e) e.innerHTML = ""; });
+  // без тренировок на «Теле» только вес и фото
+  $("pg-mseg").hidden = $("rp-str").hidden = pgEmpty;
+  if (pgEmpty) $("rpg-fig").hidden = $("mf-card").hidden = true;
+  document.querySelectorAll("#view-progress .pg-p[data-p=telo] > .sec-head").forEach(e => e.hidden = pgEmpty);
   renderMuscleFocus();
   renderStrength();
   renderWeight();
@@ -7268,7 +7303,6 @@ function pfOpen(k) {
   document.querySelectorAll(".pf-sub").forEach(x => x.hidden = x.id !== "pf-" + k);
   if (TG && TG.on) { const ap = document.querySelector(".app"); if (ap) ap.scrollTop = 0; } else window.scrollTo(0, 0);
   if (!k) pfHints();
-  if (k === "rpg") renderRpgProfile();
   if (k === "fb") fbMode();
 }
 document.querySelectorAll(".pf-row").forEach(b => b.onclick = () => {
@@ -7292,7 +7326,6 @@ function pfHints() {
   set("look", sty[0] === "std" ? (S.theme === "dark" ? "тёмная" : S.theme === "light" ? "светлая" : "системная") : sty[1]);
   const bt = $("bk-srv-t"), srv = $("bk-srv");
   set("bk", srv && !srv.hidden && bt ? (/сегодня|только что|мин/.test(bt.textContent) ? "на сервере ✓" : "на сервере") : "вручную");
-  try { set("rpg", "ур. " + rpgCalc().lvl.l); } catch (e) {}
   set("team", typeof FR !== "undefined" && FR.groups && FR.groups.length ? (FR.groups.find(x => x.id === FR.gid) || FR.groups[0]).name : "");
 }
 async function renderProfile() {
