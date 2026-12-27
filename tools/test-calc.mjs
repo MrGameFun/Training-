@@ -501,6 +501,47 @@ const nq = await ev(() => {
     last === "Это последнее упражнение" && lastCur, lastList === n - 1, big, sub, rows0, left0, part, fold, left1, lastList];
 });
 ok(nq.slice(0, 14).every(Boolean), "лист «дальше»: открывается с карточки, следующее крупно с заменой, очередь со статусами, сделанные свёрнуты, строка ведёт к упражнению, на последнем «Это последнее упражнение»", nq);
+// после долгой смены: вопрос в день зала сразу после смен, «короче» — на подход меньше, «легче» — вес −10%, прибавка от прошлой полной
+const tw = await ev(() => {
+  const keep = { sched: S.sched, tired: S.tired, h: S.h, s: S.s, q: S.q, ws: S.ws }, today = new Date();
+  const y = new Date(today); y.setDate(y.getDate() - 3);
+  S.sched = { mode: "shift", work: 3, off: 3, gym: [0, 2], start: ymd(today) }; S.tired = {}; S.s = {}; S.q = {}; S.ws = {};
+  const d = k => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + k); return x.toISOString(); };
+  const sets = (w, r) => [[String(w), String(r), true], [String(w), String(r), true], [String(w), String(r), true]];
+  S.h = [{ id: "z1", n: "Z", t: d(-6), e: [["Жим штанги лёжа", sets(60, 8)]] }];
+  const out = {};
+  out.ask = tiredAsk(); renderHome();
+  out.homeQ = !document.getElementById("today-tw").hidden && /долгой/.test(document.getElementById("today-tw").textContent);
+  // a rest day (day 1 of the off block) is not "after shift"
+  const t1 = new Date(today); t1.setDate(t1.getDate() + 1); out.notNext = !afterShift(t1);
+  const w = { id: "z1", n: "Z", e: [["Жим штанги лёжа", "3×8-12"], ["Сгибания рук со штангой", "2×10-12"]] };
+  setTired("short");
+  out.short = [setsN(w, 0), setsN(w, 1), rxN(w, 0)];
+  out.homeChoice = (renderHome(), /Короче/.test(document.getElementById("today-tw").textContent));
+  out.noAsk = !tiredAsk();
+  setTired("light");
+  out.lite = [liteW("Жим штанги лёжа", 62.5), liteW("Жим гантелей лёжа", 24), liteW("Подтягивания", 10)];
+  // a light workout saved with lt: the next weight hint comes from the last full one (60×8 → push, not 56×…)
+  S.h.push({ id: "z1", n: "Z", t: d(-1), lt: "light", e: [["Жим штанги лёжа", sets(55, 12)]] });
+  const q1 = Q("Жим штанги лёжа", "3×8-12");
+  out.skip = q1 && q1.w === 60;
+  // a short workout (2 of 3 sets at the top) still earns the weight step
+  S.h.push({ id: "z1", n: "Z", t: d(0), lt: "short", e: [["Жим штанги лёжа", [["60", "12", true], ["60", "12", true]]]] });
+  const q2 = Q("Жим штанги лёжа", "3×8-12");
+  out.shortUp = q2 && q2.kind === "up";
+  // quests: sleep is added on a day after a long shift
+  S.h = S.h.slice(0, 1); setTired("short");
+  out.sleep = qDay(new Date()).ids.includes("sl") && qDay(new Date()).tired;
+  setTired("no"); out.normal = !tiredNow() && !tiredAsk() && setsN(w, 0) === 3;
+  out.exp = JSON.parse(JSON.stringify(expo())).tired && JSON.parse(JSON.stringify(expo())).tired[ymd(today)] === "no";
+  Object.assign(S, keep); renderHome();
+  return out;
+});
+ok(tw.ask && tw.homeQ && tw.notNext, "смена: в день зала после смен спрашивает про долгую смену, в следующий выходной — нет", tw);
+ok(tw.short[0] === 2 && tw.short[1] === 2 && tw.short[2] === "2×8-12" && tw.homeChoice && tw.noAsk, "смена «короче»: 3 подхода → 2, 2 остаются 2, выбор на главной", tw);
+ok(tw.lite[0] === 57.5 && tw.lite[1] === 20 && tw.lite[2] === 10, "смена «легче»: около −10% по блинам и ряду гантелей, свой вес не трогаем", tw);
+ok(tw.skip && tw.shortUp, "смена: прогрессия пропускает «легче», «короче» не мешает прибавке", tw);
+ok(tw.sleep && tw.normal && tw.exp, "смена: в такой день в заданиях есть сон; «как обычно» снимает режим; ответ попадает в копию", tw);
 ok(!errs.length, "без ошибок JS", errs);
 await b.close(); srv.close();
 console.log(fails ? "FAILED: " + fails : "ALL CALC TESTS PASSED");

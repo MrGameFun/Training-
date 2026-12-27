@@ -64,4 +64,33 @@ await cron(mon10 + 7 * D);
 ok(!take().some(x => x.chat_id === P.id && /Твоя неделя/.test(x.text || "")), "off → no weekly report");
 await hook(msg(P, "/report")); await sleep(300);
 ok(take().some(x => x.chat_id === P.id && /Сводки включены/.test(x.text)), "/report turns back on");
+// график смен 3/3: вместо понедельничной — итог цикла утром после последнего дня зала (зал в 1-й и 3-й выходной)
+const Z = { id: R + 2, first_name: "Сменщик" }, ymdL = t => new Date(t + TZ * 60000).toISOString().slice(0, 10);
+const D0 = M + 9 * D; // среда следующей недели, 00:00 по UTC+5 — первый рабочий день цикла
+const ZW = [
+  { t: D0 - 9 * D + 15 * 3600e3, n: "Фулбади 1: присед и жим", sets: 24, vol: 9000, prs: 0 },
+  { t: D0 - 7 * D + 15 * 3600e3, n: "Фулбади 2: тяги", sets: 24, vol: 9500, prs: 0 },
+  { t: D0 - 3 * D + 15 * 3600e3, n: "Фулбади 1: присед и жим", sets: 24, vol: 9900, prs: 1 },
+  { t: D0 - 1 * D + 15 * 3600e3, n: "Фулбади 2: тяги", sets: 24, vol: 10500, prs: 0 },
+];
+await call(Z, "/sync", { from: D0 - 40 * D, workouts: ZW, records: [], tz: TZ, sched: { mode: "shift", work: 3, off: 3, gym: [0, 2], start: ymdL(D0 - 3 * D) } });
+await hook(msg(Z, "/start")); await sleep(300); take();
+await cron(mon10 + 7 * D + 120e3);
+ok(!take().some(x => x.chat_id === Z.id && /Твоя неделя/.test(x.text || "")), "shift schedule → no Monday weekly report");
+await cron(D0 - D + 10 * 3600e3);
+ok(!take().some(x => x.chat_id === Z.id && /Твой цикл/.test(x.text || "")), "cycle report not on the last gym day itself");
+await cron(D0 + 10 * 3600e3); m = take().filter(x => x.chat_id === Z.id);
+const ct = m.length ? m[0].text : ""; if (process.env.SHOW) console.log("<<<" + ct + ">>>");
+ok(m.length === 1 && /🔁 <b>Твой цикл 3\/3<\/b>/.test(ct), "cycle report the morning after the last gym day", m);
+ok(/Тренировок: <b>2<\/b> из 2 по графику ✅/.test(ct), "cycle: workouts vs schedule", ct);
+ok(/Тоннаж: <b>20,4 т<\/b> \(\+10% к прошлому циклу\)/.test(ct), "cycle: tonnage vs previous cycle", ct);
+ok(/📅 Дальше зал: /.test(ct) && (ct.match(/📅[^\n]*/)[0].split(",").length - 1) >= 1, "cycle: next gym days listed", ct);
+await cron(D0 + 10 * 3600e3 + 60e3);
+ok(!take().some(x => x.chat_id === Z.id && /Твой цикл/.test(x.text || "")), "cycle report not sent twice");
+await hook(msg(Z, "/report")); await sleep(300); await hook(msg(Z, "/report")); await sleep(300); m = take();
+ok(m.some(x => x.chat_id === Z.id && /после последнего дня зала в цикле 3\/3/.test(x.text || "")), "/report on a shift schedule speaks of cycles", m);
+// весь цикл в отъезде — молчим
+await call(Z, "/sync", { from: D0 - 40 * D, workouts: [], records: [], tz: TZ, away: [{ f: ymdL(D0 + 3 * D), t: ymdL(D0 + 8 * D) }] });
+await cron(D0 + 6 * D + 10 * 3600e3);
+ok(!take().some(x => x.chat_id === Z.id && /Твой цикл/.test(x.text || "")), "cycle fully away → no report");
 mock.close(); process.exit(fails ? 1 : 0);

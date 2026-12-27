@@ -961,6 +961,17 @@ body.resting #view-active{padding-bottom:96px}
 .td-ready{margin:10px 0 0;font-size:13px;font-weight:600;color:var(--acc-fg);display:flex;align-items:center;gap:8px}
 .td-ready::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .td-ready.warn{color:#F59E0B}
+.tw-box{margin:12px 0 0;padding:12px 14px;border:1px dashed var(--line);border-radius:14px}
+.aw-tw{margin:0 0 12px}
+.tw-q{font-weight:700;font-size:14px}
+.tw-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tw-b{min-height:40px;padding:0 16px;border-radius:12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tw-b.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+:root[data-style^="board"] .tw-b{text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.tw-box .tw-seg{margin-top:10px;display:inline-flex}
+.tw-box .tw-seg button.on,:root[data-style^="board"] .tw-box .tw-seg button.on{background:var(--acc);color:var(--on)}
+.tw-sub{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.4}
+.tw-sub .link{padding:0;font-size:13px}
 .fr-live-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
 .fr-live-card[hidden]{display:none}
 .lv-dot{width:12px;height:12px;border-radius:50%;background:#22C55E;flex:none;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:lvp 2s infinite}
@@ -2197,6 +2208,7 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
         <div class="td-body" id="today-body"></div>
       </div>
       <div class="td-ready gone" id="today-ready" hidden></div>
+      <div class="tw-box td-tw" id="today-tw" hidden></div>
       <div class="td-goals gone" id="today-goals" hidden></div>
       <div class="pv" id="today-pv" hidden></div>
       <button class="td-start" id="btn-start-today" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor"/></svg><span>Начать тренировку</span><i class="td-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></i></button>
@@ -2312,6 +2324,7 @@ body.gymday #cyc,body.gymday #coach .coach.info,body.trained #cyc,body.trained #
     </div>
 
     <div class="sx-bar" id="sx-bar" hidden></div>
+    <div class="tw-box aw-tw" id="aw-tw" hidden></div>
     <div class="ex-head">
       <div class="ex-body" id="ex-body"></div>
       <div class="ex-head-text">
@@ -2982,6 +2995,7 @@ const P = p => {
 const L = (id, nm) => {
   // latest session with this exercise in any workout: the rotation shares exercises
   for (let j = S.h.length - 1; j >= 0; j--) {
+    if (S.h[j].lt === "light") continue;
     const x = S.h[j].e.find(y => y[0] === nm);
     if (x && x[1].some(t => t[2] && +t[0] > 0)) return x[1];
   }
@@ -3039,15 +3053,18 @@ let FOCUS = null; // which set is open in the focus input: { key: "workout:exerc
 // how the last session of an exercise felt: 1 easy, 2 ok, 3 hard, 0 not marked
 const FEEL_W = { 1: "легко", 2: "норм", 3: "тяжело" };
 const FE = nm => {
-  for (let j = S.h.length - 1; j >= 0; j--) { const x = S.h[j].e.find(y => y[0] === nm); if (x && x[1].some(t => t[2])) return +x[2] || 0; }
+  for (let j = S.h.length - 1; j >= 0; j--) { if (S.h[j].lt === "light") continue; const x = S.h[j].e.find(y => y[0] === nm); if (x && x[1].some(t => t[2])) return +x[2] || 0; }
   return 0;
 };
 // last k sessions of an exercise (newest first), each = its sets
+// тренировки «легче» после долгой смены пропускаем: вес там снижен нарочно, прогрессия идёт от прошлой полной;
+// у «короче» подходов на один меньше — помечаем, чтобы это не считалось недоделанным планом
 const LS = (nm, k) => {
   const out = [];
   for (let j = S.h.length - 1; j >= 0 && out.length < k; j--) {
+    if (S.h[j].lt === "light") continue;
     const x = S.h[j].e.find(y => y[0] === nm);
-    if (x && x[1].some(t => t[2] && (+t[0] > 0 || (exKind(nm) !== "w" && +t[1] > 0)))) out.push(x[1]);
+    if (x && x[1].some(t => t[2] && (+t[0] > 0 || (exKind(nm) !== "w" && +t[1] > 0)))) { const a = x[1].slice(); if (S.h[j].lt === "short") a.short = 1; out.push(a); }
   }
   return out;
 };
@@ -3072,7 +3089,8 @@ const breakOf = (nm, now) => { const t = LT(nm), d = t ? Math.floor((now - t) / 
 const Q = (nm, pl, now = Date.now()) => {
   const ss = LS(nm, 2), ls = ss[0];
   if (!ls) return null;
-  const p = P(pl), mx = Math.max(...ls.map(t => +t[0] || 0));
+  const p = Object.assign({}, P(pl)), mx = Math.max(...ls.map(t => +t[0] || 0));
+  if (ls.short && p.n >= 3) p.n--;
   const brk = breakOf(nm, now), brkT = brk ? "Перерыв " + brk.wk + " " + plural(brk.wk, "неделя", "недели", "недель") : "";
   if (!mx) {
     const dn = ls.filter(t => t[2] && +t[1] > 0);
@@ -3132,7 +3150,7 @@ const Q = (nm, pl, now = Date.now()) => {
   if (Math.min(...reps) >= p.hi) return { w: mx, r: p.hi, kind: "push", why: "Повторы есть, теперь сделай все " + p.n + " " + plural(p.n, "подход", "подхода", "подходов") + " по " + p.hi + " — и вес вырастет" };
   return { w: mx, r: Math.min(p.hi, Math.max(p.lo, Math.min(...reps) + 1)), kind: "push", why: "Было " + was + ". Добей все подходы до " + p.hi + " — и вес вырастет" };
 };
-const G = (id, nm, pl) => { const q = Q(nm, pl); return q ? { w: q.w, r: q.r, up: q.kind === "up", down: q.kind === "down", back: !!q.back } : null; };
+const G = (id, nm, pl) => { const q = Q(nm, pl); return q ? { w: q.w, r: q.r, up: q.kind === "up", down: q.kind === "down", back: !!q.back, from: q.from } : null; };
 const R = () => {
   const b = {};
   S.h.forEach(h => h.e.forEach(x => x[1].forEach(t => {
@@ -3681,6 +3699,56 @@ function setDayPlan(key, v) {
   save(); drawMonthCal(); renderHome();
 }
 function parseOff() { const sc = sched(); return sc ? schedAnchor(sc) : null; }
+// ---------- после долгой смены: тренировка короче или легче ----------
+// S.tired = { "YYYY-MM-DD" (день зала): "short" | "light" | "no" } — ответ на вопрос «вчера смена была долгой?».
+// short — на подход меньше там, где их 3 и больше; light — те же подходы, вес на 10% меньше.
+// Такая тренировка помечается в истории (lt), и прибавка веса считается от прошлой полной.
+function afterShift(date) {
+  const sc = sched(); if (!sc || sc.mode !== "shift") return false;
+  const di = dayInfo(date); if (!di || di.kind !== "gym") return false;
+  const y = new Date(date); y.setDate(y.getDate() - 1);
+  const dy = dayInfo(y);
+  return !!dy && dy.kind === "work";
+}
+function tiredOf(key) { const v = S.tired && S.tired[key]; return v === "short" || v === "light" ? v : ""; }
+function tiredNow() { return tiredOf(ymd(new Date())); }
+// спросить сегодня: день зала сразу после смен, ответа ещё нет, сегодня ещё не тренировался
+function tiredAsk() { const k = ymd(new Date()); return afterShift(new Date()) && !(S.tired && S.tired[k]) && !trainedOn(k); }
+function setTired(v) {
+  S.tired = S.tired || {};
+  const key = ymd(new Date());
+  if (v) S.tired[key] = v; else delete S.tired[key];
+  const old = ymd(new Date(Date.now() - 90 * 864e5));
+  Object.keys(S.tired).forEach(k => { if (k < old) delete S.tired[k]; });
+  save();
+}
+// подходов в упражнении сегодня: «короче» убирает последний, если их 3+ и он ещё не сделан
+function setsN(w, i) {
+  const n = P(w.e[i][1]).n;
+  if (tiredNow() !== "short" || n < 3) return n;
+  const t = S.s[w.id + ":" + i + ":" + (n - 1)];
+  return t && t.d ? n : n - 1;
+}
+function rxN(w, i) { const rx = String(w.e[i][1]), n = P(rx).n, k = setsN(w, i); return k === n ? rx : rx.replace(/(\d+)(\s*×)/, k + "$2"); }
+// вес «легче»: −10%, по шагу блинов или по ряду гантелей
+function liteW(nm, w) {
+  w = +w; if (!(w > 0) || exKind(nm) !== "w") return w;
+  const t = w * 0.9;
+  return isDb(nm) ? (DBL.filter(x => x <= t + 0.01).pop() || 1) : Math.max(2.5, Math.min(w - 2.5, r25(t)));
+}
+// карточка вопроса и выбора — на главной и в начале тренировки; onDone перерисовывает своё место
+function tiredHTML() {
+  const ask = tiredAsk(), m = tiredNow();
+  if (ask) return '<div class="tw-q">Вчера была смена. Она была долгой, 12+ часов?</div><div class="tw-btns"><button type="button" class="tw-b pri" data-tw="short">Да, долгая</button><button type="button" class="tw-b" data-tw="no">Нет, обычная</button></div>';
+  if (!m) return "";
+  return '<div class="tw-q">После долгой смены</div><div class="seg tw-seg"><button type="button" data-tw="short" class="' + (m === "short" ? "on" : "") + '">Короче</button><button type="button" data-tw="light" class="' + (m === "light" ? "on" : "") + '">Легче</button></div>' +
+    '<div class="tw-sub">' + (m === "short" ? "На подход меньше там, где их 3 и больше. Веса как обычно." : "Подходы те же, вес на 10% меньше.") + ' Прибавка подождёт до следующей полной тренировки. <button type="button" class="link" data-tw="no">Как обычно</button></div>';
+}
+function tiredMount(box, onDone) {
+  const html = tiredHTML();
+  box.hidden = !html; box.innerHTML = html;
+  box.querySelectorAll("[data-tw]").forEach(b => b.onclick = e => { e.stopPropagation(); setTired(b.dataset.tw); onDone(); });
+}
 function planFor(date) {
   const di = dayInfo(date);
   if (!di || di.kind !== "gym") return null;
@@ -3716,7 +3784,7 @@ function resumeInfo() {
   const w = W.find(x => x.id === ids[0]);
   let total = 0, firstOpen = -1;
   w.e.forEach((x, i) => {
-    const n = P(x[1]).n; total += n;
+    const n = setsN(w, i); total += n;
     if (firstOpen < 0) for (let j = 0; j < n; j++) { const t = S.s[w.id + ":" + i + ":" + j]; if (!(t && t.d)) { firstOpen = i; break; } }
   });
   return { w, done: by[w.id], total, firstOpen: firstOpen < 0 ? 0 : firstOpen };
@@ -3898,7 +3966,9 @@ function renderHome() {
   $("today-label").textContent = nextTrainLabel();
   $("btn-start-today").onclick = () => startWorkout(next.id);
   const mins = /около (\d+) мин/.exec(next.m || "");
-  $("today-meta").textContent = next.e.length + " " + plural(next.e.length, "упражнение", "упражнения", "упражнений") + (mins ? " · ~" + mins[1] + " мин" : "");
+  const twm = tiredNow(), twMin = mins ? (twm === "short" ? Math.max(15, Math.round(+mins[1] * 0.75 / 5) * 5) : +mins[1]) : 0;
+  $("today-meta").textContent = next.e.length + " " + plural(next.e.length, "упражнение", "упражнения", "упражнений") + (twMin ? " · ~" + twMin + " мин" : "");
+  tiredMount($("today-tw"), renderHome);
   $("today-body").innerHTML = bodySVG("fb", progFills(next), 112, true);
   renderStat3();
   frHome();
@@ -3929,14 +3999,14 @@ function renderHome() {
     if (!pb) return;
     const pp = P(x[1]), g = G(next.id, x[0], x[1]);
     let gw = +pb[0], gr = +pb[1];
-    if (g && g.back) { gw = g.w; gr = g.r; } else if (g && g.up) { gw = g.w; gr = pp.lo; } else if (pp.hi && gr < pp.hi) gr++;
+    if (twm === "light") { gw = liteW(x[0], gw); } else if (g && g.back) { gw = g.w; gr = g.r; } else if (g && g.up) { gw = g.w; gr = pp.lo; } else if (pp.hi && gr < pp.hi) gr++;
     goals.push('<div class="tg"><div><b>' + homeEsc(x[0]) + '</b><span>было ' + fmtKg(+pb[0]) + ' × ' + pb[1] + '</span></div><i class="' + (gw > +pb[0] && !(g && g.back) ? "up" : "") + '">' + fmtKg(gw) + ' × ' + gr + '</i></div>');
   });
   const gl = $("today-goals");
   gl.hidden = !goals.length;
   gl.innerHTML = goals.length ? '<div class="tg-lab">Цели на сегодня</div>' + goals.join("") : "";
   // «и ещё N» раскрывает остальные упражнения прямо здесь
-  const pvRow = x => { const g = G(next.id, x[0], x[1]); return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(rxStr(x[0], x[1]))}${g ? " · " + g.w + " кг" : ""}</span></div>`; };
+  const pvRow = x => { const g = G(next.id, x[0], x[1]), i = next.e.indexOf(x), gw = g ? (twm === "light" ? liteW(x[0], g.up && g.from ? g.from : g.w) : g.w) : 0; return `<div><span>${homeEsc(x[0])}</span><span>${homeEsc(rxStr(x[0], i >= 0 ? rxN(next, i) : x[1]))}${g ? " · " + gw + " кг" : ""}</span></div>`; };
   $("today-pv").innerHTML = next.e.slice(0, 3).map(pvRow).join("") + (next.e.length > 3 ? `<button type="button" class="pv-more" id="pv-more"><span>и ещё ${next.e.length - 3}</span><span aria-hidden="true">›</span></button>` : "");
   if ($("pv-more")) $("pv-more").onclick = e => { e.stopPropagation(); $("pv-more").outerHTML = next.e.slice(3).map(pvRow).join(""); };
 
@@ -4321,13 +4391,20 @@ function renderActive() {
   const original = ex[0];
   const altKey = w.id + ":" + curEx;
   const nm = S.alt[altKey] || original;
-  const p = P(ex[1]);
+  const p = Object.assign({}, P(ex[1]), { n: setsN(w, curEx) });
   const q = Q(nm, ex[1]), g = q ? { w: q.w, up: q.kind === "up" } : null;
   const ls = (ls0 => { if (!ls0) return ls0; const m0 = Math.max(...ls0.map(t => +t[0] || 0)); const wk0 = ls0.filter(t => !m0 || +t[0] >= m0 * 0.7); return wk0.length ? wk0 : ls0; })(L(w.id, nm));
   const prevBest = ls ? ls.filter(t => t[2] && +t[0] > 0).sort((a, b) => (+b[0]) - (+a[0]) || (+b[1]) - (+a[1]))[0] : null;
   const adj = S.adj && S.adj[nm];
-  const tw = adj ? adj.w : g ? g.w : prevBest ? +prevBest[0] : 0;
-  const tr = adj ? adj.r : q ? q.r : p.lo;
+  let tw = adj ? adj.w : g ? g.w : prevBest ? +prevBest[0] : 0;
+  let tr = adj ? adj.r : q ? q.r : p.lo;
+  // «легче» после долгой смены: вес прошлого раза −10%, без прибавки; разгрузку и сброс веса не трогаем — они и так легче
+  const liteFrom = tiredNow() === "light" && !adj && exKind(nm) === "w" && tw > 0 && !(q && q.kind === "down") ? (q && q.kind === "up" && q.from ? q.from : tw) : 0;
+  const lw = liteFrom ? liteW(nm, liteFrom) : 0, lite = lw > 0 && lw < liteFrom;
+  if (lite) { tw = lw; tr = p.lo || tr; }
+  // вопрос и выбор — пока в тренировке не отмечено ни одного подхода; дальше режим виден по метке у упражнения
+  if (Object.keys(S.s).some(k => k.startsWith(w.id + ":") && !/:w\d+$/.test(k) && S.s[k] && S.s[k].d)) $("aw-tw").hidden = true;
+  else tiredMount($("aw-tw"), renderActive);
   // in-session autoregulation: a clearly failed set (2+ reps short of the range) → lighten the next ones
   let light = 0;
   if (!adj && p.lo) for (let j = p.n - 1; j >= 0; j--) {
@@ -4335,11 +4412,11 @@ function renderActive() {
     if (t && t.d) { const tw0 = +t.w || tw, tr0 = +t.r || 0; if (tw0 > 0 && tr0 && tr0 <= p.lo - 2) light = Math.max(2.5, r25(tw0 * 0.93)); if (light >= tw0) light = 0; break; }
   }
   const prevSet = (j, f) => { for (let i = j - 1; i >= 0; i--) { const t = S.s[w.id + ":" + curEx + ":" + i]; if (t && t.d && +t[f] > 0) return t[f]; } return ""; };
-  const sugW0 = j => light ? light : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
+  const sugW0 = j => light ? light : lite ? lw : adj ? adj.w : q && (q.kind === "up" || q.kind === "down") ? q.w : (ls && ls[j] && +ls[j][0] ? ls[j][0] : (tw || ""));
   // первый раз со штангой: пустой гриф, как и советует подсказка (EZ-гриф ~10 кг); гантели и тренажёры не угадываем
   const firstW = () => !ls && !tw && exKind(nm) !== "bw" && exKind(nm) !== "time" ? (isBarbell(nm) ? 20 : /EZ/.test(nm) ? 10 : "") : "";
   const sugW = j => sugW0(j) || prevSet(j, "w") || firstW();
-  const sugR = j => adj ? adj.r : q && (q.kind !== "push" || q.cap || q.bw) ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (prevSet(j, "r") || p.lo || ""));
+  const sugR = j => adj ? adj.r : lite ? (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, +ls[j][1]) : (p.lo || "")) : q && (q.kind !== "push" || q.cap || q.bw) ? q.r : (ls && ls[j] && +ls[j][1] ? Math.min(p.hi || 99, Math.max(+ls[j][1], q ? q.r : 0)) : (prevSet(j, "r") || p.lo || ""));
 
   $("ex-name").textContent = nm;
   $("ex-meta").textContent = "";
@@ -4355,7 +4432,7 @@ function renderActive() {
   const nx = w.e[curEx + 1];
   $("nx-card").hidden = false;
   $("nx-card").classList.toggle("fin", !nx);
-  if (nx) { const nn = S.alt[w.id + ":" + (curEx + 1)] || nx[0], nu = uniOf(nn); $("nx-name").textContent = nn; $("nx-rx").textContent = rxStr(nn, nx[1]) + (nu ? " на " + nu : ""); $("nx-rx").hidden = false; }
+  if (nx) { const nn = S.alt[w.id + ":" + (curEx + 1)] || nx[0], nu = uniOf(nn); $("nx-name").textContent = nn; $("nx-rx").textContent = rxStr(nn, rxN(w, curEx + 1)) + (nu ? " на " + nu : ""); $("nx-rx").hidden = false; }
   else { $("nx-name").textContent = "Завершить тренировку"; const lf = nqLeft(w).filter(i => i !== curEx).length; $("nx-rx").textContent = lf ? "ещё " + lf + " не " + plural(lf, "доделано", "доделаны", "доделано") : ""; $("nx-rx").hidden = !lf; }
   if (!$("nq-sheet").hidden) nqRender();
 
@@ -4363,7 +4440,7 @@ function renderActive() {
   const segs = $("segs");
   segs.innerHTML = "";
   w.e.forEach((x, i) => {
-    const n = P(x[1]).n;
+    const n = setsN(w, i);
     let all = true;
     for (let j = 0; j < n; j++) { const tt = S.s[w.id + ":" + i + ":" + j]; if (!(tt && tt.d)) { all = false; break; } }
     const b = document.createElement("button");
@@ -4384,9 +4461,10 @@ function renderActive() {
   chips.innerHTML = "";
   const chip = (txt, cls) => { const c = document.createElement("span"); c.className = "chip" + (cls ? " " + cls : ""); c.textContent = txt; chips.appendChild(c); };
   const uni = uniOf(nm);
-  chip(rxStr(nm, ex[1]) + (uni ? " на " + uni : ""));
+  chip(rxStr(nm, rxN(w, curEx)) + (uni ? " на " + uni : ""));
   const le = LIBMAP[nm];
   if (le) chip(le.g + " · " + (le.k === "b" ? "базовое" : "изолирующее"), "mute");
+  if (tiredNow()) chip(tiredNow() === "short" ? "после смены: короче" : "после смены: легче", "mute");
 
   // goal for today
   const eg = $("ex-goal");
@@ -4398,14 +4476,15 @@ function renderActive() {
       (pb ? '<span class="mute">лучший в прошлый раз ' + setStr(nm, pb[0], pb[1]) + '</span>' : '') + (q.why ? '<span class="why">' + homeEsc(q.why) + '</span>' : '');
   } else if (tw) {
     eg.hidden = false;
-    const stall = !adj && q && q.kind !== "up" ? stallOf(nm, strengthSeries()[nm], Date.now()) : 0;
-    eg.innerHTML = '<span>' + (adj ? "Разгрузка" : "Цель") + ': <b>' + fmtKg(tw) + ' кг × ' + (p.hi && !adj && q && !q.cap && q.kind !== "down" && q.kind !== "up" && tr < p.hi ? tr + "–" + p.hi : tr + (p.hi > tr && !adj && !(q && q.cap) ? "+" : "")) + '</b>' + (!adj && q && q.kind === "up" ? ' <i class="up">↑</i>' : !adj && q && q.kind === "down" ? ' <i class="up dn">↓</i>' : '') + '</span>' +
+    const stall = !adj && !lite && q && q.kind !== "up" ? stallOf(nm, strengthSeries()[nm], Date.now()) : 0;
+    eg.innerHTML = '<span>' + (adj ? "Разгрузка" : lite ? "Легче" : "Цель") + ': <b>' + fmtKg(tw) + ' кг × ' + (lite && p.hi > tr ? tr + "–" + p.hi : p.hi && !adj && q && !q.cap && q.kind !== "down" && q.kind !== "up" && tr < p.hi ? tr + "–" + p.hi : tr + (p.hi > tr && !adj && !(q && q.cap) ? "+" : "")) + '</b>' + (!adj && !lite && q && q.kind === "up" ? ' <i class="up">↑</i>' : !adj && !lite && q && q.kind === "down" ? ' <i class="up dn">↓</i>' : '') + '</span>' +
       (adj ? '<span class="mute">ещё ' + adj.n + ' ' + plural(adj.n, "тренировка", "тренировки", "тренировок") + ', потом прежний вес</span>' : '') +
       (!adj && prevBest ? '<span class="mute">прошлый раз ' + fmtKg(+prevBest[0]) + ' × ' + prevBest[1] + '</span>' : '') +
-      (!adj && q && q.why ? '<span class="why">' + homeEsc(q.why) + '</span>' : '') +
+      (!adj && !lite && q && q.why ? '<span class="why">' + homeEsc(q.why) + '</span>' : '') +
+      (lite ? '<span class="why">После долгой смены вес на 10% меньше: обычно ' + fmtKg(liteFrom) + ' кг. Прибавка подождёт до следующей полной тренировки</span>' : '') +
       (light ? '<span class="why warn">Подход вышел тяжёлым — следующий можно облегчить до ' + fmtKg(light) + ' кг</span>' : '') +
       (stall && !q.cap ? '<span class="why warn">Вес стоит на месте 3 тренировки. <button class="link" id="eg-deload" type="button">Сделать разгрузку</button></span>' : '') +
-      (!adj && q && q.kind === "up" && q.from && !isBarbell(nm) ? '<span class="mute"><button class="link" id="eg-cap" type="button">' + (/гантел|Молотки|Гоблет/i.test(nm) ? "Тяжелее " + fmtKg(q.from) + " кг гантелей нет?" : fmtKg(q.from) + " кг — максимум тренажёра?") + '</button></span>' : '') +
+      (!adj && !lite && q && q.kind === "up" && q.from && !isBarbell(nm) ? '<span class="mute"><button class="link" id="eg-cap" type="button">' + (/гантел|Молотки|Гоблет/i.test(nm) ? "Тяжелее " + fmtKg(q.from) + " кг гантелей нет?" : fmtKg(q.from) + " кг — максимум тренажёра?") + '</button></span>' : '') +
       (!adj && q && q.cap ? '<span class="mute">' + (/гантел|Молотки|Гоблет/i.test(nm) ? "Самые тяжёлые гантели " : "Максимум тренажёра ") + fmtKg(S.cap[nm]) + ' кг · <button class="link" id="eg-uncap" type="button">убрать</button></span>' : '');
     if ($("eg-cap")) $("eg-cap").onclick = () => { S.cap = S.cap || {}; S.cap[nm] = q.from; save(); renderActive(); };
     if ($("eg-uncap")) $("eg-uncap").onclick = () => { delete S.cap[nm]; save(); renderActive(); };
@@ -4824,7 +4903,7 @@ function moveEx(i, d) {
 }
 
 // «дальше» sheet: the next exercise large with its weight hint, then the rest of the queue; view only, a tap jumps there
-function nqDoneSets(w, i) { const n = P(w.e[i][1]).n; let d = 0; for (let j = 0; j < n; j++) { const t = S.s[w.id + ":" + i + ":" + j]; if (t && t.d) d++; } return [d, n]; }
+function nqDoneSets(w, i) { const n = setsN(w, i); let d = 0; for (let j = 0; j < n; j++) { const t = S.s[w.id + ":" + i + ":" + j]; if (t && t.d) d++; } return [d, n]; }
 // exercises not fully done: from the current one down the plan, then the earlier ones left behind
 function nqLeft(w) {
   const out = [];
@@ -4846,7 +4925,7 @@ function nqHint(nm, pl) {
 function nqRender() {
   const w = wk(); if (!w || !w.e.length) return nqClose();
   const nmOf = i => S.alt[w.id + ":" + i] || w.e[i][0];
-  const rxOf = i => { const nm = nmOf(i), u = uniOf(nm); return rxStr(nm, w.e[i][1]) + (u ? " на " + u : ""); };
+  const rxOf = i => { const nm = nmOf(i), u = uniOf(nm); return rxStr(nm, rxN(w, i)) + (u ? " на " + u : ""); };
   const left = nqLeft(w), ni = curEx + 1 < w.e.length ? curEx + 1 : -1;
   const n = left.length;
   let h = '<div class="nq-top"><div class="nq-h">дальше</div><div class="nq-left">' + (n ? "осталось " + n + " " + plural(n, "упражнение", "упражнения", "упражнений") : "все упражнения готовы") + '</div></div>';
@@ -4911,7 +4990,7 @@ $("btn-edit-active").onclick = () => {
 $("btn-finish").onclick = async () => {
   $("am-menu").hidden = true;
   const w = wk(); let tot = 0, dn = 0;
-  w.e.forEach((x, i) => { const n = P(x[1]).n; for (let j = 0; j < n; j++) { tot++; const t = S.s[w.id + ":" + i + ":" + j]; if (t && t.d) dn++; } });
+  w.e.forEach((x, i) => { const n = setsN(w, i); for (let j = 0; j < n; j++) { tot++; const t = S.s[w.id + ":" + i + ":" + j]; if (t && t.d) dn++; } });
   const msg = dn < tot ? "Сделано " + dn + " из " + tot + " подходов. Остальные не попадут в историю. Завершить и сохранить?" : "Завершить тренировку и сохранить?";
   if (await uiAsk(msg, "Завершить")) finishWorkout();
 };
@@ -4949,7 +5028,7 @@ function finishWorkout() {
     const original = x[0];
     const altKey = w.id + ":" + i;
     const nm = S.alt[altKey] || original;
-    const p = P(x[1]);
+    const p = Object.assign({}, P(x[1]), { n: setsN(w, i) });
     const sets = [];
     let bestE = 0;
     for (let j = 0; j < p.n; j++) {
@@ -4969,6 +5048,7 @@ function finishWorkout() {
     entry.e.push(fl && sets.some(t => t[2]) ? [nm, sets, fl] : [nm, sets]);
   });
   entry.pr = prs;
+  if (tiredNow()) entry.lt = tiredNow();
   if (S.adj) entry.e.forEach(x => { const a = S.adj[x[0]]; if (a && x[1].some(t => t[2])) { a.n--; if (a.n <= 0) delete S.adj[x[0]]; } });
   if (started) { const mins = Math.round((Date.now() - started) / 60000); if (mins > 0 && mins < 600) entry.dur = mins; }
   if (S.ws) delete S.ws[w.id];
@@ -5106,10 +5186,12 @@ function qDay(date) {
     marked.forEach(id => { if (!ids.includes(id)) ids = ids.concat(id); });
     need = Math.min(need, oneed + 1);
   }
+  // после долгой смены в день зала добавляется сон: восстановиться сегодня — тоже задание
+  if (kind === "gym" && tiredOf(key) && !(m._s > 0) && !ids.includes("sl")) ids = ids.concat("sl");
   const wm = m._w || waMax();
   const done = id => id === "tr" ? trainedOn(key) : id === "wa" ? (m.wa || 0) >= wm : !!m[id];
   const n = ids.filter(done).length;
-  return { key, kind, ids, need, m, done, n, wm, closed: n >= need, xp: ids.reduce((a, id) => a + (done(id) ? qXp(id) : 0), 0) };
+  return { key, kind, ids, need, m, done, n, wm, tired: kind === "gym" && !!tiredOf(key), closed: n >= need, xp: ids.reduce((a, id) => a + (done(id) ? qXp(id) : 0), 0) };
 }
 function rpgCalc(now = Date.now()) {
   const list = S.h.map(h => ({ h, t: new Date(h.t).getTime() })).filter(x => isFinite(x.t) && x.t <= now).sort((a, b) => a.t - b.t);
@@ -5277,7 +5359,7 @@ function renderRpgHome() {
   // в день зала задания под тренировкой, в остальные дни над ней
   const tb = $("today-block");
   if (tb && tb.parentNode) { if (q.kind === "gym" || document.body.classList.contains("gymday")) { tb.after(card); card.after(bs); } else { tb.before(card); tb.after(bs); } }
-  card.innerHTML = '<div class="rq-head"><div><div class="hc-title">Задания дня</div><div class="rq-sub">' + Q_KIND[q.kind] + ' · ' + (q.need === q.ids.length ? "нужны все " + q.need : "хватит " + q.need + " из " + q.ids.length) + '</div></div>' +
+  card.innerHTML = '<div class="rq-head"><div><div class="hc-title">Задания дня</div><div class="rq-sub">' + Q_KIND[q.kind] + (q.tired ? " после долгой смены" : "") + ' · ' + (q.need === q.ids.length ? "нужны все " + q.need : "хватит " + q.need + " из " + q.ids.length) + '</div></div>' +
     '<b class="rq-cnt' + (q.closed ? " ok" : "") + '">' + (q.closed ? "✓" : Math.min(q.n, q.need) + " / " + q.need) + '</b></div>' +
     q.ids.map(id => {
       const d = q.done(id), wa = id === "wa" ? (q.m.wa || 0) : 0;
@@ -7392,7 +7474,7 @@ function startTravel() {
 }
 
 
-const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null, rpgIntro: S.rpgIntro ? 1 : 0, sex: S.sex === "f" ? "f" : "m" });
+const expo = () => ({ h: S.h, plan: S.plan || null, alts: S.alts, firstOff: S.firstOff, sched: S.sched || null, wt: S.wt, goal: S.goal, accent: S.accent, style: S.style, oled: S.oled, away: S.away || [], cap: S.cap || {}, dayPlan: S.dayPlan || {}, tired: S.tired || {}, q: S.q || {}, qOff: !!S.qOff, qCfg: S.qCfg || null, rpgIntro: S.rpgIntro ? 1 : 0, sex: S.sex === "f" ? "f" : "m" });
 $("ex").onclick = () => { S.lastExport = Date.now(); save(); $("bk").value = JSON.stringify(expo()); $("bn").textContent = "Текст готов — скопируй и сохрани."; };
 $("cp").onclick = () => {
   const t = $("bk");
@@ -7433,6 +7515,7 @@ function applyBackup(o) {
     if (Array.isArray(o.away)) S.away = o.away;
     if (o.cap && typeof o.cap === "object") S.cap = o.cap;
     if (o.dayPlan && typeof o.dayPlan === "object") S.dayPlan = o.dayPlan;
+    if (o.tired && typeof o.tired === "object") S.tired = o.tired;
     if (o.q && typeof o.q === "object") S.q = o.q;
     if (o.qOff !== undefined) S.qOff = !!o.qOff;
     if (o.qCfg && typeof o.qCfg === "object") S.qCfg = o.qCfg;
@@ -7906,14 +7989,14 @@ function sxSnapshot() {
   const w = wk(); let sd = 0, st = 0, vol = 0, last = "";
   const recs = [];
   w.e.forEach((x, i) => {
-    const p = P(x[1]), nm = S.alt[w.id + ":" + i] || x[0], cur = [];
+    const p = { n: setsN(w, i) }, nm = S.alt[w.id + ":" + i] || x[0], cur = [];
     for (let j = 0; j < p.n; j++) {
       st++; const t = S.s[w.id + ":" + i + ":" + j] || {};
       if (t.d) { sd++; const kgv = +t.w, r = +t.r; vol += setVol(nm, kgv, r); if (t.r) last = nm + " " + (t.w ? fmtKg(+t.w) + "×" : "") + t.r; cur.push([t.w, t.r, 1]); }
     }
     const r = sxRecord(nm, cur); if (r) recs.push(r);
   });
-  const e = w.e[curEx], ce = e ? P(e[1]).n : 0;
+  const e = w.e[curEx], ce = e ? setsN(w, curEx) : 0;
   let cd = 0; for (let j = 0; j < ce; j++) if ((S.s[w.id + ":" + curEx + ":" + j] || {}).d) cd++;
   // seconds of rest left right now: partners count it down from the moment of the push
   const rs = document.body.classList.contains("resting") ? Math.max(0, Math.ceil((te - Date.now()) / 1000)) : 0;
