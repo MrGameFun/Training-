@@ -43,8 +43,9 @@ const POSES = {
   },
   press: {
     cam: [1.1, 3.4, 10], bar: "plates",
-    a: P({ hand: { p: [0.25, 1.46, 0.13] }, pole: { d: [0.35, -1, 0.7] } }),
-    b: P({ head: 6, hand: { p: [0.25, 2.03, 0.0] }, pole: { d: [0.6, -0.6, 0.4] } })
+    arc: 0.1, // the bar goes round the face, not through it
+    a: P({ head: -8, hand: { p: [0.25, 1.53, 0.16] }, pole: { d: [0.25, -1, 0.9] } }),
+    b: P({ head: 4, hand: { p: [0.27, 2.09, 0.0] }, pole: { d: [0.9, -0.3, 0.3] } })
   },
   pull: {
     cam: [1.35, 4.1, 8], pullbar: 2.28,
@@ -896,6 +897,7 @@ export function build(opts) {
         if (!ha) return;
         const qa = A["pole" + k] || A.pole, qb = Bp["pole" + k] || Bp.pole;
         target(ha, ss, tA); target(hb, ss, tB); tA.lerp(tB, g);
+        if (pose.arc) tA.add(V().set(0, 0, pose.arc * Math.sin(Math.PI * g)).applyQuaternion(model.getWorldQuaternion(Q())));
         dir(qa, ss, pA); dir(qb, ss, pB); pA.lerp(pB, g).normalize();
         ik(J["sh" + k], J["el" + k], L.up, L.fore + L.grip, tA, pA);
       });

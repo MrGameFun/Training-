@@ -1020,12 +1020,12 @@ body.resting #view-active{padding-bottom:96px}
 .td-swap .link{min-height:32px;font-weight:700;color:var(--acc-fg)}
 .td-goals{margin:12px 0 0;background:var(--bg);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .tg-lab{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
-.tg{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.tg div{min-width:0}
-.tg b{display:block;font-size:14px;font-weight:600;line-height:1.25}
-.tg span{font-size:12px;color:var(--mute)}
-.tg i{flex:none;font-style:normal;font-size:13px;font-weight:700;padding:5px 10px;border-radius:10px;background:var(--card)}
-.tg i.up{color:var(--acc-fg);background:var(--acc-soft)}
+.goal-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.goal-row div{min-width:0}
+.goal-row b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.goal-row span{font-size:12px;color:var(--mute)}
+.goal-row i{flex:none;font-style:normal;font-size:13px;font-weight:700;padding:5px 10px;border-radius:10px;background:var(--card)}
+.goal-row i.up{color:var(--acc-fg);background:var(--acc-soft)}
 .td-meta{text-align:left}
 .td-body svg{max-width:100px;height:auto}
 .cs-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
@@ -1712,7 +1712,7 @@ body.tg .fr-back:not(.lv-back){display:none}
 :root[data-style^="board"] .td-name{text-transform:uppercase;font-weight:700;font-size:clamp(28px,9vw,38px);line-height:1;letter-spacing:.01em}
 :root[data-style^="board"] .td-ready{color:var(--acc-fg)}
 :root[data-style^="board"] .td-swap span{color:var(--ink)}
-:root[data-style^="board"] .tg{border-color:var(--line)}
+:root[data-style^="board"] .goal-row{border-color:var(--line)}
 
 /* --- статистика за 30 дней: бумажная полоска, иконки приглушены --- */
 :root[data-style^="board"] .stat3 .s3 svg{color:var(--mute)!important;opacity:.7}
@@ -4131,7 +4131,7 @@ function renderHome() {
     const pp = P(x[1]), g = G(next.id, x[0], x[1]);
     let gw = +pb[0], gr = +pb[1];
     if (twm === "light") { gw = liteW(x[0], gw); } else if (g && g.back) { gw = g.w; gr = g.r; } else if (g && g.up) { gw = g.w; gr = pp.lo; } else if (pp.hi && gr < pp.hi) gr++;
-    goals.push('<div class="tg"><div><b>' + homeEsc(x[0]) + '</b><span>было ' + fmtKg(+pb[0]) + ' × ' + pb[1] + '</span></div><i class="' + (gw > +pb[0] && !(g && g.back) ? "up" : "") + '">' + fmtKg(gw) + ' × ' + gr + '</i></div>');
+    goals.push('<div class="goal-row"><div><b>' + homeEsc(x[0]) + '</b><span>было ' + fmtKg(+pb[0]) + ' × ' + pb[1] + '</span></div><i class="' + (gw > +pb[0] && !(g && g.back) ? "up" : "") + '">' + fmtKg(gw) + ' × ' + gr + '</i></div>');
   });
   const gl = $("today-goals");
   gl.hidden = !goals.length;
