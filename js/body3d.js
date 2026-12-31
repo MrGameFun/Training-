@@ -229,7 +229,7 @@ Object.assign(POSES, {
   pecdeck: { cam: [0, 0, 14], load: "grips", grips: "v", props: [SEAT, BACKPAD], links: [LEV([0.46, 1.6, -0.04])],
     a: P(ext(SIT, { hand: tp(0.62, 0.42, 0.12), pole: td(0.3, -1, -0.2) })), b: P(ext(SIT, { hand: tp(0.1, 0.42, 0.42), pole: td(0.5, -1, -0.3) })) },
   revpec: { cam: [0, 0, 14], load: "grips", grips: "v", props: [SEAT, CHESTPAD], links: [LEV([0.15, 1.6, 0.32])],
-    a: P(ext(SIT, { hand: tp(0.1, 0.42, 0.55), pole: td(0.3, 1, -0.3) })), b: P(ext(SIT, { hand: tp(0.68, 0.42, 0.06), pole: td(0, 1, -0.3) })) },
+    a: P(ext(SIT, { hand: tp(0.12, 0.47, 0.59), pole: td(1, 0.1, 0) })), b: P(ext(SIT, { hand: tp(0.78, 0.47, 0.04), pole: td(0, 0.1, -1) })) },
   leverrow: { cam: [0, 0, 12], load: "grips", grips: "v", props: [SEAT, CHESTPAD], links: [LEV([0.3, 0.12, 0.92])],
     a: P(ext(SIT, { hand: tp(0.2, 0.35, 0.6), pole: td(0.4, 0, -1) })), b: P(ext(SIT, { hand: tp(0.24, 0.22, 0.08), pole: td(0.4, 0, -1) })) },
   highrow: { cam: [0, 0, 10], load: "grips", grips: "v", props: [SEAT, KNEEPAD], links: [LEV([0.36, 2.05, 0.32])],
@@ -266,9 +266,9 @@ Object.assign(POSES, {
     a: P(ext(HINGE_LEGS, { root: [0.95, -0.05, 0], spine: 45, head: -20, sh: [-45, 8], el: -5 })), b: P(ext(HINGE_LEGS, { root: [0.95, -0.05, 0], spine: 45, head: -20, sh: [-45, 8], el: -128 })) },
   concentration: { cam: [0, 0, 12], load: "dbL", alt: { armR: 0 }, props: [SEAT],
     a: P(ext(SIT, { spine: 34, head: -10, hip: [-80, 20], sh: [-34, -6], el: -8, shR: [-58, 12], elR: -70 })), b: P(ext(SIT, { spine: 34, head: -10, hip: [-80, 20], sh: [-34, -6], el: -128, shR: [-58, 12], elR: -70 })) },
-  onerow: { cam: [0, 0, 14], load: "dbL", props: [BOX([0, 0.42, -0.12], [0.32, 0.07, 1.0], 0, [-0.5, 0.25])],
-    a: P({ root: [0.95, 0, 0], spine: 80, head: -40, hip: [0, -2], kn: 90, an: 30, footL: { p: [0.3, 0.07, 0.12] }, kpole: { d: [0.2, 0, 1] }, handR: { p: [-0.16, 0.5, 0.55] }, poleR: { d: [-0.3, 0, -1] }, sh: [-80, 8], el: -5 }),
-    b: P({ root: [0.95, 0, 0], spine: 80, head: -40, hip: [0, -2], kn: 90, an: 30, footL: { p: [0.3, 0.07, 0.12] }, kpole: { d: [0.2, 0, 1] }, handR: { p: [-0.16, 0.5, 0.55] }, poleR: { d: [-0.3, 0, -1] }, sh: [-18, 14], el: -96 }) },
+  onerow: { cam: [0, 0, 14], load: "dbL", props: [BOX([0, 0.42, 0.02], [0.32, 0.07, 1.4], 0, [-0.6, 0.6])],
+    a: P({ root: [0.95, 0, 0], spine: 89, head: -40, hip: [0, -2], kn: 90, an: 30, footL: { p: [0.3, 0.07, 0.12] }, kpole: { d: [0.2, 0, 1] }, handR: { p: [-0.06, 0.49, 0.5] }, poleR: { d: [-0.3, 0, -1] }, handL: { p: [0.22, 0.43, 0.42] }, poleL: { d: [0.3, 0.2, -1] } }),
+    b: P({ root: [0.95, 0, 0], spine: 89, head: -40, hip: [0, -2], kn: 90, an: 30, footL: { p: [0.3, 0.07, 0.12] }, kpole: { d: [0.2, 0, 1] }, handR: { p: [-0.06, 0.49, 0.5] }, poleR: { d: [-0.3, 0, -1] }, handL: { p: [0.25, 0.82, 0.06] }, poleL: { d: [0.3, 1, -0.2] } }) },
   inc_row: { cam: [0, 0, 12], props: [BOX([0, 1.1, 0.24], [0.36, 0.5, 0.06], 45, [])],
     a: P(ext(HINGE_LEGS, { root: [0.95, -0.05, 0], spine: 45, head: -20, sh: [-45, 10], el: -5 })), b: P(ext(HINGE_LEGS, { root: [0.95, -0.05, 0], spine: 45, head: -20, sh: [6, 24], el: -96 })) },
   kneeraise: { cam: [0, 0, 8], dipbars: 1.34, load: "none", props: [BOX([0, 1.32, -0.2], [0.42, 0.6, 0.06], 0, [])],
@@ -285,7 +285,7 @@ Object.assign(POSES, {
   seatrow: { cam: [0, 0, 12], load: "handle", props: [BOX([0, 0.38, -0.25], [0.32, 0.07, 0.6], 0, [-0.35]), BOX([0, 0.28, 0.64], [0.42, 0.3, 0.05], -20, [], "iron"), COL(0, 0.98, 1.4)], links: [CAB([0, 0.35, 0.96])],
     a: P({ root: [0.47, -0.15, 0], spine: 22, head: -8, hand: tp(0.07, 0.32, 0.62), pole: td(0.4, 0, -1), foot: { p: [0.14, 0.3, 0.56] }, kpole: { d: [0.2, 1, 0] }, sole: -70 }),
     b: P({ root: [0.47, -0.15, 0], spine: -4, head: 0, hand: tp(0.08, 0.12, 0.25), pole: td(0.4, 0, -1), foot: { p: [0.14, 0.3, 0.56] }, kpole: { d: [0.2, 1, 0] }, sole: -70 }) },
-  straightpull: { cam: [0, 0, 10], load: "handle", props: [COL(0, 0.82, 2.2)], links: [CAB([0, 2.1, 0.76])],
+  straightpull: { cam: [0, 0, 10], load: "handle", props: [COL(0, 1.2, 2.2)], links: [CAB([0, 2.1, 1.14])],
     a: P({ root: [0.95, -0.04, 0], spine: 25, head: -8, sh: [-115, 8], el: -10 }), b: P({ root: [0.95, -0.04, 0], spine: 25, head: -8, sh: [-25, 8], el: -10 }) },
   // finish: elbows out at shoulder height, fists beside the temples
   facepull: { cam: [0, 0, 10], load: "rope", props: [COL(0, 1.22, 2.2)], links: [CAB([0, 1.66, 1.16], "knot")],
@@ -298,18 +298,23 @@ Object.assign(POSES, {
     a: P({ sh: [0, 12], el: -12, shR: [-18, 34], elR: -20 }), b: P({ sh: [0, 86], el: -16, shR: [-18, 34], elR: -20 }) },
   frontcable: ext(POSES.frontraise, { load: "handle", props: [COL(0, -0.45)], links: [CAB([0, 0.1, -0.4])] }),
   extrot: { cam: [0, 0, 10], load: "none", props: [COL(-0.72, 0.25)], links: [CAB([-0.62, 1.05, 0.25], "handL")],
-    a: P({ handL: tp(0.06, 0.18, 0.3), poleL: td(0.3, -1, -0.2) }), b: P({ handL: tp(0.4, 0.18, 0.15), poleL: td(0.3, -1, -0.2) }) },
+    a: P({ handL: tp(-0.03, 0.2, 0.25), poleL: td(0.3, -1, -0.2) }), b: P({ handL: tp(0.5, 0.2, 0.08), poleL: td(0, -1, -0.2) }) },
   cablecurl: ext(POSES.curl, { load: "handle", props: [COL(0, 0.5)], links: [CAB([0, 0.1, 0.42])] }),
   hicurl: { cam: [0, 0, 10], load: "grips", grips: "v", props: TOWERS(0), links: [CAB([0.95, 1.5, 0], "hand", true)],
     a: P({ hand: { p: [0.78, 1.45, 0.0] }, pole: { d: [0, -1, 0] } }), b: P({ hand: { p: [0.3, 1.56, 0.08] }, pole: { d: [0, -1, 0] } }) },
   pushdown: { cam: [0, 0, 10], load: "handle", props: [COL(0, 0.46)], links: [CAB([0, 2.05, 0.33])],
     a: P({ spine: 8, sh: [-6, 6], el: -115 }), b: P({ spine: 8, sh: [-6, 6], el: -5 }) },
-  ohcable: { cam: [0, 0, 10], load: "handle", props: [COL(0, -0.86)], links: [CAB([0, 1.75, -0.76])],
+  // rope versions: fists together at the start, the ends spread at the finish
+  pushdown_rope: { cam: [0, 0, 10], load: "rope", props: [COL(0, 0.62)], links: [CAB([0, 2.05, 0.5], "knot")],
+    a: P({ spine: 8, hand: tp(0.08, 0.4, 0.27), pole: td(0.2, 0, -1) }), b: P({ spine: 8, hand: tp(0.2, -0.08, 0.1), pole: td(0.2, 0, -1) }) },
+  curl_rope: { cam: [0, 0, 10], load: "rope", props: [COL(0, 0.72)], links: [CAB([0, 0.1, 0.62], "knot")],
+    a: P({ hand: tp(0.14, -0.08, 0.12), pole: td(0.2, 0, -1) }), b: P({ hand: tp(0.14, 0.42, 0.22), pole: td(0.2, -0.3, -1) }) },
+  ohcable: { cam: [0, 0, 10], load: "rope", props: [COL(0, -0.86, 2.3)], links: [CAB([0, 2.15, -0.76], "knot")],
     a: P({ root: [0.9, 0.02, 0], spine: 35, head: -10, hand: tp(0.07, 0.72, -0.12), pole: td(0.2, 1, 0.4), footL: { p: [0.12, 0.07, 0.35] }, footR: { p: [-0.12, 0.07, -0.25] }, kpole: { d: [0, 0, 1] } }),
-    b: P({ root: [0.9, 0.02, 0], spine: 35, head: -10, hand: tp(0.07, 0.95, 0.45), pole: td(0.2, 1, 0.4), footL: { p: [0.12, 0.07, 0.35] }, footR: { p: [-0.12, 0.07, -0.25] }, kpole: { d: [0, 0, 1] } }) },
-  cablecrunch: { cam: [0, 0, 12], load: "handle", props: [COL(0, 0.56)], links: [CAB([0, 2.0, 0.46])],
-    a: P({ root: [0.5, 0.05, 0], spine: 15, head: 0, hip: [0, 6], kn: 92, an: 30, hand: tp(0.09, 0.62, 0.12), pole: td(1, -0.3, 0.2) }),
-    b: P({ root: [0.5, 0.05, 0], spine: 58, head: 12, hip: [0, 6], kn: 92, an: 30, hand: tp(0.09, 0.62, 0.12), pole: td(1, -0.3, 0.2) }) },
+    b: P({ root: [0.9, 0.02, 0], spine: 35, head: -10, hand: tp(0.14, 0.97, 0.36), pole: td(0.2, 1, 0.4), footL: { p: [0.12, 0.07, 0.35] }, footR: { p: [-0.12, 0.07, -0.25] }, kpole: { d: [0, 0, 1] } }) },
+  cablecrunch: { cam: [0, 0, 12], load: "rope", props: [COL(0, 1.1)], links: [CAB([0, 2.0, 1.0], "knot")],
+    a: P({ root: [0.5, 0.05, 0], spine: 15, head: 0, hip: [0, 6], kn: 92, an: 30, hand: tp(0.13, 0.64, 0.14), pole: td(1, -0.3, 0.2) }),
+    b: P({ root: [0.5, 0.05, 0], spine: 58, head: 12, hip: [0, 6], kn: 92, an: 30, hand: tp(0.13, 0.64, 0.14), pole: td(1, -0.3, 0.2) }) },
   revcable: ext(POSES.revcrunch, { props: [COL(0, -1.1)], links: [CAB([0, 0.1, -1.0], "footMid")] }),
   pallof: { cam: [0, 0, 10], load: "handle", props: [COL(-1.0, 0.15)], links: [CAB([-0.9, 1.15, 0.15])],
     a: P({ hand: tp(0.03, 0.3, 0.14), pole: td(1, -1, -0.3), foot: { p: [0.2, 0.07, 0.02] }, kpole: { d: [0.3, 0, 1] } }),
@@ -328,7 +333,8 @@ POSES.legpress_calf = ext(POSES.legpress, { a: P(ext(POSES.legpress.b, { sole: 4
 POSES.legext_one = ext(POSES.legext, { alt: { legR: 0 } });
 POSES.scott_m = ext(POSES.scott, { bar: null, load: "grips" });
 POSES.tri_scott = ext(POSES.scott, { bar: null, load: "grips", a: POSES.scott.b, b: POSES.scott.a });
-POSES.kick_db = ext(POSES.onerow, { a: P(ext(POSES.onerow.a, { sh: [10, 8], el: -96 })), b: P(ext(POSES.onerow.a, { sh: [14, 8], el: -6 })) });
+POSES.straightpull_rope = ext(POSES.straightpull, { load: "rope", links: [CAB([0, 2.1, 1.14], "knot")] });
+POSES.kick_db = ext(POSES.onerow, { a: P(ext(POSES.onerow.a, { handL: undefined, sh: [10, 8], el: -96 })), b: P(ext(POSES.onerow.a, { handL: undefined, sh: [14, 8], el: -6 })) });
 POSES.shouldermachine = ext(POSES.press_seated, { load: "grips", links: [LEV([0.42, 0.62, -0.28])] });
 POSES.lateralmachine = ext(POSES.lateral_seated, { load: "none", pads: [{ j: "el", c: [0.06, 0.02, 0], s: [0.04, 0.16, 0.1] }] });
 POSES.pulldown_one = ext(POSES.pulldown, { load: "none", links: [CAB([0.1, 2.4, 0.12], "handL")], a: P(ext(SIT, { handL: tp(0.14, 1.06, 0.12), poleL: td(1, -0.6, -0.2), shR: [-20, 10], elR: -60 })), b: P(ext(SIT, { handL: tp(0.22, 0.42, 0.18), poleL: td(1, -0.6, -0.4), shR: [-20, 10], elR: -60 })) });
@@ -338,7 +344,7 @@ POSES.rowpull = ext(POSES.row, { bar: null, load: "handle", props: [COL(0, 0.98)
   POSES[k] = ext(POSES.pulldown, { a: P(ext(SIT, { hand: tp(x, 1.08, 0.12), pole: td(0.6, -0.6, 0.3) })), b: P(ext(SIT, { spine: -8, hand: tp(x, 0.4, 0.2), pole: td(0.5, -1, -0.6) })) });
 });
 // starting view where the default (front, or behind for back muscles) hides the work or the machine
-Object.entries({ pulldown: 250, pulldown_nr: 250, pulldown_v: 250, pulldown_np: 250, pulldown_one: 250, pushdown: 215, tri_scott: 140, cablecrunch: 90,
+Object.entries({ pulldown: 250, pulldown_nr: 250, pulldown_v: 250, pulldown_np: 250, pulldown_one: 250, pushdown: 215, pushdown_rope: 125, kick_db: 265, onerow: 265, tri_scott: 140, cablecrunch: 90,
   thrust: 70, glutemachine: 70, bridge: 70, abduct: 60, adduct: 60, legcurl_seat: 90, calf_seated: 70, wheel: 100, plank: 100, legpress: 70, legpress_calf: 70 })
   .forEach(([k, y]) => { if (POSES[k]) POSES[k] = Object.assign({}, POSES[k], { yaw: y }); });
 POSES.incline_db = Object.assign({}, POSES.incline, { bar: null });
