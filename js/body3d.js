@@ -337,7 +337,10 @@ POSES.straightpull_rope = ext(POSES.straightpull, { load: "rope", links: [CAB([0
 POSES.kick_db = ext(POSES.onerow, { a: P(ext(POSES.onerow.a, { handL: undefined, sh: [10, 8], el: -96 })), b: P(ext(POSES.onerow.a, { handL: undefined, sh: [14, 8], el: -6 })) });
 POSES.shouldermachine = ext(POSES.press_seated, { load: "grips", links: [LEV([0.42, 0.62, -0.28])] });
 POSES.lateralmachine = ext(POSES.lateral_seated, { load: "none", pads: [{ j: "el", c: [0.06, 0.02, 0], s: [0.04, 0.16, 0.1] }] });
-POSES.pulldown_one = ext(POSES.pulldown, { load: "none", links: [CAB([0.1, 2.4, 0.12], "handL")], a: P(ext(SIT, { handL: tp(0.14, 1.06, 0.12), poleL: td(1, -0.6, -0.2), shR: [-20, 10], elR: -60 })), b: P(ext(SIT, { handL: tp(0.22, 0.42, 0.18), poleL: td(1, -0.6, -0.4), shR: [-20, 10], elR: -60 })) });
+// elbow comes down to the ribs under the cable, the free hand rests on the thigh
+POSES.pulldown_one = ext(POSES.pulldown, { load: "dgrip", props: [SEAT, KNEEPAD, COL(0.2, -0.42, 2.5), BOX([0.2, 2.45, -0.15], [0.1, 0.1, 0.55], 0, [], "iron")], links: [CAB([0.2, 2.4, 0.12], "knot")],
+  a: P(ext(SIT, { handL: tp(0.2, 1.06, 0.1), poleL: td(0.6, 0, 1), handR: { p: [-0.14, 0.665, 0.19] }, poleR: { d: [-0.6, 0, -1] } })),
+  b: P(ext(SIT, { spine: -6, handL: tp(0.23, 0.49, 0.14), poleL: td(0.3, -1, -0.25), handR: { p: [-0.14, 0.665, 0.19] }, poleR: { d: [-0.6, 0, -1] } })) });
 POSES.seatrow_one = ext(POSES.seatrow, { load: "none", links: [CAB([0, 0.35, 0.96], "handL")], a: P(ext(POSES.seatrow.a, { hand: undefined, handL: tp(0.07, 0.32, 0.62), poleL: td(0.4, 0, -1), shR: [-30, 10], elR: -40 })), b: P(ext(POSES.seatrow.b, { hand: undefined, handL: tp(0.15, 0.12, 0.2), poleL: td(0.4, 0, -1), shR: [-30, 10], elR: -40 })) });
 POSES.rowpull = ext(POSES.row, { bar: null, load: "handle", props: [COL(0, 0.98)], links: [CAB([0, 0.1, 0.9])], a: P(ext(POSES.row.a, { hand: { p: [0.07, -0.55, 0.05], s: "hang" } })), b: P(ext(POSES.row.b, { hand: tp(0.07, 0.1, 0.17) })) });
 [["pulldown_nr", 0.14], ["pulldown_v", 0.05], ["pulldown_np", 0.15]].forEach(([k, x]) => {
@@ -785,6 +788,12 @@ export function build(opts) {
     const rm = new T.MeshStandardMaterial({ color: 0xc9b48a, roughness: 0.9 });
     [0, 1].forEach(() => { const m = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 1, 10), rm), e = new T.Mesh(new T.SphereGeometry(0.026, 12, 10), mats.iron); model.add(m); model.add(e); ropes.push([m, e]); });
   }
+  // single D-handle for one-arm cable work: a grip and two straps meeting at the cable
+  let dgrip = null;
+  if (load === "dgrip") {
+    const g2 = new T.Mesh(new T.CylinderGeometry(0.017, 0.017, 0.15, 10), mats.iron); model.add(g2);
+    dgrip = { g: g2, ax: new T.Vector3(...(pose.gripAxis || [0, 0, 1])), st: [1, -1].map(() => { const m = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 1, 8), mats.steel); model.add(m); return m; }) };
+  }
   const cableMat = new T.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.4, metalness: 0.5 });
   (pose.links || []).forEach(ln => {
     const sides = ln.sym ? [1, -1] : [1];
@@ -856,6 +865,15 @@ export function build(opts) {
     }
     grips.forEach((g2, i) => { g2.position.copy(i ? hR : hL); if (pose.grips !== "v") g2.quaternion.setFromUnitVectors(Y1, X1); });
     ends.hL = hL; ends.hR = hR; ends.hM = mid;
+    if (dgrip) {
+      const u = V().subVectors(V().fromArray(pose.links[0].from), hL).normalize(), ax = dgrip.ax.clone().addScaledVector(u, -dgrip.ax.dot(u)).normalize();
+      ends.knot = hL.clone().addScaledVector(u, 0.16);
+      dgrip.g.position.copy(hL); dgrip.g.quaternion.setFromUnitVectors(Y1, ax);
+      dgrip.st.forEach((m, i) => {
+        const e = hL.clone().addScaledVector(ax, i ? -0.072 : 0.072), d = V().subVectors(ends.knot, e), len = d.length();
+        m.position.copy(e).add(ends.knot).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Y1, d.divideScalar(len)); m.scale.set(1, len, 1);
+      });
+    }
     if (ropes.length) {
       // both strands keep their length: the wider the hands, the closer the knot comes to the face
       const half = hL.distanceTo(hR) / 2, ln0 = pose.links[0].from;
