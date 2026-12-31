@@ -287,10 +287,11 @@ Object.assign(POSES, {
     b: P({ root: [0.47, -0.15, 0], spine: -4, head: 0, hand: tp(0.08, 0.12, 0.25), pole: td(0.4, 0, -1), foot: { p: [0.14, 0.3, 0.56] }, kpole: { d: [0.2, 1, 0] }, sole: -70 }) },
   straightpull: { cam: [0, 0, 10], load: "handle", props: [COL(0, 0.82, 2.2)], links: [CAB([0, 2.1, 0.76])],
     a: P({ root: [0.95, -0.04, 0], spine: 25, head: -8, sh: [-115, 8], el: -10 }), b: P({ root: [0.95, -0.04, 0], spine: 25, head: -8, sh: [-25, 8], el: -10 }) },
-  facepull: { cam: [0, 0, 10], load: "handle", props: [COL(0, 1.12, 2.2)], links: [CAB([0, 1.6, 1.06])],
-    a: P({ hand: tp(0.12, 0.45, 0.62), pole: td(1, 0, 0) }), b: P({ hand: tp(0.3, 0.52, 0.06), pole: td(1, 0.5, -0.4) }) },
-  ropechest: { cam: [0, 0, 10], load: "handle", props: [COL(0, 1.12, 2.2)], links: [CAB([0, 1.4, 1.06])],
-    a: P({ hand: tp(0.12, 0.35, 0.62), pole: td(1, 0, 0) }), b: P({ hand: tp(0.3, 0.32, 0.06), pole: td(1, 0.3, -0.4) }) },
+  // finish: elbows out at shoulder height, fists beside the temples
+  facepull: { cam: [0, 0, 10], load: "rope", props: [COL(0, 1.22, 2.2)], links: [CAB([0, 1.66, 1.16], "knot")],
+    a: P({ hand: tp(0.07, 0.56, 0.58), pole: td(1, -0.3, 0) }), b: P({ hand: tp(0.27, 0.69, 0.1), pole: td(1, 0, -0.2) }) },
+  ropechest: { cam: [0, 0, 10], load: "rope", props: [COL(0, 1.22, 2.2)], links: [CAB([0, 1.4, 1.16], "knot")],
+    a: P({ hand: tp(0.07, 0.4, 0.58), pole: td(1, -0.2, 0) }), b: P({ hand: tp(0.27, 0.4, 0.15), pole: td(1, -0.15, -0.5) }) },
   rdcross: { cam: [0, 0, 12], load: "grips", grips: "v", props: TOWERS(0.55), links: [CAB([-0.95, 1.5, 0.55], "hand", true)],
     a: P({ hand: { p: [-0.15, 1.45, 0.48] }, pole: { d: [0, -1, -0.3] } }), b: P({ hand: { p: [0.78, 1.45, 0.08] }, pole: { d: [0, -1, -0.3] } }) },
   lateralcable: { cam: [0, 0, 10], load: "none", alt: { armR: 0 }, props: [COL(-0.45, 0.05)], links: [CAB([-0.32, 0.12, 0.05], "handL")],
@@ -773,6 +774,11 @@ export function build(opts) {
   const grips = [], links = [], X1 = new T.Vector3(1, 0, 0), Y1 = new T.Vector3(0, 1, 0);
   if (load === "handle") { handle = barbell(mats, false); model.add(handle); }
   if (load === "grips") ["L", "R"].forEach(() => { const g2 = new T.Mesh(new T.CylinderGeometry(0.017, 0.017, 0.14, 10), mats.iron); model.add(g2); grips.push(g2); });
+  const ropes = [], ROPE = 0.36;
+  if (load === "rope") {
+    const rm = new T.MeshStandardMaterial({ color: 0xc9b48a, roughness: 0.9 });
+    [0, 1].forEach(() => { const m = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 1, 10), rm), e = new T.Mesh(new T.SphereGeometry(0.026, 12, 10), mats.iron); model.add(m); model.add(e); ropes.push([m, e]); });
+  }
   const cableMat = new T.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.4, metalness: 0.5 });
   (pose.links || []).forEach(ln => {
     const sides = ln.sym ? [1, -1] : [1];
@@ -844,9 +850,19 @@ export function build(opts) {
     }
     grips.forEach((g2, i) => { g2.position.copy(i ? hR : hL); if (pose.grips !== "v") g2.quaternion.setFromUnitVectors(Y1, X1); });
     ends.hL = hL; ends.hR = hR; ends.hM = mid;
+    if (ropes.length) {
+      // both strands keep their length: the wider the hands, the closer the knot comes to the face
+      const half = hL.distanceTo(hR) / 2, ln0 = pose.links[0].from;
+      const kn = V().set(ln0[0], ln0[1], ln0[2]).sub(mid).normalize().multiplyScalar(Math.sqrt(Math.max(0.0025, ROPE * ROPE - half * half))).add(mid);
+      ends.knot = kn;
+      ropes.forEach(([m, e], i) => {
+        const h = i ? hR : hL, d = V().subVectors(h, kn).normalize(), tip = h.clone().addScaledVector(d, 0.06), len = tip.distanceTo(kn);
+        m.position.copy(kn).add(tip).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Y1, d); m.scale.set(1, len, 1); e.position.copy(tip);
+      });
+    }
     links.forEach(m => {
       const ln = m.userData.ln, t = ln.to;
-      const to = t === "handMid" ? ends.hM : t === "hand" ? (ln.side > 0 ? ends.hL : ends.hR) : t === "handL" ? ends.hL : t === "handR" ? ends.hR :
+      const to = t === "handMid" ? ends.hM : t === "knot" ? ends.knot : t === "hand" ? (ln.side > 0 ? ends.hL : ends.hR) : t === "handL" ? ends.hL : t === "handR" ? ends.hR :
         t === "foot" ? (ln.side > 0 ? ends.aL : ends.aR) : t === "footL" ? ends.aL : t === "footMid" ? V().addVectors(ends.aL, ends.aR).multiplyScalar(0.5) : t === "knee" ? (ln.side > 0 ? ends.kL : ends.kR) : ends.hM;
       if (!to) return;
       const d = V().subVectors(to, ln.from), len = d.length() || 1e-4;
