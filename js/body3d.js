@@ -341,7 +341,10 @@ POSES.lateralmachine = ext(POSES.lateral_seated, { load: "none", pads: [{ j: "el
 POSES.pulldown_one = ext(POSES.pulldown, { load: "dgrip", props: [SEAT, KNEEPAD, COL(0.2, -0.42, 2.5), BOX([0.2, 2.45, -0.15], [0.1, 0.1, 0.55], 0, [], "iron")], links: [CAB([0.2, 2.4, 0.12], "knot")],
   a: P(ext(SIT, { handL: tp(0.2, 1.06, 0.1), poleL: td(0.6, 0, 1), handR: { p: [-0.14, 0.665, 0.19] }, poleR: { d: [-0.6, 0, -1] } })),
   b: P(ext(SIT, { spine: -6, handL: tp(0.23, 0.49, 0.14), poleL: td(0.3, -1, -0.25), handR: { p: [-0.14, 0.665, 0.19] }, poleR: { d: [-0.6, 0, -1] } })) });
-POSES.seatrow_one = ext(POSES.seatrow, { load: "none", links: [CAB([0, 0.35, 0.96], "handL")], a: P(ext(POSES.seatrow.a, { hand: undefined, handL: tp(0.07, 0.32, 0.62), poleL: td(0.4, 0, -1), shR: [-30, 10], elR: -40 })), b: P(ext(POSES.seatrow.b, { hand: undefined, handL: tp(0.15, 0.12, 0.2), poleL: td(0.4, 0, -1), shR: [-30, 10], elR: -40 })) });
+// one-arm seated row: D-handle, elbow past the ribs, the free hand rests on the knee
+POSES.seatrow_one = ext(POSES.seatrow, { load: "dgrip", gripAxis: [0, 1, 0], links: [CAB([0.08, 0.35, 0.96], "knot")],
+  a: P(ext(POSES.seatrow.a, { hand: undefined, handL: tp(0.12, 0.32, 0.6), poleL: td(0.3, -0.3, -1), handR: { p: [-0.15, 0.62, 0.26] }, poleR: { d: [-0.8, 0, -0.6] } })),
+  b: P(ext(POSES.seatrow.b, { hand: undefined, handL: tp(0.2, 0.17, 0.17), poleL: td(0.25, -0.1, -1), handR: { p: [-0.15, 0.62, 0.26] }, poleR: { d: [-0.8, 0, -0.6] } })) });
 POSES.rowpull = ext(POSES.row, { bar: null, load: "handle", props: [COL(0, 0.98)], links: [CAB([0, 0.1, 0.9])], a: P(ext(POSES.row.a, { hand: { p: [0.07, -0.55, 0.05], s: "hang" } })), b: P(ext(POSES.row.b, { hand: tp(0.07, 0.1, 0.17) })) });
 [["pulldown_nr", 0.14], ["pulldown_v", 0.05], ["pulldown_np", 0.15]].forEach(([k, x]) => {
   POSES[k] = ext(POSES.pulldown, { a: P(ext(SIT, { hand: tp(x, 1.08, 0.12), pole: td(0.6, -0.6, 0.3) })), b: P(ext(SIT, { spine: -8, hand: tp(x, 0.4, 0.2), pole: td(0.5, -1, -0.6) })) });
