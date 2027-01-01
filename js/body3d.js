@@ -269,8 +269,14 @@ Object.assign(POSES, {
   onerow: { cam: [0, 0, 14], load: "dbL", props: [BOX([0, 0.42, 0.02], [0.32, 0.07, 1.4], 0, [-0.6, 0.6])],
     a: P({ root: [0.95, 0, 0], spine: 89, head: -40, hip: [0, -2], kn: 90, an: 30, footL: { p: [0.3, 0.07, 0.12] }, kpole: { d: [0.2, 0, 1] }, handR: { p: [-0.06, 0.49, 0.5] }, poleR: { d: [-0.3, 0, -1] }, handL: { p: [0.22, 0.43, 0.42] }, poleL: { d: [0.3, 0.2, -1] } }),
     b: P({ root: [0.95, 0, 0], spine: 89, head: -40, hip: [0, -2], kn: 90, an: 30, footL: { p: [0.3, 0.07, 0.12] }, kpole: { d: [0.2, 0, 1] }, handR: { p: [-0.06, 0.49, 0.5] }, poleR: { d: [-0.3, 0, -1] }, handL: { p: [0.25, 0.82, 0.06] }, poleL: { d: [0.3, 1, -0.2] } }) },
-  inc_row: { cam: [0, 0, 12], props: [BOX([0, 1.1, 0.24], [0.36, 0.5, 0.06], 45, [])],
-    a: P(ext(HINGE_LEGS, { root: [0.95, -0.05, 0], spine: 45, head: -20, sh: [-45, 10], el: -5 })), b: P(ext(HINGE_LEGS, { root: [0.95, -0.05, 0], spine: 45, head: -20, sh: [6, 24], el: -96 })) },
+  // chest down on a 40° bench, feet on the floor behind, dumbbells hanging, then to the waist
+  inc_row: { cam: [0, 0, 14], props: [BOX([0, 0.956, 0.218], [0.36, 0.07, 0.8], -40, []), BOX([0, 0.38, 0.0], [0.06, 0.76, 0.06], 0, [], "iron"), BOX([0, 0.025, 0.0], [0.5, 0.05, 0.5], 0, [], "iron")],
+    a: P({ root: [0.85, -0.15, 50], head: -28, foot: { p: [0.14, 0.07, -0.48] }, kpole: { d: [0.2, 0, 1] }, sh: [-50, 10], el: -5 }),
+    b: P({ root: [0.85, -0.15, 50], head: -28, foot: { p: [0.14, 0.07, -0.48] }, kpole: { d: [0.2, 0, 1] }, sh: [8, 22], el: -100 }) },
+  // cable pull-through: back to the low pulley, rope between the legs, hips back and then up
+  pullthru: { cam: [0, 0, 12], yaw: 125, load: "rope", props: [COL(0, -0.95)], links: [CAB([0, 0.12, -0.85], "knot")],
+    a: P({ root: [0.9, -0.12, 0], spine: 62, head: -30, hand: { p: [0.05, 0.7, 0.02] }, pole: { d: [0.5, 0, 1] }, foot: { p: [0.2, 0.07, 0.08] }, kpole: { d: [0.3, 0, 1] } }),
+    b: P({ hand: { p: [0.06, 0.97, 0.12] }, pole: { d: [0.5, 0, 1] }, foot: { p: [0.2, 0.07, 0.08] }, kpole: { d: [0.3, 0, 1] } }) },
   kneeraise: { cam: [0, 0, 8], dipbars: 1.34, load: "none", props: [BOX([0, 1.32, -0.2], [0.42, 0.6, 0.06], 0, [])],
     a: P({ root: [1.12, -0.05, 0], hand: { p: [0.27, 1.38, 0.26] }, pole: { d: [0, -1, -0.4] }, hip: [0, 4], kn: 10, an: 20 }),
     b: P({ root: [1.12, -0.05, 0], hand: { p: [0.27, 1.38, 0.26] }, pole: { d: [0, -1, -0.4] }, hip: [-96, 4], kn: 100, an: 20 }) },
